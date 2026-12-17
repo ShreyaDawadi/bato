@@ -1,0 +1,54 @@
+/**
+ * Builds the Express application (without starting it).
+ *
+ * Keeping "build the app" separate from "listen on a port" (server.ts)
+ * lets tests import the app and send it requests with Supertest.
+ *
+ * Request pipeline (middleware runs top to bottom):
+ *   helmet → cors → rate limit → JSON body parser → /api/v1 routes → 404 → error handler
+ */
+import express from "express";
+import helmet from "helmet";
+import cors from "cors";
+import { rateLimit } from "express-rate-limit";
+import { env } from "./config/env.js";
+import { apiRouter } from "./routes/index.js";
+import { notFound } from "./middleware/notFound.js";
+import { errorHandler } from "./middleware/errorHandler.js";
+
+export function createApp() {
+  const app = express();
+
+  app.disable("x-powered-by");
+  // Render and Vercel sit behind one proxy; trust it so rate limiting sees real client IPs.
+  if (env.NODE_ENV === "production") app.set("trust proxy", 1);
+
+  app.use(helmet());
+  app.use(
+    cors({
+      origin(origin, callback) {
+        // Requests without an Origin header (curl, server-to-server) are allowed.
+        if (!origin || env.CORS_ORIGINS.includes(origin)) return callback(null, true);
+        return callback(null, false);
+      },
+      credentials: true,
+    }),
+  );
+  app.use(
+    "/api",
+    rateLimit({
+      windowMs: 60_000,
+      limit: env.NODE_ENV === "test" ? 1_000 : 120,
+      standardHeaders: "draft-8",
+      legacyHeaders: false,
+      message: { error: { code: "RATE_LIMITED", message: "Too many requests, please slow down" } },
+    }),
+  );
+  app.use(express.json({ limit: "100kb" }));
+
+  app.use("/api/v1", apiRouter);
+
+  app.use(notFound);
+  app.use(errorHandler);
+  return app;
+}

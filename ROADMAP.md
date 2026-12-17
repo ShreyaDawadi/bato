@@ -1,0 +1,79 @@
+# Bato Roadmap
+
+Items are ticked only after they are implemented **and** verified.
+
+## Version 1 — Core public transportation system
+
+### Phase 0 — Environment verification
+- [x] Inspect development machine (macOS, Apple Silicon, existing projects)
+- [x] Environment check script (`scripts/check-environment.sh`)
+- [ ] Run the check script on Shreya's Mac and resolve missing tools
+- [ ] Git repository initialized and first commit made (on the Mac, by Shreya)
+
+### Phase 1 — Project initialization
+- [x] Monorepo structure
+- [x] Next.js + TypeScript + Tailwind CSS
+- [x] Express + TypeScript with security middleware
+- [x] FastAPI service with internal key protection
+- [x] PostgreSQL + PostGIS + migration runner
+- [x] Docker Compose and Dockerfiles (config validated)
+- [ ] Docker stack run successfully on Mac
+- [x] Service connectivity verified (frontend → API → DB/AI)
+- [x] Environment templates
+- [x] CI workflow file (first run pending push)
+
+### Phase 2 — Database development
+- [ ] ER diagram (draft in `docs/database/proposed-schema.md`)
+- [ ] Migrations: vehicle_types, stops, stop_aliases, routes, route_stops
+- [ ] Constraints and indexes
+- [ ] Demonstration seed data (clearly labeled)
+- [ ] Relationship verification tests
+- [ ] Schema documentation
+
+### Phase 3 — Core routing engine
+- [ ] Direct route SQL
+- [ ] One-transfer SQL with self-joins and CTEs
+- [ ] Direction validation
+- [ ] Ordered journey details (JSON aggregation)
+- [ ] Routing test suite
+- [ ] EXPLAIN ANALYZE results documented
+
+### Phase 4 — Backend development
+- [ ] Stop search and autocomplete API
+- [ ] Route and journey APIs
+- [ ] Suggestions API
+- [ ] Authentication (sessions, Argon2id, CSRF)
+- [ ] OpenAPI documentation
+
+### Phase 5 — UI/UX and frontend foundation
+- [ ] Design system and component library
+- [ ] Final branding
+- [ ] Navigation (desktop + mobile)
+- [ ] Homepage with journey search and autocomplete
+- [ ] Results page with journey timelines
+
+### Phase 6 — Core application completion
+- [ ] Explore routes and route details
+- [ ] Saved journeys and recent searches
+- [ ] Community contributions
+- [ ] Admin dashboard and transactional approvals
+- [ ] End-to-end tests
+
+**Milestone: V1 complete**
+
+## Version 2 — Advanced transportation system
+- [ ] Phase 7 — Maps, PostGIS nearby stops, geolocation, walking connections
+- [ ] Phase 8 — Graph routing (Dijkstra), multi-transfer, fares
+- [ ] Phase 9 — Accounts, dashboard, favorites, preferences, English/Nepali, dark mode, PWA, offline saved journeys
+
+**Milestone: V2 complete**
+
+## Version 3 — Intelligent AI transportation system
+- [ ] Phase 10 — NLP pipeline and Ask Bato
+- [ ] Phase 11 — Travel-time prediction pipeline
+- [ ] Phase 12 — Explainable recommendations
+- [ ] Phase 13 — Advanced analytics
+- [ ] Phase 14 — Quality assurance
+- [ ] Phase 15 — DevOps and deployment preparation
+
+**Milestone: V3 implementation complete**

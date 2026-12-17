@@ -1,0 +1,43 @@
+# Dependencies
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Builds
+.next/
+dist/
+out/
+build/
+*.tsbuildinfo
+next-env.d.ts
+
+# Secrets — never commit real environment files
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Test and tool output
+coverage/
+.pytest_cache/
+playwright-report/
+test-results/
+
+# Machine learning artifacts (large files; regenerate with training scripts)
+ai-service/ml/models/*.joblib
+ai-service/ml/data/raw/*
+!ai-service/ml/data/raw/.gitkeep
+.ipynb_checkpoints/
+
+# Local database files and backups
+*.dump
+*.sql.gz
+pgdata/
+
+# OS / editor
+.DS_Store
+*.log
+.vscode/*
+!.vscode/extensions.json

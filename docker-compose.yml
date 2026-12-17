@@ -1,0 +1,60 @@
+# Local development stack: PostgreSQL+PostGIS, Express API, FastAPI AI service, Next.js.
+#   Start everything:      docker compose up --build
+#   Only the database:     docker compose up -d db
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_USER: bato
+      POSTGRES_PASSWORD: bato_dev_password
+      POSTGRES_DB: bato_dev
+    ports:
+      - "5432:5432"
+    volumes:
+      - bato_pgdata:/var/lib/postgresql/data
+      - ./infrastructure/docker/db-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bato -d bato_dev"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  ai-service:
+    build: ./ai-service
+    environment:
+      APP_ENV: development
+      INTERNAL_API_KEY: ${AI_SERVICE_API_KEY:-local-dev-internal-key-change-me}
+    ports:
+      - "8000:8000"
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      NODE_ENV: development
+      PORT: 4000
+      DATABASE_URL: postgresql://bato:bato_dev_password@db:5432/bato_dev
+      CORS_ORIGINS: http://localhost:3000
+      AI_SERVICE_URL: http://ai-service:8000
+      AI_SERVICE_API_KEY: ${AI_SERVICE_API_KEY:-local-dev-internal-key-change-me}
+    ports:
+      - "4000:4000"
+    depends_on:
+      db:
+        condition: service_healthy
+      ai-service:
+        condition: service_started
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        BACKEND_INTERNAL_URL: http://backend:4000
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+
+volumes:
+  bato_pgdata:

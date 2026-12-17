@@ -1,0 +1,164 @@
+<p align="center">
+  <img src="frontend/public/icons/bato-mark.svg" width="72" alt="Bato logo" />
+</p>
+
+<h1 align="center">Bato · बाटो</h1>
+<p align="center"><em>Your smarter way around Kathmandu.</em></p>
+
+> **Status: early development (Phase 1 of 15).** No transportation data is
+> published yet. Bato must not be used for real travel guidance until its
+> route records have been verified.
+
+Bato is an AI-powered public transportation platform for Kathmandu Valley
+(Kathmandu, Lalitpur, Bhaktapur). Enter where you are and where you want to
+go, and Bato explains which bus to take, where to board, where to change and
+where to get off — in English or Nepali.
+
+## Problem
+
+Kathmandu Valley's buses and microbuses carry thousands of people every day,
+but there is no single place that answers *"which bus goes from here to
+there, and in which direction?"*. Newcomers, students and visitors depend on
+asking conductors and passers-by. Bato aims to answer that question from a
+verified, community-maintained database.
+
+## Planned features
+
+| Version | Highlights |
+|---|---|
+| **V1 — Core** | Stop autocomplete, direction-aware direct and one-transfer search in SQL, journey timelines, saved journeys, community suggestions, admin moderation |
+| **V2 — Advanced** | Maps (Leaflet + PostGIS), nearby stops, multi-transfer graph routing (Dijkstra), accounts, verified fares, English/Nepali UI, dark mode, installable PWA |
+| **V3 — Intelligent** | *Ask Bato* assistant for English, Nepali and Romanized Nepali; travel-time prediction pipeline; explainable recommendations |
+
+See [ROADMAP.md](ROADMAP.md) for the full checklist and
+[PROJECT_STATUS.md](PROJECT_STATUS.md) for what actually works today.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    B([Browser]) --> F[Next.js frontend :3000]
+    F -->|/api/* proxy| E[Express API :4000]
+    E --> D[(PostgreSQL + PostGIS :5432)]
+    E -->|internal key| A[FastAPI AI service :8000]
+```
+
+Details: [docs/architecture/overview.md](docs/architecture/overview.md).
+
+## Technology
+
+**Frontend** Next.js 16 · React 19 · TypeScript · Tailwind CSS 4  
+**Backend** Node.js 22 · Express 5 · TypeScript · pg · Zod · Helmet  
+**Database** PostgreSQL 16 · PostGIS 3.4 · raw SQL migrations  
+**AI service** Python 3.13 · FastAPI · Pydantic  
+**Testing** Vitest · Supertest · Pytest  
+**DevOps** Docker Compose · GitHub Actions
+
+## Repository layout
+
+```
+bato/
+├── frontend/          Next.js web app (UI, pages, components)
+├── backend/           Express API (routes → controllers → services → database)
+├── ai-service/        FastAPI service for NLP and machine learning
+├── database/
+│   └── migrations/    Numbered SQL files that build the schema
+├── infrastructure/    Docker helper files
+├── scripts/           Developer scripts (environment check)
+├── docs/              Architecture, database and learning notes
+└── .github/workflows/ Continuous integration
+```
+
+## Getting started (macOS)
+
+### 1. Check your tools
+
+From the repository root:
+
+```bash
+bash scripts/check-environment.sh
+```
+
+You need **Node.js 22+**, **Python 3.11+**, **Git**, and either
+**Docker Desktop** (recommended) or a local PostgreSQL with PostGIS.
+
+### 2. Configure environment files
+
+From the repository root:
+
+```bash
+cp backend/.env.example backend/.env
+cp ai-service/.env.example ai-service/.env
+cp frontend/.env.example frontend/.env.local
+```
+
+Put the same long random string in `AI_SERVICE_API_KEY` (backend) and
+`INTERNAL_API_KEY` (ai-service). Generate one with `openssl rand -hex 24`.
+
+### 3. Start the database
+
+From the repository root:
+
+```bash
+docker compose up -d db
+```
+
+### 4. Install dependencies
+
+From the repository root:
+
+```bash
+npm run install:all
+```
+
+### 5. Apply migrations
+
+From the repository root:
+
+```bash
+npm run db:migrate
+```
+
+### 6. Run the three services (three Terminal tabs, all from the repository root)
+
+```bash
+npm run dev:ai         # FastAPI on http://localhost:8000
+npm run dev:backend    # Express on http://localhost:4000
+npm run dev:frontend   # Next.js on http://localhost:3000
+```
+
+Open <http://localhost:3000>. The System status card should show every
+service with a green dot.
+
+**Alternative:** run everything in containers with `docker compose up --build`.
+
+## Testing
+
+From the repository root:
+
+```bash
+npm test              # backend (Vitest + Supertest) and AI service (Pytest)
+npm run lint          # frontend ESLint
+npm run typecheck     # TypeScript in backend and frontend
+```
+
+Backend tests use the separate `bato_test` database.
+
+## API
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/api/v1/health` | Status of the API, PostgreSQL, PostGIS and the AI service |
+
+The full API is documented as it is built (`docs/api/`).
+
+## Limitations
+
+- No transportation data yet. Development data will be clearly labeled as
+  demonstration data, and no route, fare or duration will be presented as real
+  until it has been verified.
+- No live bus tracking: Bato has no authorized vehicle-location feed.
+
+## Author
+
+**Shreya Dawadi** — Computer Engineering, Pokhara University, Nepal.

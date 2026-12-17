@@ -1,0 +1,77 @@
+@import "tailwindcss";
+
+/*
+ * Bato design tokens.
+ * Colors are defined once as CSS variables and exposed to Tailwind via
+ * @theme, so classes like bg-primary or text-muted always match the brand.
+ * Dark theme values are prepared now and switched on in Phase 9.
+ */
+:root {
+  --primary: #105c4b;
+  --primary-deep: #092e27;
+  --secondary: #247b65;
+  --mint: #dff5ec;
+  --accent: #ff914d;
+  --background: #f7f9f8;
+  --surface: #ffffff;
+  --text: #17211e;
+  --muted: #52635b;
+  --border: #e2e8e5;
+  --success: #15803d;
+  --warning: #d97706;
+  --error: #dc2626;
+}
+
+[data-theme="dark"] {
+  --primary: #3fb393;
+  --primary-deep: #dff5ec;
+  --secondary: #2f9b7f;
+  --mint: #12352d;
+  --accent: #ff9f63;
+  --background: #0b1513;
+  --surface: #12201d;
+  --text: #e8f0ed;
+  --muted: #9db0a8;
+  --border: #23352f;
+  --success: #4ade80;
+  --warning: #fbbf24;
+  --error: #f87171;
+}
+
+@theme inline {
+  --color-primary: var(--primary);
+  --color-primary-deep: var(--primary-deep);
+  --color-secondary: var(--secondary);
+  --color-mint: var(--mint);
+  --color-accent: var(--accent);
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-error: var(--error);
+  --font-sans: "Inter Variable", "Noto Sans Devanagari Variable", system-ui, sans-serif;
+  --font-heading: "Plus Jakarta Sans Variable", "Noto Sans Devanagari Variable", system-ui, sans-serif;
+  --font-nepali: "Noto Sans Devanagari Variable", system-ui, sans-serif;
+}
+
+body {
+  background: var(--background);
+  color: var(--text);
+}
+
+/* Devanagari has tall vowel marks above and below; extra line height prevents clipping. */
+:lang(ne) {
+  line-height: 1.7;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
