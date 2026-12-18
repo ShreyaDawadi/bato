@@ -124,9 +124,6 @@ export function SuggestionForm({ initialType, initialRouteId, onSent }: Props) {
       className="space-y-5 rounded-2xl border border-border bg-surface p-4 shadow-sm sm:p-6"
     >
       {failure && <Notice kind="error">{failure}</Notice>}
-      <div role="status">
-        {sent && <Notice kind="info">Thank you. Your suggestion is waiting for review.</Notice>}
-      </div>
 
       <Field id={`${id}-type`} label="What is it about?">
         <select
@@ -189,9 +186,14 @@ export function SuggestionForm({ initialType, initialRouteId, onSent }: Props) {
         />
       </Field>
 
-      <Button type="submit" className="w-full sm:w-auto">
-        {sending ? "Sending…" : "Send suggestion"}
-      </Button>
+      <div>
+        <Button type="submit" className="w-full sm:w-auto">
+          {sending ? "Sending…" : "Send suggestion"}
+        </Button>
+        <div role="status" className="not-empty:mt-4">
+          {sent && <Notice kind="info">Thank you. Your suggestion is waiting for review.</Notice>}
+        </div>
+      </div>
     </form>
   );
 }
