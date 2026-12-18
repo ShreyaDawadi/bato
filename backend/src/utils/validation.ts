@@ -10,6 +10,19 @@ export const longTextSchema = z
   .trim()
   .regex(/^(?:\P{Cc}|[\n\r\t])*$/u, "Must not contain control characters");
 
+/** One line of text. Spaces and line breaks next to each other become one space. */
+const singleSpaced = z.string().transform((value) => value.replace(/\s+/g, " ").trim());
+
+/** The limits count whole characters, as PostgreSQL does. */
+export const lineSchema = (min: number, max: number) =>
+  singleSpaced.pipe(
+    z.string().regex(new RegExp(`^\\P{Cc}{${min},${max}}$`, "u"), `Must be ${min} to ${max} plain characters`),
+  );
+
+/** Like lineSchema, but empty text means "not known" and becomes null. */
+export const optionalLineSchema = (max: number) =>
+  z.union([z.null(), lineSchema(0, max).transform((value) => value || null)]);
+
 export const searchTextSchema = z
   .string()
   .trim()

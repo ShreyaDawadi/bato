@@ -58,9 +58,9 @@ function getJson<T>(path: string, params: Record<string, string>, signal?: Abort
   return requestJson(`${path}?${new URLSearchParams(params)}`, { signal });
 }
 
-function postJson<T>(path: string, body: object = {}): Promise<T> {
+function postJson<T>(path: string, body: object = {}, method: "POST" | "PUT" = "POST"): Promise<T> {
   return requestJson(path, {
-    method: "POST",
+    method,
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
@@ -211,4 +211,49 @@ export async function reviewSuggestion(
   input: { decision: "approved" | "rejected"; note: string },
 ): Promise<void> {
   await postJson(`/admin/suggestions/${id}/review`, input);
+}
+
+export type StopAlias = { alias: string; language: "en" | "ne" | "ne-Latn" };
+
+/** What an admin can fill in for a stop. */
+export type StopInput = Omit<Stop, "id" | "verificationStatus"> & {
+  location: { latitude: number; longitude: number } | null;
+  aliases: StopAlias[];
+  isActive: boolean;
+  verificationStatus: Exclude<VerificationStatus, "demo">;
+  /** Save even if another stop already has this name. */
+  allowSameName?: boolean;
+};
+
+export type AdminStop = Stop &
+  Pick<StopInput, "location" | "aliases" | "isActive"> & {
+    lastVerifiedAt: string | null;
+    /** Sent back with a change, so that nobody's newer change is lost. */
+    updatedAt: string;
+    /** Active routes that use this stop. */
+    routeCount: number;
+  };
+
+/** Empty filters are left out. */
+export function listStopsForAdmin(
+  filter: { q: string; status: string; active: string },
+  offset: number,
+  signal?: AbortSignal,
+): Promise<{ total: number; stops: AdminStop[] }> {
+  const used = Object.entries(filter).filter(([, value]) => value !== "");
+  const query = new URLSearchParams({ ...Object.fromEntries(used), offset: String(offset) });
+  return requestJson(`/admin/stops?${query}`, { signal, cache: "no-store" });
+}
+
+export async function fetchStopForAdmin(id: string, signal?: AbortSignal): Promise<AdminStop> {
+  const path = `/admin/stops/${encodeURIComponent(id)}`;
+  return (await requestJson<{ stop: AdminStop }>(path, { signal, cache: "no-store" })).stop;
+}
+
+export async function createStop(input: StopInput): Promise<AdminStop> {
+  return (await postJson<{ stop: AdminStop }>("/admin/stops", input)).stop;
+}
+
+export async function updateStop(id: string, input: StopInput & { updatedAt: string }): Promise<AdminStop> {
+  return (await postJson<{ stop: AdminStop }>(`/admin/stops/${id}`, input, "PUT")).stop;
 }

@@ -185,6 +185,38 @@ ones latest first. Each has the fields above plus `senderName`.
 characters, and the sender can read it. A decision is final, and it does not
 change any stop or route.
 
+## Admin: `/admin/stops`
+
+Also only for admins.
+
+| Request | Purpose |
+|---|---|
+| `GET /admin/stops?q=&status=&active=&limit=&offset=` | all stops by name, including hidden ones |
+| `GET /admin/stops/:id` | one stop |
+| `POST /admin/stops` | add a stop |
+| `PUT /admin/stops/:id` | replace all details of a stop |
+
+```json
+{
+  "name": "Example Chowk", "nameNe": null,
+  "area": "Example Area", "municipality": null, "landmark": null,
+  "location": { "latitude": 27.7, "longitude": 85.3 },
+  "aliases": [{ "alias": "Example Chok", "language": "ne-Latn" }],
+  "isActive": true, "verificationStatus": "unverified"
+}
+```
+
+- Every field is required, so a forgotten one never erases data. Use `null` for
+  "not known".
+- `PUT` also needs the `updatedAt` you received. If someone changed the stop
+  since then, the answer is `STOP_CHANGED` and nothing is saved.
+- If another stop has the same name, the answer is `STOP_NAME_EXISTS`. Send
+  `"allowSameName": true` when it really is a different place.
+- Stops cannot be deleted. `"isActive": false` hides a stop from the public and
+  from the routes that use it.
+- `lastVerifiedAt` is set when a stop becomes `verified`. Later edits keep that
+  date, and any other status clears it.
+
 ## `GET /health`
 
 Status of the API, PostgreSQL, PostGIS and the AI service.
@@ -205,6 +237,7 @@ Every error has the shape `{ "error": { "code", "message", "details"? } }`.
 | 404 | `STOP_NOT_FOUND` | unknown or inactive stop; `details.field` says which field |
 | 404 | `ROUTE_NOT_FOUND` | unknown or inactive route |
 | 404 | `SUGGESTION_NOT_FOUND` | unknown suggestion |
+| 409 | `STOP_NAME_EXISTS`, `STOP_CHANGED`, `DEMO_STOP` | see [`/admin/stops`](#admin-adminstops) |
 | 409 | `ALREADY_REVIEWED` | someone has already decided |
 | 404 | `NOT_FOUND` | no such endpoint |
 | 429 | `RATE_LIMITED` | more than 120 requests a minute from one address, or too many login attempts or suggestions |

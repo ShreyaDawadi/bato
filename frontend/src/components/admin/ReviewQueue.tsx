@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { useSession } from "@/components/account/SessionProvider";
 import { SuggestionCard } from "@/components/suggestions/SuggestionCard";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
@@ -17,32 +16,8 @@ const filters: { status: Status; label: string; empty: string }[] = [
   { status: "rejected", label: "Not accepted", empty: "No suggestion has been turned down yet." },
 ];
 
-/**
- * Decides what to show. This only keeps the page tidy: the API checks the
- * role again on every request, and that is what protects the data.
- */
 export function ReviewQueue() {
-  const { user } = useSession();
   const [status, setStatus] = useState<Status>("pending");
-  if (user === undefined) {
-    return (
-      <p role="status" className="text-muted">
-        Loading…
-      </p>
-    );
-  }
-  if (user === null) {
-    return (
-      <Notice kind="info">
-        This page is for admins.{" "}
-        <Link href="/login?next=/admin" className="font-semibold text-primary underline">
-          Log in
-        </Link>
-      </Notice>
-    );
-  }
-  if (user.role !== "admin") return <Notice kind="info">This page is for admins only.</Notice>;
-
   return (
     <div className="space-y-6">
       <div role="group" aria-label="Show suggestions" className="flex flex-wrap gap-2">
@@ -60,6 +35,19 @@ export function ReviewQueue() {
       </div>
       <SuggestionsWithStatus key={status} status={status} />
     </div>
+  );
+}
+
+/** The page where an admin can make the suggested change. */
+function FixLink({ suggestion: { type, stop } }: { suggestion: AdminSuggestion }) {
+  if (!stop && type !== "missing_stop") return null;
+  return (
+    <Link
+      href={stop ? `/admin/stops/${stop.id}` : "/admin/stops/new"}
+      className="inline-flex min-h-11 items-center rounded text-sm font-semibold text-primary underline focus-visible:outline-2 focus-visible:outline-primary"
+    >
+      {stop ? "Edit this stop" : "Add a stop"}
+    </Link>
   );
 }
 
@@ -149,6 +137,7 @@ function SuggestionsWithStatus({ status }: { status: Status }) {
           {list.suggestions.map((suggestion) => (
             <li key={suggestion.id}>
               <SuggestionCard suggestion={suggestion} senderName={suggestion.senderName}>
+                {suggestion.status !== "rejected" && <FixLink suggestion={suggestion} />}
                 {suggestion.status === "pending" && (
                   <ReviewForm suggestionId={suggestion.id} onDone={(result) => finish(suggestion.id, result)} />
                 )}

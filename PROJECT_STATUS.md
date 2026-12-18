@@ -39,10 +39,11 @@ One monorepo: Next.js frontend, Express API, FastAPI AI service, PostgreSQL + Po
 | `/suggestions` page, and "Report a mistake" links in journey results | Checked in Microsoft Edge with a script against the production image: sending, errors, review result, paging, safe return after login, 375 px |
 | `/admin` page and `/api/v1/admin/suggestions` for reviewing suggestions | 10 HTTP tests (access, two decisions at once, replies) and 20 checks in Microsoft Edge |
 | `/routes` list with search and vehicle filter, `/routes/[id]` with the stops in order | 32 checks in Microsoft Edge against the production image: filters in the URL, circular and return routes, unknown ids, errors, paging, 375 px and 320 px |
+| `/admin/stops` pages and `/api/v1/admin/stops` for adding, changing and hiding stops | 12 HTTP tests (access, two edits at once, repeated names, dates of checks) and 32 checks in Microsoft Edge |
 
 ## Test results
 
-- Backend: 159 passed, 0 failed (Vitest, 2026-12-18)
+- Backend: 171 passed, 0 failed (Vitest, 2026-12-18)
 - AI service: 4 passed, 0 failed (Pytest, 2026-12-18)
 - Frontend (2026-12-18): lint 0 problems, `tsc` 0 errors, `next build` succeeded
 
@@ -77,6 +78,7 @@ One monorepo: Next.js frontend, Express API, FastAPI AI service, PostgreSQL + Po
 - `POST /api/v1/auth/register`, `/login`, `/logout`, `GET /api/v1/auth/me` (Express)
 - `GET /api/v1/suggestions`, `POST /api/v1/suggestions` (Express, login needed)
 - `GET /api/v1/admin/suggestions`, `POST /api/v1/admin/suggestions/:id/review` (Express, admins only)
+- `GET` and `POST /api/v1/admin/stops`, `GET` and `PUT /api/v1/admin/stops/:id` (Express, admins only)
 - `GET /health`, `GET /api/v1/ping` (FastAPI, internal)
 
 ## Key dependencies
@@ -118,5 +120,5 @@ Hosting accounts (Vercel, Render or alternatives) — to be decided with cost ch
 ## Next step
 
 **Rest of Phase 5:** complete the design system and final branding. Then
-**Phase 6:** editing stops and routes as an admin, saved
+**Phase 6:** editing routes as an admin, saved
 journeys and recent searches, and end-to-end tests.

@@ -62,7 +62,7 @@ afterAll(async () => {
 });
 
 /** Sends a request and checks the answer against the description. */
-async function check(method: "get" | "post", path: string, url: string, status: number, body?: object) {
+async function check(method: "get" | "post" | "put", path: string, url: string, status: number, body?: object) {
   const req = request(app)[method](`/api/v1${url}`).set("Origin", ORIGIN);
   if (cookie) req.set("Cookie", cookie);
   const res = await (body ? req.send(body) : req);
@@ -158,6 +158,31 @@ describe("real answers match the description", () => {
     await check("post", reviewPath, review, 200, { decision: "approved", note: "Thanks" });
     await check("post", reviewPath, review, 409, { decision: "approved" });
     await check("post", reviewPath, "/admin/suggestions/999999999/review", 404, { decision: "approved" });
+
+    const onePath = "/admin/stops/{id}";
+    const input = {
+      name: "Openapi Test Stop", nameNe: null, area: null, municipality: null, landmark: null,
+      location: { latitude: 27.7, longitude: 85.3 }, aliases: [{ alias: "Openapi alias", language: "en" }],
+      isActive: true, verificationStatus: "verified",
+    };
+    try {
+      const made = (await check("post", "/admin/stops", "/admin/stops", 201, input)).body.stop;
+      const one = `/admin/stops/${made.id}`;
+      await check("post", "/admin/stops", "/admin/stops", 409, input);
+      await check("post", "/admin/stops", "/admin/stops", 400, {});
+      await check("get", "/admin/stops", "/admin/stops?q=openapi", 200);
+      await check("get", "/admin/stops", "/admin/stops?active=maybe", 400);
+      await check("get", onePath, one, 200);
+      await check("get", onePath, "/admin/stops/abc", 400);
+      await check("get", onePath, "/admin/stops/999999999", 404);
+      const change = { ...input, location: null, updatedAt: made.updatedAt };
+      await check("put", onePath, one, 200, change);
+      await check("put", onePath, one, 409, change);
+      await check("put", onePath, one, 400, input);
+      await check("put", onePath, "/admin/stops/999999999", 404, change);
+    } finally {
+      await pool.query("DELETE FROM stops WHERE name = $1", [input.name]);
+    }
     await check("post", "/auth/logout", "/auth/logout", 204);
     cookie = "";
   });
@@ -166,7 +191,7 @@ describe("real answers match the description", () => {
     const withBody = Object.entries(paths).flatMap(([path, ops]) =>
       Object.entries(ops).filter(([, op]) => op.requestBody).map(([method, op]) => ({ path, method, op })),
     );
-    expect(withBody).toHaveLength(4);
+    expect(withBody).toHaveLength(6);
     for (const { path, method, op } of withBody) {
       const { example } = (op.requestBody as { content: Record<string, { example: unknown }> }).content[
         "application/json"

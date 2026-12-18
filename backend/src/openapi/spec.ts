@@ -60,6 +60,15 @@ const suggestionFields = {
   reviewedAt: orNull(dateTime),
 };
 
+const aliasFields = object({
+  alias: { type: "string", minLength: 1, maxLength: 120 },
+  language: { type: "string", enum: ["en", "ne", "ne-Latn"], description: "`ne-Latn` is Nepali in Roman letters." },
+});
+const location = object({
+  latitude: { type: "number", minimum: 27.5, maximum: 27.9 },
+  longitude: { type: "number", minimum: 85.1, maximum: 85.6 },
+});
+
 const schemas: Record<string, Json> = {
   VerificationStatus: {
     type: "string",
@@ -115,6 +124,15 @@ const schemas: Record<string, Json> = {
   }),
   Suggestion: object(suggestionFields),
   AdminSuggestion: object({ ...suggestionFields, senderName: text }),
+  AdminStop: object({
+    ...stopFields,
+    location: orNull(location),
+    aliases: { ...list(aliasFields), description: "Other names that find this stop in a search." },
+    isActive: { type: "boolean", description: "False: hidden from the public." },
+    lastVerifiedAt: orNull(dateTime),
+    updatedAt: dateTime,
+    routeCount: { ...count, description: "Active routes that use this stop." },
+  }),
   Health: object({
     status: {
       type: "string",
@@ -198,6 +216,33 @@ const body = (schema: Json, example: Json): Json => ({
 const searchText: Json = { type: "string", minLength: 1, maxLength: 100 };
 const email: Json = { type: "string", format: "email", maxLength: 254 };
 const message: Json = { type: "string", minLength: 10, maxLength: 2000 };
+const optionalLine: Json = { type: ["string", "null"], maxLength: 120 };
+const stopInput = {
+  name: { type: "string", minLength: 2, maxLength: 120 },
+  nameNe: optionalLine,
+  area: optionalLine,
+  municipality: optionalLine,
+  landmark: optionalLine,
+  location: orNull(location),
+  aliases: { ...list(aliasFields), maxItems: 20 },
+  isActive: { type: "boolean" },
+  verificationStatus: { type: "string", enum: ["unverified", "community", "verified"] },
+  allowSameName: { type: "boolean", default: false, description: "Save even if another stop has this name." },
+};
+const stopExample = {
+  name: "Example Chowk",
+  nameNe: null,
+  area: "Example Area",
+  municipality: null,
+  landmark: null,
+  location: { latitude: 27.7, longitude: 85.3 },
+  aliases: [{ alias: "Example Chok", language: "ne-Latn" }],
+  isActive: true,
+  verificationStatus: "unverified",
+};
+const SAME_NAME = "`STOP_NAME_EXISTS`: another stop has this name; send `allowSameName` if it is a different place";
+const stopAnswer = object({ stop: ref("AdminStop") });
+const idInPath = { name: "id", in: "path", required: true, schema: id };
 const loginNeeded = [{ session: [] }];
 const userAnswer = object({ user: ref("User") });
 
@@ -455,6 +500,76 @@ export const openApiSpec = {
             403: `${ADMIN}, or ${CSRF}`,
             404: "`SUGGESTION_NOT_FOUND`",
             409: "`ALREADY_REVIEWED`",
+          }),
+        },
+      },
+    },
+    "/admin/stops": {
+      get: {
+        tags: ["Admin"],
+        operationId: "listStopsForAdmin",
+        summary: "All stops, including hidden ones, by name",
+        security: loginNeeded,
+        parameters: [
+          query("q", searchText, "Part of a name"),
+          query("status", ref("VerificationStatus"), "Only stops with this status"),
+          query("active", { type: "string", enum: ["true", "false"] }, "Only public, or only hidden stops"),
+          limit(50, 20),
+          offset,
+        ],
+        responses: {
+          200: json(
+            "One page of stops",
+            object({ total: count, limit: count, offset: count, stops: list(ref("AdminStop")) }),
+          ),
+          ...errors({ 400: INVALID, 401: LOGIN, 403: ADMIN }),
+        },
+      },
+      post: {
+        tags: ["Admin"],
+        operationId: "createStop",
+        summary: "Add a stop",
+        security: loginNeeded,
+        requestBody: body(object(stopInput, ["allowSameName"]), stopExample),
+        responses: {
+          201: json("The new stop", stopAnswer),
+          ...errors({ 400: INVALID, 401: LOGIN, 403: `${ADMIN}, or ${CSRF}`, 409: SAME_NAME }),
+        },
+      },
+    },
+    "/admin/stops/{id}": {
+      get: {
+        tags: ["Admin"],
+        operationId: "getStopForAdmin",
+        summary: "One stop, even if it is hidden",
+        security: loginNeeded,
+        parameters: [idInPath],
+        responses: {
+          200: json("The stop", stopAnswer),
+          ...errors({ 400: INVALID, 401: LOGIN, 403: ADMIN, 404: "`STOP_NOT_FOUND`" }),
+        },
+      },
+      put: {
+        tags: ["Admin"],
+        operationId: "updateStop",
+        summary: "Replace all details of a stop",
+        description:
+          "Send back the `updatedAt` you received, so that nobody's newer change is lost. " +
+          "`lastVerifiedAt` is set when a stop becomes `verified`, and cleared when it stops being so.",
+        security: loginNeeded,
+        parameters: [idInPath],
+        requestBody: body(object({ ...stopInput, updatedAt: dateTime }, ["allowSameName"]), {
+          ...stopExample,
+          updatedAt: "2026-01-31T08:00:00.000Z",
+        }),
+        responses: {
+          200: json("The changed stop", stopAnswer),
+          ...errors({
+            400: INVALID,
+            401: LOGIN,
+            403: `${ADMIN}, or ${CSRF}`,
+            404: "`STOP_NOT_FOUND`",
+            409: `\`STOP_CHANGED\`: someone changed it after you loaded it; \`DEMO_STOP\`: demo data cannot be edited; or ${SAME_NAME}`,
           }),
         },
       },
