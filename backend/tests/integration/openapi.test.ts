@@ -180,7 +180,31 @@ describe("real answers match the description", () => {
       await check("put", onePath, one, 409, change);
       await check("put", onePath, one, 400, input);
       await check("put", onePath, "/admin/stops/999999999", 404, change);
+
+      const second = (await check("post", "/admin/stops", "/admin/stops", 201, { ...input, allowSameName: true })).body.stop;
+      const routePath = "/admin/routes/{id}";
+      const line = {
+        routeName: "Openapi Test Line", routeCode: "OA-1", vehicleType: "bus", directionLabel: "One to two",
+        reverseRouteId: null, stopIds: [made.id, second.id], isActive: true, verificationStatus: "verified",
+      };
+      const out = (await check("post", "/admin/routes", "/admin/routes", 201, line)).body.route;
+      const back = { ...line, directionLabel: "Two to one", reverseRouteId: out.id };
+      await check("post", "/admin/routes", "/admin/routes", 201, back);
+      await check("post", "/admin/routes", "/admin/routes", 409, line);
+      await check("post", "/admin/routes", "/admin/routes", 404, { ...back, reverseRouteId: "999999999" });
+      await check("post", "/admin/routes", "/admin/routes", 400, {});
+      await check("get", "/admin/routes", "/admin/routes?q=openapi", 200);
+      await check("get", "/admin/routes", "/admin/routes?status=maybe", 400);
+      const linked = (await check("get", routePath, `/admin/routes/${out.id}`, 200)).body.route;
+      await check("get", routePath, "/admin/routes/abc", 400);
+      await check("get", routePath, "/admin/routes/999999999", 404);
+      const edit = { ...line, updatedAt: linked.updatedAt };
+      await check("put", routePath, `/admin/routes/${out.id}`, 200, edit);
+      await check("put", routePath, `/admin/routes/${out.id}`, 409, edit);
+      await check("put", routePath, `/admin/routes/${out.id}`, 400, line);
+      await check("put", routePath, "/admin/routes/999999999", 404, edit);
     } finally {
+      await pool.query("DELETE FROM routes WHERE route_name = 'Openapi Test Line'");
       await pool.query("DELETE FROM stops WHERE name = $1", [input.name]);
     }
     await check("post", "/auth/logout", "/auth/logout", 204);
@@ -191,7 +215,7 @@ describe("real answers match the description", () => {
     const withBody = Object.entries(paths).flatMap(([path, ops]) =>
       Object.entries(ops).filter(([, op]) => op.requestBody).map(([method, op]) => ({ path, method, op })),
     );
-    expect(withBody).toHaveLength(6);
+    expect(withBody).toHaveLength(8);
     for (const { path, method, op } of withBody) {
       const { example } = (op.requestBody as { content: Record<string, { example: unknown }> }).content[
         "application/json"

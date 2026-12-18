@@ -137,6 +137,9 @@ export type RouteSummary = {
   vehicleType: { code: string; nameEn: string; nameNe: string };
 };
 
+/** Enough to name a route, e.g. in a picker. */
+export type RouteName = Pick<RouteSummary, "id" | "routeName" | "directionLabel">;
+
 export type RouteListItem = RouteSummary & {
   totalStops: number;
   firstStop: string | null;
@@ -234,15 +237,21 @@ export type AdminStop = Stop &
     routeCount: number;
   };
 
+export type AdminFilter = { q: string; status: string; active: string };
+
 /** Empty filters are left out. */
+function getAdminList<T>(path: string, filter: AdminFilter, offset: number, signal?: AbortSignal): Promise<T> {
+  const used = Object.entries(filter).filter(([, value]) => value !== "");
+  const query = new URLSearchParams({ ...Object.fromEntries(used), offset: String(offset) });
+  return requestJson(`${path}?${query}`, { signal, cache: "no-store" });
+}
+
 export function listStopsForAdmin(
-  filter: { q: string; status: string; active: string },
+  filter: AdminFilter,
   offset: number,
   signal?: AbortSignal,
 ): Promise<{ total: number; stops: AdminStop[] }> {
-  const used = Object.entries(filter).filter(([, value]) => value !== "");
-  const query = new URLSearchParams({ ...Object.fromEntries(used), offset: String(offset) });
-  return requestJson(`/admin/stops?${query}`, { signal, cache: "no-store" });
+  return getAdminList("/admin/stops", filter, offset, signal);
 }
 
 export async function fetchStopForAdmin(id: string, signal?: AbortSignal): Promise<AdminStop> {
@@ -256,4 +265,49 @@ export async function createStop(input: StopInput): Promise<AdminStop> {
 
 export async function updateStop(id: string, input: StopInput & { updatedAt: string }): Promise<AdminStop> {
   return (await postJson<{ stop: AdminStop }>(`/admin/stops/${id}`, input, "PUT")).stop;
+}
+
+/** What an admin can fill in for one direction of a route. */
+export type RouteInput = Pick<RouteSummary, "routeName" | "directionLabel"> & {
+  routeCode: string | null;
+  /** The code of the vehicle type, e.g. "bus". */
+  vehicleType: string;
+  reverseRouteId: string | null;
+  /** In travel order. */
+  stopIds: string[];
+  isActive: boolean;
+  verificationStatus: Exclude<VerificationStatus, "demo">;
+  /** Save even if another route has the same name, direction and vehicle. */
+  allowDuplicate?: boolean;
+};
+
+export type AdminRoute = RouteSummary & {
+  isActive: boolean;
+  lastVerifiedAt: string | null;
+  /** Sent back with a change, so that nobody's newer change is lost. */
+  updatedAt: string;
+  reverseRoute: RouteName | null;
+  /** In travel order, including hidden stops. */
+  stops: (Stop & { isActive: boolean })[];
+};
+
+export function listRoutesForAdmin(
+  filter: AdminFilter,
+  offset: number,
+  signal?: AbortSignal,
+): Promise<{ total: number; routes: AdminRoute[] }> {
+  return getAdminList("/admin/routes", filter, offset, signal);
+}
+
+export async function fetchRouteForAdmin(id: string, signal?: AbortSignal): Promise<AdminRoute> {
+  const path = `/admin/routes/${encodeURIComponent(id)}`;
+  return (await requestJson<{ route: AdminRoute }>(path, { signal, cache: "no-store" })).route;
+}
+
+export async function createRoute(input: RouteInput): Promise<AdminRoute> {
+  return (await postJson<{ route: AdminRoute }>("/admin/routes", input)).route;
+}
+
+export async function updateRoute(id: string, input: RouteInput & { updatedAt: string }): Promise<AdminRoute> {
+  return (await postJson<{ route: AdminRoute }>(`/admin/routes/${id}`, input, "PUT")).route;
 }

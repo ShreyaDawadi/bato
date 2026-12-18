@@ -8,7 +8,7 @@ const LIST_SQL = loadSql("list_routes.sql");
 const DETAILS_SQL = loadSql("route_details.sql");
 
 /** One direction of travel; the return trip is a separate route. */
-type RouteBase = {
+export type RouteBase = {
   id: string;
   routeName: string;
   routeCode: string | null;

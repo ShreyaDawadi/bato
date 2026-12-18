@@ -133,6 +133,17 @@ const schemas: Record<string, Json> = {
     updatedAt: dateTime,
     routeCount: { ...count, description: "Active routes that use this stop." },
   }),
+  AdminRoute: object({
+    ...routeFields,
+    isActive: { type: "boolean", description: "False: hidden from the public." },
+    lastVerifiedAt: orNull(dateTime),
+    updatedAt: dateTime,
+    reverseRoute: orNull(object({ id, routeName: text, directionLabel: text })),
+    stops: {
+      ...list(object({ ...stopFields, isActive: { type: "boolean" } })),
+      description: "In travel order, including hidden stops.",
+    },
+  }),
   Health: object({
     status: {
       type: "string",
@@ -240,6 +251,44 @@ const stopExample = {
   isActive: true,
   verificationStatus: "unverified",
 };
+const routeInput = {
+  routeName: { type: "string", minLength: 2, maxLength: 160 },
+  routeCode: { type: ["string", "null"], maxLength: 20 },
+  vehicleType: { type: "string", pattern: "^[a-z_]{1,30}$", description: "`bus`, `minibus`, `microbus` or `tempo`" },
+  directionLabel: { type: "string", minLength: 2, maxLength: 160 },
+  reverseRouteId: { ...orNull(id), description: "The return route. The link is saved on both routes." },
+  stopIds: {
+    ...list(id),
+    maxItems: 200,
+    description: "In travel order, never the same stop twice in a row. A public route needs at least two.",
+  },
+  isActive: { type: "boolean" },
+  verificationStatus: { type: "string", enum: ["unverified", "community", "verified"] },
+  allowDuplicate: {
+    type: "boolean",
+    default: false,
+    description: "Save even if another route has the same name, direction and vehicle.",
+  },
+};
+const routeExample = {
+  routeName: "Example Line",
+  routeCode: null,
+  vehicleType: "bus",
+  directionLabel: "Example Chowk to Example Park",
+  reverseRouteId: null,
+  stopIds: ["1", "2", "3"],
+  isActive: true,
+  verificationStatus: "unverified",
+};
+const ROUTE_CONFLICT =
+  "`ROUTE_EXISTS`: another route has this name, direction and vehicle; `REVERSE_TAKEN`: the return route belongs " +
+  "to another route; `DEMO_STOP` or `DEMO_ROUTE`: demo data cannot be used";
+const ROUTE_MISSING = "`STOP_NOT_FOUND`, or `REVERSE_NOT_FOUND`";
+const adminFilters = [
+  query("status", ref("VerificationStatus"), "Only this status"),
+  query("active", { type: "string", enum: ["true", "false"] }, "Only public, or only hidden ones"),
+];
+const routeAnswer = object({ route: ref("AdminRoute") });
 const SAME_NAME = "`STOP_NAME_EXISTS`: another stop has this name; send `allowSameName` if it is a different place";
 const stopAnswer = object({ stop: ref("AdminStop") });
 const idInPath = { name: "id", in: "path", required: true, schema: id };
@@ -512,8 +561,7 @@ export const openApiSpec = {
         security: loginNeeded,
         parameters: [
           query("q", searchText, "Part of a name"),
-          query("status", ref("VerificationStatus"), "Only stops with this status"),
-          query("active", { type: "string", enum: ["true", "false"] }, "Only public, or only hidden stops"),
+          ...adminFilters,
           limit(50, 20),
           offset,
         ],
@@ -570,6 +618,76 @@ export const openApiSpec = {
             403: `${ADMIN}, or ${CSRF}`,
             404: "`STOP_NOT_FOUND`",
             409: `\`STOP_CHANGED\`: someone changed it after you loaded it; \`DEMO_STOP\`: demo data cannot be edited; or ${SAME_NAME}`,
+          }),
+        },
+      },
+    },
+    "/admin/routes": {
+      get: {
+        tags: ["Admin"],
+        operationId: "listRoutesForAdmin",
+        summary: "All routes, including hidden ones, by name",
+        security: loginNeeded,
+        parameters: [query("q", searchText, "Part of the route name or code"), ...adminFilters, limit(50, 20), offset],
+        responses: {
+          200: json(
+            "One page of routes",
+            object({ total: count, limit: count, offset: count, routes: list(ref("AdminRoute")) }),
+          ),
+          ...errors({ 400: INVALID, 401: LOGIN, 403: ADMIN }),
+        },
+      },
+      post: {
+        tags: ["Admin"],
+        operationId: "createRoute",
+        summary: "Add one direction of a route",
+        security: loginNeeded,
+        requestBody: body(object(routeInput, ["allowDuplicate"]), routeExample),
+        responses: {
+          201: json("The new route", routeAnswer),
+          ...errors({
+            400: INVALID,
+            401: LOGIN,
+            403: `${ADMIN}, or ${CSRF}`,
+            404: ROUTE_MISSING,
+            409: ROUTE_CONFLICT,
+          }),
+        },
+      },
+    },
+    "/admin/routes/{id}": {
+      get: {
+        tags: ["Admin"],
+        operationId: "getRouteForAdmin",
+        summary: "One route, even if it is hidden",
+        security: loginNeeded,
+        parameters: [idInPath],
+        responses: {
+          200: json("The route", routeAnswer),
+          ...errors({ 400: INVALID, 401: LOGIN, 403: ADMIN, 404: "`ROUTE_NOT_FOUND`" }),
+        },
+      },
+      put: {
+        tags: ["Admin"],
+        operationId: "updateRoute",
+        summary: "Replace all details and the stop list of a route",
+        description:
+          "Send back the `updatedAt` you received. `lastVerifiedAt` works as for stops. " +
+          "Changing the return route also changes `updatedAt` of the other route.",
+        security: loginNeeded,
+        parameters: [idInPath],
+        requestBody: body(object({ ...routeInput, updatedAt: dateTime }, ["allowDuplicate"]), {
+          ...routeExample,
+          updatedAt: "2026-01-31T08:00:00.000Z",
+        }),
+        responses: {
+          200: json("The changed route", routeAnswer),
+          ...errors({
+            400: INVALID,
+            401: LOGIN,
+            403: `${ADMIN}, or ${CSRF}`,
+            404: `\`ROUTE_NOT_FOUND\`, ${ROUTE_MISSING}`,
+            409: `\`ROUTE_CHANGED\`: someone changed it after you loaded it; ${ROUTE_CONFLICT}`,
           }),
         },
       },

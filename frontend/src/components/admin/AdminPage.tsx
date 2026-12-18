@@ -8,6 +8,7 @@ import { Notice } from "@/components/ui/Notice";
 const sections = [
   { href: "/admin", label: "Suggestions" },
   { href: "/admin/stops", label: "Stops" },
+  { href: "/admin/routes", label: "Routes" },
 ] as const;
 
 type Props = {

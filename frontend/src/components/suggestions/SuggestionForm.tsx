@@ -11,7 +11,7 @@ import {
   ApiError,
   fetchRoute,
   sendSuggestion,
-  type RouteSummary,
+  type RouteName,
   type SuggestionType,
 } from "@/lib/api";
 import { RoutePicker } from "./RoutePicker";
@@ -55,7 +55,7 @@ export function SuggestionForm({ initialType, initialRouteId, onSent }: Props) {
   const id = useId();
   const [type, setType] = useState(initialType);
   const [stop, setStop] = useState<StopChoice>({ text: "", item: null });
-  const [route, setRoute] = useState<Choice<RouteSummary>>({ text: "", item: null });
+  const [route, setRoute] = useState<Choice<RouteName>>({ text: "", item: null });
   const [message, setMessage] = useState("");
   const [errors, setErrors] = useState<Errors>({});
   const [failure, setFailure] = useState<ReactNode>(null);

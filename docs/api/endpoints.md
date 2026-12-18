@@ -217,6 +217,33 @@ Also only for admins.
 - `lastVerifiedAt` is set when a stop becomes `verified`. Later edits keep that
   date, and any other status clears it.
 
+## Admin: `/admin/routes`
+
+Works like `/admin/stops`: `GET` (list, with the same filters), `GET /:id`,
+`POST` and `PUT /:id`, only for admins.
+
+```json
+{
+  "routeName": "Example Line", "routeCode": null, "vehicleType": "bus",
+  "directionLabel": "Example Chowk to Example Park",
+  "stopIds": ["1", "2", "3"], "reverseRouteId": null,
+  "isActive": true, "verificationStatus": "unverified"
+}
+```
+
+- A route is one direction. `stopIds` is the whole stop list in travel order. A
+  circular route repeats a stop, but never twice in a row.
+- A public route needs at least two stops. A hidden one may be unfinished.
+- `reverseRouteId` links the return route. The link is saved on both routes, and
+  a former return route is unlinked. If the chosen route already belongs to
+  another one, the answer is `REVERSE_TAKEN`.
+- `PUT` needs `updatedAt`, as for stops. The answer to an old version is
+  `ROUTE_CHANGED`.
+- `ROUTE_EXISTS` means that another route has the same name, direction and
+  vehicle. Send `"allowDuplicate": true` to save anyway.
+- Demo stops and demo routes cannot be used, because loading the demo data again
+  deletes them.
+
 ## `GET /health`
 
 Status of the API, PostgreSQL, PostGIS and the AI service.
@@ -238,6 +265,8 @@ Every error has the shape `{ "error": { "code", "message", "details"? } }`.
 | 404 | `ROUTE_NOT_FOUND` | unknown or inactive route |
 | 404 | `SUGGESTION_NOT_FOUND` | unknown suggestion |
 | 409 | `STOP_NAME_EXISTS`, `STOP_CHANGED`, `DEMO_STOP` | see [`/admin/stops`](#admin-adminstops) |
+| 404 | `REVERSE_NOT_FOUND` | unknown return route |
+| 409 | `ROUTE_EXISTS`, `ROUTE_CHANGED`, `REVERSE_TAKEN`, `DEMO_ROUTE` | see [`/admin/routes`](#admin-adminroutes) |
 | 409 | `ALREADY_REVIEWED` | someone has already decided |
 | 404 | `NOT_FOUND` | no such endpoint |
 | 429 | `RATE_LIMITED` | more than 120 requests a minute from one address, or too many login attempts or suggestions |

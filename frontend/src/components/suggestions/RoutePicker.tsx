@@ -1,19 +1,19 @@
 import { Combobox, type Choice } from "@/components/ui/Combobox";
 import { VerificationBadge } from "@/components/ui/VerificationBadge";
-import { searchRoutes, type RouteSummary } from "@/lib/api";
+import { searchRoutes, type RouteName, type RouteSummary } from "@/lib/api";
 import { routeText } from "./suggestionTypes";
 
 type Props = {
   id: string;
   label: string;
-  field: Choice<RouteSummary>;
+  field: Choice<RouteName>;
   error?: string;
-  onChange: (field: Choice<RouteSummary>) => void;
+  onChange: (field: Choice<RouteName>) => void;
 };
 
 export function RoutePicker(props: Props) {
   return (
-    <Combobox<RouteSummary, RouteSummary>
+    <Combobox<RouteName, RouteSummary>
       {...props}
       noun={["route", "routes"]}
       search={searchRoutes}

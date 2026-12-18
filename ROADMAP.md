@@ -61,7 +61,7 @@ Items are ticked only after they are implemented **and** verified.
 - [x] Community contributions: suggestion form and own suggestions (review is part of the admin dashboard)
 - [x] Admin page to accept or reject suggestions, with a reply
 - [x] Admin pages to add, change and hide stops
-- [ ] Admin pages to add and change routes
+- [x] Admin pages to add, change and hide routes
 - [ ] End-to-end tests
 
 **Milestone: V1 complete**

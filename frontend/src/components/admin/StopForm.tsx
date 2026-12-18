@@ -2,10 +2,11 @@
 
 import { useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
-import { controlStyle, describe, Field } from "@/components/ui/Field";
+import { controlStyle } from "@/components/ui/Field";
 import { Notice } from "@/components/ui/Notice";
 import { TextField } from "@/components/ui/TextField";
 import { ApiError, createStop, updateStop, type AdminStop, type StopAlias, type StopInput } from "@/lib/api";
+import { StatusField } from "./StatusField";
 
 // The same limits as the API, which checks them again.
 const MAX_LENGTH = 120;
@@ -48,7 +49,6 @@ function parseLocation(text: string): StopInput["location"] | undefined {
 }
 
 const LOCATION_HINT = "Latitude, then longitude, for example 27.70, 85.30. Leave it empty if you are not sure.";
-const STATUS_HINT = "Choose “Verified” only if someone has checked that buses really stop here.";
 
 const failures: Record<string, string> = {
   LOGIN_REQUIRED: "You are no longer logged in as an admin. Copy your changes, then log in again.",
@@ -227,20 +227,12 @@ export function StopForm({ stop, onSaved, onReload }: Props) {
         )}
       </fieldset>
 
-      <Field id="stop-status" label="How sure are we?" hint={STATUS_HINT}>
-        <select
-          {...describe({ id: "stop-status", hint: STATUS_HINT })}
-          value={fields.verificationStatus}
-          onChange={(event) =>
-            change({ verificationStatus: event.target.value as StopInput["verificationStatus"] })
-          }
-          className={`h-12 ${controlStyle}`}
-        >
-          <option value="unverified">Not verified</option>
-          <option value="community">Reported by users</option>
-          <option value="verified">Verified</option>
-        </select>
-      </Field>
+      <StatusField
+        id="stop-status"
+        hint="Choose “Verified” only if someone has checked that buses really stop here."
+        value={fields.verificationStatus}
+        onChange={(verificationStatus) => change({ verificationStatus })}
+      />
 
       <div className="space-y-3">
         <label className="flex min-h-11 cursor-pointer items-center gap-3 font-medium text-text">

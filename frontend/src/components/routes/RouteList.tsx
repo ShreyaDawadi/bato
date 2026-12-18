@@ -9,13 +9,7 @@ import { Notice } from "@/components/ui/Notice";
 import { TextField } from "@/components/ui/TextField";
 import { VerificationBadge } from "@/components/ui/VerificationBadge";
 import { listRoutes, type RouteListItem } from "@/lib/api";
-
-const vehicles = [
-  { code: "bus", label: "Bus" },
-  { code: "minibus", label: "Minibus" },
-  { code: "microbus", label: "Microbus" },
-  { code: "tempo", label: "Safa Tempo" },
-];
+import { vehicles } from "./vehicles";
 
 // Wait for a short pause in typing, so we do not send a request per letter.
 const TYPING_PAUSE_MS = 300;

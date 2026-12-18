@@ -168,6 +168,7 @@ Backend tests use the separate `bato_test` database.
 | GET, POST | `/api/v1/suggestions` | Send a suggestion, or list your own (login needed) |
 | GET, POST | `/api/v1/admin/suggestions` | Review suggestions (admins only) |
 | GET, POST, PUT | `/api/v1/admin/stops` | Add and change stops (admins only) |
+| GET, POST, PUT | `/api/v1/admin/routes` | Add and change routes (admins only) |
 
 Details: [docs/api/endpoints.md](docs/api/endpoints.md). To try the API in the
 browser, start the dev servers and open <http://localhost:3000/api/v1/docs>.

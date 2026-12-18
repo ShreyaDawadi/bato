@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { getSuggestionsForReview, postReview } from "../controllers/adminController.js";
+import { getRouteForAdmin, getRoutesForAdmin, postRoute, putRoute } from "../controllers/adminRouteController.js";
 import { getStopForAdmin, getStopsForAdmin, postStop, putStop } from "../controllers/adminStopController.js";
 import { noStore } from "../middleware/noStore.js";
 import { requireAdmin, requireAuth } from "../middleware/requireAuth.js";
@@ -13,3 +14,7 @@ adminRouter.get("/stops", getStopsForAdmin);
 adminRouter.post("/stops", postStop);
 adminRouter.get("/stops/:id", getStopForAdmin);
 adminRouter.put("/stops/:id", putStop);
+adminRouter.get("/routes", getRoutesForAdmin);
+adminRouter.post("/routes", postRoute);
+adminRouter.get("/routes/:id", getRouteForAdmin);
+adminRouter.put("/routes/:id", putRoute);

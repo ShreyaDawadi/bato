@@ -39,14 +39,23 @@ export function ReviewQueue() {
 }
 
 /** The page where an admin can make the suggested change. */
-function FixLink({ suggestion: { type, stop } }: { suggestion: AdminSuggestion }) {
-  if (!stop && type !== "missing_stop") return null;
+function FixLink({ suggestion: { type, stop, route } }: { suggestion: AdminSuggestion }) {
+  const target = stop
+    ? { href: `/admin/stops/${stop.id}`, label: "Edit this stop" }
+    : route
+      ? { href: `/admin/routes/${route.id}`, label: "Edit this route" }
+      : type === "missing_stop"
+        ? { href: "/admin/stops/new", label: "Add a stop" }
+        : type === "missing_route"
+          ? { href: "/admin/routes/new", label: "Add a route" }
+          : null;
+  if (!target) return null;
   return (
     <Link
-      href={stop ? `/admin/stops/${stop.id}` : "/admin/stops/new"}
+      href={target.href}
       className="inline-flex min-h-11 items-center rounded text-sm font-semibold text-primary underline focus-visible:outline-2 focus-visible:outline-primary"
     >
-      {stop ? "Edit this stop" : "Add a stop"}
+      {target.label}
     </Link>
   );
 }

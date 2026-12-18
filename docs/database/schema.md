@@ -152,7 +152,7 @@ UPDATE users SET role = 'admin' WHERE email = 'you@example.com';
 ## Not enforced by the database
 
 - That `reverse_route_id` links point both ways. Code that links two routes
-  must update both rows.
+  must update both rows, as `adminRouteService.ts` does.
 - That the same stop is not listed twice in a row on a route.
 
 ## Demonstration data
