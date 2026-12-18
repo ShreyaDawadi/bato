@@ -1,0 +1,171 @@
+/**
+ * Routing tests on the demo network (drawn in database/seeds/development).
+ * Everything runs in a transaction that is rolled back.
+ */
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import type { PoolClient } from "pg";
+import { pool } from "../../src/config/database.js";
+import { runMigrations } from "../../src/db/migrate.js";
+import { runSeeds } from "../../src/db/seed.js";
+import { findJourneys, type Journey } from "../../src/services/journeyService.js";
+
+let client: PoolClient;
+let ids: Record<string, string>;
+
+beforeAll(async () => {
+  await runMigrations(() => {});
+});
+beforeEach(async () => {
+  client = await pool.connect();
+  await client.query("BEGIN");
+  await runSeeds(client);
+  const { rows } = await client.query(
+    "SELECT right(name, 1) AS letter, id FROM stops WHERE verification_status = 'demo'",
+  );
+  ids = Object.fromEntries(rows.map((r) => [r.letter, r.id]));
+});
+afterEach(async () => {
+  await client.query("ROLLBACK");
+  client.release();
+});
+afterAll(async () => {
+  await pool.end();
+});
+
+const search = (from: string, to: string, limit?: number) =>
+  findJourneys(ids[from]!, ids[to]!, { db: client, limit });
+
+/** "DEMO-1:BC + DEMO-2:CG" = ride DEMO-1 from B to C, then DEMO-2 from C to G. */
+const describeJourney = (j: Journey) =>
+  j.legs.map((l) => `${l.routeCode}:${l.stops.map((s) => s.name.slice(-1)).join("")}`).join(" + ");
+const summary = async (from: string, to: string, limit?: number) =>
+  (await search(from, to, limit)).map(describeJourney);
+
+async function addRoute(code: string, letters: string, orders?: number[]): Promise<void> {
+  const { rows } = await client.query(
+    `INSERT INTO routes (route_name, route_code, vehicle_type_id, direction_label, verification_status)
+     SELECT 'Demo Extra', $1, id, 'Extra', 'demo' FROM vehicle_types WHERE code = 'bus' RETURNING id`,
+    [code],
+  );
+  for (const [i, letter] of [...letters].entries()) {
+    await client.query("INSERT INTO route_stops (route_id, stop_id, stop_order) VALUES ($1, $2, $3)", [
+      rows[0].id, ids[letter], orders?.[i] ?? i + 1,
+    ]);
+  }
+}
+
+describe("direct journeys", () => {
+  it("rides from the boarding stop to the destination only", async () => {
+    expect(await summary("B", "D")).toEqual(["DEMO-1:BCD"]);
+  });
+
+  it("uses the return route for the opposite direction", async () => {
+    const [journey] = await search("D", "B");
+    expect(describeJourney(journey!)).toBe("DEMO-1:DCB");
+    expect(journey!.legs[0]!.directionLabel).toBe("E to A");
+  });
+
+  it("never rides a one-way route backwards", async () => {
+    // DEMO-2 runs F -> C only, so C -> F needs a change.
+    expect(await summary("C", "F")).toEqual(["DEMO-1:CBA + DEMO-3:AF"]);
+  });
+
+  it("boards a circular route at the right visit", async () => {
+    expect((await summary("G", "A"))[0]).toBe("DEMO-3:GA");
+    expect((await summary("A", "F"))[0]).toBe("DEMO-3:AF");
+  });
+
+  it("takes the shortest ride when a route passes the stop twice", async () => {
+    await addRoute("LOOP", "HBDHE");
+    expect(await summary("H", "E")).toEqual(["LOOP:HE"]);
+  });
+
+  it("counts real stops, not gaps in stop_order", async () => {
+    await addRoute("GAPS", "HBE", [1, 5, 40]);
+    const [journey] = await search("H", "E");
+    expect(journey).toMatchObject({ transfers: 0, stopCount: 2 });
+  });
+});
+
+describe("one-transfer journeys", () => {
+  it("changes at the shared stop", async () => {
+    const [journey] = await search("B", "G");
+    expect(describeJourney(journey!)).toBe("DEMO-1:BC + DEMO-2:CG");
+    expect(journey).toMatchObject({ transfers: 1, stopCount: 2 });
+  });
+
+  it("lists alternatives from fewest stops to most", async () => {
+    expect(await summary("F", "E")).toEqual(["DEMO-2:FC + DEMO-1:CDE", "DEMO-3:FGA + DEMO-1:ABCDE"]);
+  });
+
+  it("puts direct journeys first", async () => {
+    expect(await summary("A", "G")).toEqual(["DEMO-3:AFG", "DEMO-1:ABC + DEMO-2:CG"]);
+  });
+
+  it("does not suggest a change when either bus does the whole trip", async () => {
+    expect(await summary("A", "E")).toEqual(["DEMO-1:ABCDE"]);
+  });
+
+  it("picks the best of several shared stops", async () => {
+    await addRoute("SHARED", "BCDH");
+    // From A, the first bus could be left at B, C or D; all take 4 stops, so change earliest.
+    expect((await summary("A", "H"))[0]).toBe("DEMO-1:AB + SHARED:BCDH");
+  });
+});
+
+describe("what must not be suggested", () => {
+  it("inactive routes", async () => {
+    const codes = (await search("A", "G")).flatMap((j) => j.legs.map((l) => l.routeCode));
+    expect(codes).not.toContain("DEMO-4");
+  });
+
+  it("boarding, leaving or changing at an inactive stop", async () => {
+    await client.query("UPDATE stops SET is_active = false WHERE id = $1", [ids.C]);
+    expect(await summary("C", "E")).toEqual([]);
+    expect(await summary("A", "C")).toEqual([]);
+    // Without C, B -> G has to go back to A and take the loop.
+    expect(await summary("B", "G")).toEqual(["DEMO-1:BA + DEMO-3:AFG"]);
+  });
+
+  it("an inactive stop in the list of stops along the way", async () => {
+    await client.query("UPDATE stops SET is_active = false WHERE id = $1", [ids.C]);
+    const [journey] = await search("B", "D");
+    expect(describeJourney(journey!)).toBe("DEMO-1:BD");
+    expect(journey!.stopCount).toBe(1);
+  });
+
+  it("anything for a stop without routes or an unknown stop", async () => {
+    expect(await summary("A", "H")).toEqual([]);
+    expect(await findJourneys(ids.A!, "999999999", { db: client })).toEqual([]);
+  });
+
+  it("a trip from a stop to itself", async () => {
+    await expect(search("A", "A")).rejects.toMatchObject({ status: 400, code: "SAME_STOP" });
+  });
+});
+
+describe("result details", () => {
+  it("respects the limit", async () => {
+    expect(await summary("A", "G", 1)).toEqual(["DEMO-3:AFG"]);
+  });
+
+  it("includes names, vehicle and verification status", async () => {
+    const [journey] = await search("A", "B");
+    expect(journey).toEqual({
+      transfers: 0,
+      stopCount: 1,
+      legs: [{
+        routeId: expect.any(String),
+        routeName: "Demo Line 1",
+        routeCode: "DEMO-1",
+        directionLabel: "A to E",
+        verificationStatus: "demo",
+        vehicleType: { code: "bus", nameEn: "Bus", nameNe: "बस" },
+        stops: [
+          { id: ids.A, name: "Demo Stop A", nameNe: "डेमो स्टप A", verificationStatus: "demo" },
+          { id: ids.B, name: "Demo Stop B", nameNe: "डेमो स्टप B", verificationStatus: "demo" },
+        ],
+      }],
+    });
+  });
+});

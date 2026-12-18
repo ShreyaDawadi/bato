@@ -12,6 +12,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "db:migrate": "tsx src/db/migrate.ts",
     "db:seed": "tsx src/db/seed.ts",
+    "db:explain": "tsx scripts/explain-journeys.ts",
     "db:migrate:prod": "node dist/db/migrate.js",
     "test": "vitest run",
     "test:watch": "vitest"

@@ -5,7 +5,7 @@
 <h1 align="center">Bato · बाटो</h1>
 <p align="center"><em>Your smarter way around Kathmandu.</em></p>
 
-> **Status: early development (Phase 2 of 15).** No transportation data is
+> **Status: early development (Phase 3 of 15).** No transportation data is
 > published yet. Bato must not be used for real travel guidance until its
 > route records have been verified.
 

@@ -31,12 +31,12 @@ Items are ticked only after they are implemented **and** verified.
 - [x] Schema documentation
 
 ### Phase 3 — Core routing engine
-- [ ] Direct route SQL
-- [ ] One-transfer SQL with self-joins and CTEs
-- [ ] Direction validation
-- [ ] Ordered journey details (JSON aggregation)
-- [ ] Routing test suite
-- [ ] EXPLAIN ANALYZE results documented
+- [x] Direct route SQL
+- [x] One-transfer SQL with self-joins and CTEs
+- [x] Direction validation
+- [x] Ordered journey details (JSON aggregation)
+- [x] Routing test suite
+- [x] EXPLAIN ANALYZE results documented
 
 ### Phase 4 — Backend development
 - [ ] Stop search and autocomplete API

@@ -10,7 +10,7 @@ One monorepo: Next.js frontend, Express API, FastAPI AI service, PostgreSQL + Po
 ## Current position
 
 - **Target version:** V1 (Core public transportation system)
-- **Current phase:** Phase 2 complete → next: **Phase 3 — Core routing engine**
+- **Current phase:** Phase 3 complete → next: **Phase 4 — Backend development**
 
 ## Completed and verified
 
@@ -27,10 +27,11 @@ One monorepo: Next.js frontend, Express API, FastAPI AI service, PostgreSQL + Po
 | Dockerfiles (3), `docker-compose.yml`, GitHub Actions CI | `docker compose config` valid. **Containers not yet built or run** (no Docker daemon in the build environment) |
 | Core tables: `vehicle_types`, `stops`, `stop_aliases`, `routes`, `route_stops` | 27 integration tests for constraints, deletes, ordering and demo data |
 | Demonstration seed data and `npm run db:seed` | Loaded twice into `bato_dev`; no duplicates |
+| Direct and one-transfer journey search (`findJourneys`, no API endpoint yet) | 18 integration tests on the demo network; `EXPLAIN ANALYZE` in `docs/architecture/routing.md` |
 
 ## Test results
 
-- Backend: 37 passed, 0 failed (Vitest, 2026-12-18)
+- Backend: 55 passed, 0 failed (Vitest, 2026-12-18)
 - AI service: 4 passed, 0 failed (Pytest, 2026-12-18)
 - Frontend (2026-12-17): lint 0 problems, `tsc` 0 errors, `next build` succeeded
 
@@ -94,6 +95,5 @@ Hosting accounts (Vercel, Render or alternatives) — to be decided with cost ch
 
 ## Next step
 
-**Phase 3:** direct and one-transfer journey search in SQL, direction
-validation, ordered journey details, a routing test suite using the demo
-network, and documented `EXPLAIN ANALYZE` results.
+**Phase 4:** stop search and autocomplete API, journey and route APIs,
+suggestions, authentication and OpenAPI documentation.

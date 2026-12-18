@@ -1,4 +1,4 @@
-# Build context is the repository root, so the image can include database/migrations.
+# Build context is the repository root, so the image can include database/migrations and database/queries.
 FROM node:22-alpine AS build
 WORKDIR /app/backend
 COPY backend/package*.json ./
@@ -13,6 +13,7 @@ COPY --from=build /app/backend/node_modules ./node_modules
 COPY --from=build /app/backend/dist ./dist
 COPY --from=build /app/backend/package.json ./
 COPY database/migrations /app/database/migrations
+COPY database/queries /app/database/queries
 USER node
 EXPOSE 4000
 # Apply pending migrations, then start the API.
