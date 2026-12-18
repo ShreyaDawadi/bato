@@ -8,6 +8,8 @@ import { TrustNotice } from "@/components/ui/TrustNotice";
 import { ApiError, findJourneys, type JourneySearchResult } from "@/lib/api";
 import { JourneyCard } from "./JourneyCard";
 import { JourneySearch } from "./JourneySearch";
+import { addRecentSearch } from "./recentSearchStore";
+import { SaveJourney } from "./SaveJourney";
 
 type State =
   | { kind: "loading" }
@@ -62,7 +64,10 @@ function Results({ from, to }: { from: string; to: string }) {
   useEffect(() => {
     const controller = new AbortController();
     findJourneys(from, to, controller.signal)
-      .then((result) => setState({ kind: "loaded", result }))
+      .then((result) => {
+        setState({ kind: "loaded", result });
+        addRecentSearch(result.from, result.to);
+      })
       .catch((error: unknown) => {
         if (!controller.signal.aborted) setState(toErrorState(error));
       });
@@ -105,6 +110,7 @@ function Results({ from, to }: { from: string; to: string }) {
             {count === 0 ? "No journey found" : `${count} ${count === 1 ? "journey" : "journeys"} found`}
           </p>
         </div>
+        <SaveJourney from={result.from.id} to={result.to.id} />
         <TrustNotice statuses={statusesIn(result)} />
         {count === 0 ? (
           <p className="rounded-2xl border border-border bg-surface p-6 text-text">

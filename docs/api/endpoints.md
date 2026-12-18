@@ -166,6 +166,22 @@ first (`limit` 1–50, default 20), as `{ total, limit, offset, suggestions }`:
 
 `status` is `pending`, `approved` or `rejected`.
 
+## Saved journeys: `/saved-journeys`
+
+Need a login. Only the two stops are saved, so opening a saved journey always
+searches the present routes. Each user can save 50.
+
+| Request | Purpose |
+|---|---|
+| `GET /saved-journeys` | the user's own, newest first |
+| `PUT /saved-journeys/:fromStopId/:toStopId` | save; doing it twice is fine |
+| `DELETE /saved-journeys/:fromStopId/:toStopId` | remove; answers `204` even if it was not saved |
+
+`isAvailable` is `false` while one of the stops is hidden.
+
+Recent searches are not part of the API. The website keeps the last five in the
+browser only.
+
 ## Admin: `/admin/suggestions`
 
 Only for accounts with the role `admin`, which is checked on every request. How
@@ -267,6 +283,7 @@ Every error has the shape `{ "error": { "code", "message", "details"? } }`.
 | 409 | `STOP_NAME_EXISTS`, `STOP_CHANGED`, `DEMO_STOP` | see [`/admin/stops`](#admin-adminstops) |
 | 404 | `REVERSE_NOT_FOUND` | unknown return route |
 | 409 | `ROUTE_EXISTS`, `ROUTE_CHANGED`, `REVERSE_TAKEN`, `DEMO_ROUTE` | see [`/admin/routes`](#admin-adminroutes) |
+| 409 | `TOO_MANY_SAVED` | 50 journeys are saved already |
 | 409 | `ALREADY_REVIEWED` | someone has already decided |
 | 404 | `NOT_FOUND` | no such endpoint |
 | 429 | `RATE_LIMITED` | more than 120 requests a minute from one address, or too many login attempts or suggestions |

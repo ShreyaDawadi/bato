@@ -62,7 +62,7 @@ afterAll(async () => {
 });
 
 /** Sends a request and checks the answer against the description. */
-async function check(method: "get" | "post" | "put", path: string, url: string, status: number, body?: object) {
+async function check(method: "get" | "post" | "put" | "delete", path: string, url: string, status: number, body?: object) {
   const req = request(app)[method](`/api/v1${url}`).set("Origin", ORIGIN);
   if (cookie) req.set("Cookie", cookie);
   const res = await (body ? req.send(body) : req);
@@ -146,6 +146,15 @@ describe("real answers match the description", () => {
     await pool.query("UPDATE suggestions SET status = 'approved', reviewed_at = now() WHERE stop_id = $1", [ids.a]);
     const mine = await check("get", "/suggestions", "/suggestions", 200);
     expect(mine.body.total).toBe(3);
+
+    const savedPath = "/saved-journeys/{fromStopId}/{toStopId}";
+    const saved = `/saved-journeys/${ids.a}/${ids.g}`;
+    await check("put", savedPath, saved, 200);
+    await check("put", savedPath, `/saved-journeys/${ids.a}/${ids.a}`, 400);
+    await check("put", savedPath, `/saved-journeys/${ids.a}/999999999`, 404);
+    await check("get", "/saved-journeys", "/saved-journeys", 200);
+    await check("delete", savedPath, saved, 204);
+    await check("delete", savedPath, "/saved-journeys/a/b", 400);
 
     const review = `/admin/suggestions/${mine.body.suggestions.find((s: { type: string }) => s.type === "other").id}/review`;
     const reviewPath = "/admin/suggestions/{id}/review";

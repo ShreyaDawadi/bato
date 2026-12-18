@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useId, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import type { Stop } from "@/lib/api";
+import { journeyPath } from "./JourneyLink";
 import { StopPicker, type StopChoice } from "./StopPicker";
 
 type Errors = { from?: string; to?: string };
@@ -29,7 +30,7 @@ export function JourneySearch({ initialFrom, initialTo }: { initialFrom?: Stop; 
       document.getElementById(`${id}-${found.from ? "from" : "to"}`)?.focus();
       return;
     }
-    router.push(`/journeys?${new URLSearchParams({ from: from.item!.id, to: to.item!.id })}`);
+    router.push(journeyPath(from.item!.id, to.item!.id));
   }
 
   return (

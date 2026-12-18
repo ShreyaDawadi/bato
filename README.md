@@ -166,6 +166,7 @@ Backend tests use the separate `bato_test` database.
 | POST | `/api/v1/auth/register`, `/login`, `/logout` | Accounts and sessions |
 | GET | `/api/v1/auth/me` | The logged-in user |
 | GET, POST | `/api/v1/suggestions` | Send a suggestion, or list your own (login needed) |
+| GET, PUT, DELETE | `/api/v1/saved-journeys` | Your saved journeys (login needed) |
 | GET, POST | `/api/v1/admin/suggestions` | Review suggestions (admins only) |
 | GET, POST, PUT | `/api/v1/admin/stops` | Add and change stops (admins only) |
 | GET, POST, PUT | `/api/v1/admin/routes` | Add and change routes (admins only) |

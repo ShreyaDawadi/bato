@@ -11,6 +11,7 @@ import { docsRouter } from "./docsRoutes.js";
 import { healthRouter } from "./healthRoutes.js";
 import { journeyRouter } from "./journeyRoutes.js";
 import { routeRouter } from "./routeRoutes.js";
+import { savedJourneyRouter } from "./savedJourneyRoutes.js";
 import { stopRouter } from "./stopRoutes.js";
 import { suggestionRouter } from "./suggestionRoutes.js";
 
@@ -21,6 +22,7 @@ export const featureRouters: Record<string, Router> = {
   "/stops": stopRouter,
   "/routes": routeRouter,
   "/journeys": journeyRouter,
+  "/saved-journeys": savedJourneyRouter,
   "/suggestions": suggestionRouter,
   "/admin": adminRouter,
 };

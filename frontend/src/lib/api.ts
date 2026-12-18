@@ -311,3 +311,24 @@ export async function createRoute(input: RouteInput): Promise<AdminRoute> {
 export async function updateRoute(id: string, input: RouteInput & { updatedAt: string }): Promise<AdminRoute> {
   return (await postJson<{ route: AdminRoute }>(`/admin/routes/${id}`, input, "PUT")).route;
 }
+
+export type SavedJourney = {
+  from: Pick<Stop, "id" | "name" | "nameNe">;
+  to: Pick<Stop, "id" | "name" | "nameNe">;
+  /** False while one of the stops is hidden. */
+  isAvailable: boolean;
+};
+
+/** The logged-in user's own saved journeys, newest first. */
+export async function fetchSavedJourneys(signal?: AbortSignal): Promise<SavedJourney[]> {
+  const path = "/saved-journeys";
+  return (await requestJson<{ savedJourneys: SavedJourney[] }>(path, { signal, cache: "no-store" })).savedJourneys;
+}
+
+export function saveJourney(from: string, to: string): Promise<unknown> {
+  return requestJson(`/saved-journeys/${from}/${to}`, { method: "PUT" });
+}
+
+export function unsaveJourney(from: string, to: string): Promise<void> {
+  return requestJson(`/saved-journeys/${from}/${to}`, { method: "DELETE" });
+}

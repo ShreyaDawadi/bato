@@ -124,6 +124,12 @@ const schemas: Record<string, Json> = {
   }),
   Suggestion: object(suggestionFields),
   AdminSuggestion: object({ ...suggestionFields, senderName: text }),
+  SavedJourney: object({
+    from: object({ id, name: text, nameNe: textOrNull }),
+    to: object({ id, name: text, nameNe: textOrNull }),
+    isAvailable: { type: "boolean", description: "False while one of the stops is hidden." },
+    createdAt: dateTime,
+  }),
   AdminStop: object({
     ...stopFields,
     location: orNull(location),
@@ -292,6 +298,12 @@ const routeAnswer = object({ route: ref("AdminRoute") });
 const SAME_NAME = "`STOP_NAME_EXISTS`: another stop has this name; send `allowSameName` if it is a different place";
 const stopAnswer = object({ stop: ref("AdminStop") });
 const idInPath = { name: "id", in: "path", required: true, schema: id };
+const savedJourneyParams = ["fromStopId", "toStopId"].map((name) => ({
+  name,
+  in: "path",
+  required: true,
+  schema: id,
+}));
 const loginNeeded = [{ session: [] }];
 const userAnswer = object({ user: ref("User") });
 
@@ -310,6 +322,7 @@ export const openApiSpec = {
     { name: "Search", description: "Stops, journeys and routes. No login needed." },
     { name: "Accounts", description: "Login is kept in an HttpOnly cookie for 30 days." },
     { name: "Suggestions", description: "Reports that wait for review. They never change data by themselves." },
+    { name: "Saved journeys", description: "Login needed. Everyone sees only their own." },
     { name: "Admin", description: "Only for accounts with the role `admin`." },
     { name: "System" },
   ],
@@ -495,6 +508,50 @@ export const openApiSpec = {
             404: "`STOP_NOT_FOUND` or `ROUTE_NOT_FOUND`",
             429: "`RATE_LIMITED`: 10 suggestions a day per user",
           }),
+        },
+      },
+    },
+    "/saved-journeys": {
+      get: {
+        tags: ["Saved journeys"],
+        operationId: "listSavedJourneys",
+        summary: "Your saved journeys, newest first",
+        security: loginNeeded,
+        responses: {
+          200: json("All of them, at most 50", object({ savedJourneys: list(ref("SavedJourney")) })),
+          ...errors({ 401: LOGIN }),
+        },
+      },
+    },
+    "/saved-journeys/{fromStopId}/{toStopId}": {
+      put: {
+        tags: ["Saved journeys"],
+        operationId: "saveJourney",
+        summary: "Save a journey",
+        description: "Saving it again changes nothing.",
+        security: loginNeeded,
+        parameters: savedJourneyParams,
+        responses: {
+          200: json("The saved journey", object({ savedJourney: ref("SavedJourney") })),
+          ...errors({
+            400: `${INVALID}; or \`SAME_STOP\``,
+            401: LOGIN,
+            403: CSRF,
+            404: "`STOP_NOT_FOUND`",
+            409: "`TOO_MANY_SAVED`: 50 journeys are saved already",
+          }),
+        },
+      },
+      delete: {
+        tags: ["Saved journeys"],
+        operationId: "removeSavedJourney",
+        summary: "Remove a saved journey",
+        description: "Also succeeds when it was not saved.",
+        security: loginNeeded,
+        parameters: savedJourneyParams,
+        responses: {
+          204: { description: "It is not saved any more" },
+          ...errors({ 400: INVALID, 401: LOGIN, 403: CSRF }),
         },
       },
     },

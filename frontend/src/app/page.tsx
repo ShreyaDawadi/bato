@@ -1,4 +1,6 @@
 import { JourneySearch } from "@/components/journey/JourneySearch";
+import { RecentSearches } from "@/components/journey/RecentSearches";
+import { SavedJourneys } from "@/components/journey/SavedJourneys";
 import { Notice } from "@/components/ui/Notice";
 
 export default function HomePage() {
@@ -14,6 +16,8 @@ export default function HomePage() {
       </div>
 
       <JourneySearch />
+      <SavedJourneys />
+      <RecentSearches />
 
       <Notice kind="info">
         <strong>Only invented demo stops exist so far.</strong> Try Demo Stop B to Demo Stop G, or type a

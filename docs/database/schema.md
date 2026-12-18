@@ -1,6 +1,6 @@
 # Database Schema
 
-What exists in the database today (migrations 0001–0005). Tables that are only
+What exists in the database today (migrations 0001–0006). Tables that are only
 planned are in [proposed-schema.md](proposed-schema.md).
 
 ## ER diagram
@@ -15,6 +15,8 @@ erDiagram
 
     USERS ||--o{ SESSIONS : "is logged in by"
     USERS ||--o{ SUGGESTIONS : "sends"
+    USERS ||--o{ SAVED_JOURNEYS : "saves"
+    STOPS ||--o{ SAVED_JOURNEYS : "starts or ends"
     STOPS |o--o{ SUGGESTIONS : "is corrected by"
     ROUTES |o--o{ SUGGESTIONS : "is corrected by"
 
@@ -82,6 +84,12 @@ erDiagram
         timestamptz created_at
         timestamptz expires_at
     }
+    SAVED_JOURNEYS {
+        bigint user_id PK, FK
+        bigint from_stop_id PK, FK
+        bigint to_stop_id PK, FK
+        timestamptz created_at
+    }
     SUGGESTIONS {
         bigint id PK
         bigint user_id FK
@@ -110,6 +118,7 @@ erDiagram
 | `route_stops` | one stop at one position on a route | one stop per position; positions start at 1 and may have gaps |
 | `users` | one account | unique lower-case email; only Argon2id hashes accepted |
 | `sessions` | one logged-in browser | must expire after it was created |
+| `saved_journeys` | two stops a user wants to search again | each journey once per user; two different stops |
 | `suggestions` | one report from a user | a stop or route only with the matching type; a reviewed one has a date |
 
 Stops and routes both have a `verification_status` (`demo`, `unverified`,
@@ -123,7 +132,8 @@ Stops and routes both have a `verification_status` (`demo`, `unverified`,
 | any other stop | its aliases are deleted too |
 | a route | its stop list is deleted; its reverse route stays, unlinked |
 | a vehicle type used by a route | refused |
-| a user | their sessions and suggestions are deleted too |
+| a user | their sessions, suggestions and saved journeys are deleted too |
+| a stop in a saved journey | the saved journey is deleted too |
 | a stop or route named in a suggestion | the suggestion stays, without the link |
 
 ## Making someone an admin
@@ -145,6 +155,8 @@ UPDATE users SET role = 'admin' WHERE email = 'you@example.com';
 | `route_stops_unique_order` | stops of a route, in order |
 | `route_stops_stop_idx` | routes that serve a stop |
 | `sessions_user_idx` | sessions of a user |
+| `saved_journeys_pkey` | a user's saved journeys |
+| `saved_journeys_from_idx`, `saved_journeys_to_idx` | removing saved journeys when a stop is deleted |
 | `suggestions_user_idx` | a user's suggestions, newest first |
 | `suggestions_pending_idx` | the review queue |
 | `suggestions_stop_idx`, `suggestions_route_idx` | clearing links when a stop or route is deleted |
