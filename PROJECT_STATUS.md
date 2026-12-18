@@ -52,7 +52,7 @@ One monorepo: Next.js frontend, Express API, FastAPI AI service, PostgreSQL + Po
 ## Still to verify
 
 - Full `docker compose up --build` (all four containers)
-- GitHub Actions run (nothing pushed; pushing needs Shreya's approval)
+- First GitHub Actions run (code is on <https://github.com/ShreyaDawadi/bato>; tests run on every pushed branch)
 
 ## Database migrations
 
