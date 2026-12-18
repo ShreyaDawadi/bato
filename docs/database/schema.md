@@ -40,6 +40,7 @@ erDiagram
         boolean is_active
         text verification_status
         timestamptz last_verified_at
+        text osm_ref UK "e.g. node/1234"
         timestamptz created_at
         timestamptz updated_at
     }
@@ -61,6 +62,7 @@ erDiagram
         boolean is_active
         text verification_status
         timestamptz last_verified_at
+        text osm_ref UK "e.g. node/1234"
         timestamptz created_at
         timestamptz updated_at
     }
@@ -185,3 +187,11 @@ UPDATE users SET role = 'admin' WHERE email = 'you@example.com';
 `demo`. It can be run again safely: it replaces only demo rows, and it refuses
 to run when `NODE_ENV` is `production`. The network is drawn at the top of
 `database/seeds/development/0001_demo_network.sql`.
+
+## Data from OpenStreetMap
+
+`npm run db:import:osm` adds the stops and routes in
+[`database/imports/openstreetmap`](../../database/imports/openstreetmap/README.md),
+marked `unverified`. `osm_ref` says which map entry a row came from; rows entered
+by hand have none. The website must credit OpenStreetMap while it shows this data,
+and a published database that contains it must be shared under the same license.

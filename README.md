@@ -128,6 +128,12 @@ Optional: load invented demonstration stops and routes (development only):
 npm run db:seed
 ```
 
+Optional: add real stops and six routes from OpenStreetMap, marked "Not verified":
+
+```bash
+npm run db:import:osm
+```
+
 ### 6. Run the three services (three Terminal tabs, all from the repository root)
 
 ```bash

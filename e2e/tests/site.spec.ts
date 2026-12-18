@@ -28,6 +28,11 @@ test("a page that crashes can be tried again", async ({ browser, baseURL }) => {
   await page.close();
 });
 
+test("every page credits OpenStreetMap, as its license asks", async ({ page }) => {
+  await page.goto("/routes");
+  await expect(page.getByRole("link", { name: "OpenStreetMap contributors" })).toHaveAttribute("href", "https://www.openstreetmap.org/copyright");
+});
+
 test("icons and the link preview exist", async ({ page }) => {
   await page.goto("/");
   const address = async (selector: string, attribute: string) =>

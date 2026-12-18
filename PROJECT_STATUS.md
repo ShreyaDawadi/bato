@@ -10,7 +10,7 @@ One monorepo: Next.js frontend, Express API, FastAPI AI service, PostgreSQL + Po
 ## Current position
 
 - **Target version:** V1 (Core public transportation system)
-- **Current phase:** Version 1 is built. Real stops and routes, and putting it online, are still to come
+- **Current phase:** Version 1 is built. Checking the imported stops and routes, adding more routes, and putting it online are still to come
 
 ## Completed and verified
 
@@ -43,11 +43,12 @@ One monorepo: Next.js frontend, Express API, FastAPI AI service, PostgreSQL + Po
 | `/admin/routes` pages and `/api/v1/admin/routes` for adding, changing and hiding routes | 14 HTTP tests (access, stop order, return links, simultaneous edits) and 35 checks in Microsoft Edge |
 | Saved journeys (`/api/v1/saved-journeys`, homepage and results) and recent searches | 5 HTTP tests (users kept apart, limit, hidden stops), and checked in Microsoft Edge with a script against the production image |
 | Email confirmation and password reset, with pages and emails | 13 HTTP tests (links work once and expire, two requests at once, limits, nothing revealed), and browser tests that open the links from real emails in a local mailbox |
+| 500 stops and 6 routes from OpenStreetMap (`npm run db:import:osm`), marked "Not verified", with the credit on every page | 4 integration tests with the real files (order, return link, repeated import, names); not checked on the road |
 
 ## Test results
 
-- Backend: 203 passed, 0 failed (Vitest, 2026-12-18)
-- End to end: 97 passed, 1 skipped, 0 failed (49 in Chromium, 48 in WebKit, all four containers, 2026-12-18); see [docs/testing.md](docs/testing.md)
+- Backend: 207 passed, 0 failed (Vitest, 2026-12-18)
+- End to end: 99 passed, 1 skipped, 0 failed (50 in Chromium, 49 in WebKit, all four containers, 2026-12-18); see [docs/testing.md](docs/testing.md)
 - AI service: 4 passed, 0 failed (Pytest, 2026-12-18)
 - Frontend (2026-12-18): lint 0 problems, `tsc` 0 errors, `next build` succeeded
 
@@ -78,6 +79,7 @@ One monorepo: Next.js frontend, Express API, FastAPI AI service, PostgreSQL + Po
 | `0005_suggestions.sql` | Applied to `bato_dev` and `bato_test` |
 | `0006_saved_journeys.sql` | Applied to `bato_dev` and `bato_test` |
 | `0007_email_verification_and_reset.sql` | Applied to `bato_dev` and `bato_test` |
+| `0008_openstreetmap_source.sql` | Applied to `bato_dev` and `bato_test` |
 
 ## API endpoints available
 
@@ -132,4 +134,4 @@ Hosting accounts (Vercel, Render or alternatives) — to be decided with cost ch
 
 ## Next step
 
-Enter real stops and routes through the admin pages: nothing but demo data exists yet.
+Check the six imported routes and correct them through the admin pages, then add more routes: the imported data has not been checked on the road.

@@ -35,6 +35,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </SessionProvider>
         <footer className="border-t border-border px-4 py-6 text-center text-sm text-muted">
           <p className="text-balance">Bato is in development. Do not use it for real travel yet.</p>
+          <p className="mt-2 text-balance">
+            Stops and routes include data ©{" "}
+            <a
+              href="https://www.openstreetmap.org/copyright"
+              className="inline-flex min-h-11 items-center rounded underline hover:text-primary"
+            >
+              OpenStreetMap contributors
+            </a>
+          </p>
           {[
             { href: "/suggestions", label: "Suggest a correction" },
             { href: "/status", label: "System status" },
