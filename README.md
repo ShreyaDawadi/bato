@@ -5,7 +5,7 @@
 <h1 align="center">Bato · बाटो</h1>
 <p align="center"><em>Your smarter way around Kathmandu.</em></p>
 
-> **Status: early development (Phase 1 of 15).** No transportation data is
+> **Status: early development (Phase 2 of 15).** No transportation data is
 > published yet. Bato must not be used for real travel guidance until its
 > route records have been verified.
 
@@ -122,6 +122,12 @@ From the repository root:
 npm run db:migrate
 ```
 
+Optional: load invented demonstration stops and routes (development only):
+
+```bash
+npm run db:seed
+```
+
 ### 6. Run the three services (three Terminal tabs, all from the repository root)
 
 ```bash
@@ -157,7 +163,7 @@ The full API is documented as it is built (`docs/api/`).
 
 ## Limitations
 
-- No transportation data yet. Development data will be clearly labeled as
+- No real transportation data yet. Development data is clearly labeled as
   demonstration data, and no route, fare or duration will be presented as real
   until it has been verified.
 - No live bus tracking: Bato has no authorized vehicle-location feed.

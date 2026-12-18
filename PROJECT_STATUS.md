@@ -10,7 +10,7 @@ One monorepo: Next.js frontend, Express API, FastAPI AI service, PostgreSQL + Po
 ## Current position
 
 - **Target version:** V1 (Core public transportation system)
-- **Current phase:** Phase 1 complete → next: **Phase 2 — Database development**
+- **Current phase:** Phase 2 complete → next: **Phase 3 — Core routing engine**
 
 ## Completed and verified
 
@@ -25,12 +25,14 @@ One monorepo: Next.js frontend, Express API, FastAPI AI service, PostgreSQL + Po
 | Next.js 16 frontend: design tokens, self-hosted fonts (Inter, Plus Jakarta Sans, Noto Sans Devanagari), first logo, live System Status card | Lint clean, type-check clean, production build succeeded, rendered at 375 px and 1440 px with no horizontal overflow |
 | Same-origin `/api` proxy Next.js → Express | `curl localhost:3000/api/v1/health` returned 200 with live data |
 | Dockerfiles (3), `docker-compose.yml`, GitHub Actions CI | `docker compose config` valid. **Containers not yet built or run** (no Docker daemon in the build environment) |
+| Core tables: `vehicle_types`, `stops`, `stop_aliases`, `routes`, `route_stops` | 27 integration tests for constraints, deletes, ordering and demo data |
+| Demonstration seed data and `npm run db:seed` | Loaded twice into `bato_dev`; no duplicates |
 
-## Test results (latest run, 2026-12-17)
+## Test results
 
-- Backend: 10 passed, 0 failed (Vitest, against PostgreSQL 16.16 + PostGIS 3.4.2)
-- AI service: 4 passed, 0 failed (Pytest)
-- Frontend: lint 0 problems, `tsc` 0 errors, `next build` succeeded
+- Backend: 37 passed, 0 failed (Vitest, 2026-12-18)
+- AI service: 4 passed, 0 failed (Pytest, 2026-12-18)
+- Frontend (2026-12-17): lint 0 problems, `tsc` 0 errors, `next build` succeeded
 
 ## Verified on Shreya's Mac (2026-12-18)
 
@@ -50,7 +52,9 @@ One monorepo: Next.js frontend, Express API, FastAPI AI service, PostgreSQL + Po
 
 | File | Status |
 |---|---|
-| `0001_enable_postgis.sql` | Applied in the build environment's `bato_dev` and `bato_test` |
+| `0001_enable_postgis.sql` | Applied to `bato_dev` and `bato_test` |
+| `0002_vehicle_types_and_stops.sql` | Applied to `bato_dev` and `bato_test` |
+| `0003_routes_and_aliases.sql` | Applied to `bato_dev` and `bato_test` |
 
 ## API endpoints available
 
@@ -81,7 +85,8 @@ AI service: fastapi 0.168.1, uvicorn 0.58, pydantic 2.14, pydantic-settings 2.16
 
 ## Data limitations
 
-No transportation data exists yet. Nothing real has been fabricated.
+No real transportation data exists yet. The only stops and routes are invented
+ones marked `demo`.
 
 ## Required external services (later)
 
@@ -89,6 +94,6 @@ Hosting accounts (Vercel, Render or alternatives) — to be decided with cost ch
 
 ## Next step
 
-**Phase 2:** migrations for `vehicle_types`, `stops`, `stop_aliases`, `routes`,
-`route_stops` with constraints and indexes; clearly labeled demonstration seed
-data; ER diagram; schema documentation.
+**Phase 3:** direct and one-transfer journey search in SQL, direction
+validation, ordered journey details, a routing test suite using the demo
+network, and documented `EXPLAIN ANALYZE` results.

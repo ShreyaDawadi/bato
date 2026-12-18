@@ -1,9 +1,9 @@
-# Proposed Database Design (draft for Phase 2)
+# Proposed Database Design
 
-This is the **plan** for Phase 2. No transportation tables exist yet; the only
-migration applied so far is `0001_enable_postgis.sql`. Each table will be
-created by a numbered migration in `database/migrations/` and explained in
-`docs/database/schema.md` when it is implemented.
+The original plan. The core tables (`vehicle_types`, `stops`, `stop_aliases`,
+`routes`, `route_stops`) now exist; see [schema.md](schema.md) for what was
+actually built. Walking connections, route geometries, fares and the supporting
+tables below are still only planned.
 
 ## Core transportation model
 

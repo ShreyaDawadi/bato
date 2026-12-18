@@ -1,0 +1,112 @@
+# Database Schema
+
+What exists in the database today (migrations 0001–0003). Tables that are only
+planned are in [proposed-schema.md](proposed-schema.md).
+
+## ER diagram
+
+```mermaid
+erDiagram
+    VEHICLE_TYPES ||--o{ ROUTES : "operates"
+    ROUTES ||--o{ ROUTE_STOPS : "has ordered"
+    STOPS ||--o{ ROUTE_STOPS : "appears in"
+    STOPS ||--o{ STOP_ALIASES : "is also called"
+    ROUTES |o--o| ROUTES : "reverse_route_id"
+
+    VEHICLE_TYPES {
+        smallint id PK
+        text code UK
+        text name_en
+        text name_ne
+        timestamptz created_at
+    }
+    STOPS {
+        bigint id PK
+        text name
+        text name_ne
+        text area
+        text municipality
+        text landmark
+        geography location "POINT, SRID 4326"
+        boolean is_active
+        text verification_status
+        timestamptz last_verified_at
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    STOP_ALIASES {
+        bigint id PK
+        bigint stop_id FK
+        text alias
+        text normalized_alias "generated"
+        text language "en, ne, ne-Latn"
+        timestamptz created_at
+    }
+    ROUTES {
+        bigint id PK
+        text route_name
+        text route_code
+        smallint vehicle_type_id FK
+        text direction_label
+        bigint reverse_route_id FK, UK
+        boolean is_active
+        text verification_status
+        timestamptz last_verified_at
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    ROUTE_STOPS {
+        bigint id PK
+        bigint route_id FK
+        bigint stop_id FK
+        int stop_order "unique per route, > 0"
+    }
+```
+
+`schema_migrations` (which files have run) is managed by the migration runner.
+
+## Tables and their main rules
+
+| Table | One row is | Rules the database enforces |
+|---|---|---|
+| `vehicle_types` | a kind of vehicle | unique `code` |
+| `stops` | one physical stop | location inside the valley; names may repeat |
+| `stop_aliases` | another name for a stop | an alias appears once per stop; stops may share one |
+| `routes` | **one direction** of a route | cannot be its own reverse; reverse of at most one route |
+| `route_stops` | one stop at one position on a route | one stop per position; positions start at 1 and may have gaps |
+
+Stops and routes both have a `verification_status` (`demo`, `unverified`,
+`community` or `verified`). `verified` requires `last_verified_at`.
+
+## What happens on delete
+
+| Deleting | Effect |
+|---|---|
+| a stop used by a route | refused; set `is_active = false` instead |
+| any other stop | its aliases are deleted too |
+| a route | its stop list is deleted; its reverse route stays, unlinked |
+| a vehicle type used by a route | refused |
+
+## Indexes
+
+| Index | Purpose |
+|---|---|
+| `stops_name_trgm_idx`, `stop_aliases_trgm_idx` | search as you type |
+| `stops_location_gist_idx` | nearby stops |
+| `stops_status_idx`, `routes_status_idx` | filter active rows by status |
+| `routes_vehicle_type_idx` | routes of a vehicle type |
+| `route_stops_unique_order` | stops of a route, in order |
+| `route_stops_stop_idx` | routes that serve a stop |
+
+## Not enforced by the database
+
+- That `reverse_route_id` links point both ways. Code that links two routes
+  must update both rows.
+- That the same stop is not listed twice in a row on a route.
+
+## Demonstration data
+
+`npm run db:seed` loads 8 invented stops and 5 invented routes, all marked
+`demo`. It can be run again safely: it replaces only demo rows, and it refuses
+to run when `NODE_ENV` is `production`. The network is drawn at the top of
+`database/seeds/development/0001_demo_network.sql`.

@@ -23,12 +23,12 @@ Items are ticked only after they are implemented **and** verified.
 - [x] CI workflow file (first run pending push)
 
 ### Phase 2 — Database development
-- [ ] ER diagram (draft in `docs/database/proposed-schema.md`)
-- [ ] Migrations: vehicle_types, stops, stop_aliases, routes, route_stops
-- [ ] Constraints and indexes
-- [ ] Demonstration seed data (clearly labeled)
-- [ ] Relationship verification tests
-- [ ] Schema documentation
+- [x] ER diagram (`docs/database/schema.md`)
+- [x] Migrations: vehicle_types, stops, stop_aliases, routes, route_stops
+- [x] Constraints and indexes
+- [x] Demonstration seed data (clearly labeled)
+- [x] Relationship verification tests
+- [x] Schema documentation
 
 ### Phase 3 — Core routing engine
 - [ ] Direct route SQL
