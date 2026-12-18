@@ -1,5 +1,6 @@
 /** Suggestions from users. They wait for review and never change transport data. */
 import { pool } from "../config/database.js";
+import { HttpError } from "../utils/httpError.js";
 
 export type SuggestionType = "missing_stop" | "missing_route" | "wrong_stop" | "wrong_route" | "other";
 
@@ -15,6 +16,9 @@ export type Suggestion = {
   reviewedAt: Date | null;
 };
 
+/** What an admin sees. The sender's email is left out: reviewing does not need it. */
+export type AdminSuggestion = Suggestion & { senderName: string };
+
 export type NewSuggestion = {
   type: SuggestionType;
   message: string;
@@ -22,15 +26,21 @@ export type NewSuggestion = {
   routeId?: string;
 };
 
-const SELECT_SUGGESTION = `
-  SELECT g.id, g.type, g.message, g.status,
+const COLUMNS = `
+  g.id, g.type, g.message, g.status,
          g.reviewer_note AS "reviewerNote", g.created_at AS "createdAt", g.reviewed_at AS "reviewedAt",
          CASE WHEN s.id IS NOT NULL THEN json_build_object('id', s.id::text, 'name', s.name) END AS stop,
          CASE WHEN r.id IS NOT NULL THEN json_build_object(
-           'id', r.id::text, 'routeName', r.route_name, 'directionLabel', r.direction_label) END AS route
-  FROM suggestions g
+           'id', r.id::text, 'routeName', r.route_name, 'directionLabel', r.direction_label) END AS route`;
+const TABLES = `
+  suggestions g
   LEFT JOIN stops s ON s.id = g.stop_id
   LEFT JOIN routes r ON r.id = g.route_id`;
+
+const SELECT_SUGGESTION = `SELECT ${COLUMNS} FROM ${TABLES}`;
+const SELECT_FOR_ADMIN = `
+  SELECT ${COLUMNS}, u.display_name AS "senderName"
+  FROM ${TABLES} JOIN users u ON u.id = g.user_id`;
 
 export async function createSuggestion(userId: string, input: NewSuggestion): Promise<Suggestion> {
   const inserted = await pool.query<{ id: string }>(
@@ -60,4 +70,45 @@ export async function listSuggestions(
     [userId, limit, offset],
   );
   return { total: count.rows[0]!.total, suggestions: rows };
+}
+
+/** Everyone's suggestions with one status: waiting ones oldest first, reviewed ones latest first. */
+export async function listForReview(
+  status: Suggestion["status"],
+  limit: number,
+  offset: number,
+): Promise<{ total: number; suggestions: AdminSuggestion[] }> {
+  const count = await pool.query<{ total: number }>(
+    "SELECT count(*)::int AS total FROM suggestions WHERE status = $1",
+    [status],
+  );
+  const order = status === "pending" ? "g.created_at, g.id" : "g.reviewed_at DESC, g.id DESC";
+  const { rows } = await pool.query<AdminSuggestion>(
+    `${SELECT_FOR_ADMIN} WHERE g.status = $1 ORDER BY ${order} LIMIT $2 OFFSET $3`,
+    [status, limit, offset],
+  );
+  return { total: count.rows[0]!.total, suggestions: rows };
+}
+
+/** Records a decision. It never changes stops or routes. */
+export async function reviewSuggestion(
+  id: string,
+  adminId: string,
+  decision: "approved" | "rejected",
+  note: string | null,
+): Promise<AdminSuggestion> {
+  // "status = 'pending'" makes the database pick one winner if two admins
+  // decide at the same moment.
+  const updated = await pool.query(
+    `UPDATE suggestions
+     SET status = $2, reviewer_note = $3, reviewed_by = $4, reviewed_at = now()
+     WHERE id = $1 AND status = 'pending'`,
+    [id, decision, note, adminId],
+  );
+  const { rows } = await pool.query<AdminSuggestion>(`${SELECT_FOR_ADMIN} WHERE g.id = $1`, [id]);
+  if (!rows[0]) throw new HttpError(404, "SUGGESTION_NOT_FOUND", "Suggestion not found");
+  if (updated.rowCount === 0) {
+    throw new HttpError(409, "ALREADY_REVIEWED", "This suggestion has already been reviewed");
+  }
+  return rows[0];
 }

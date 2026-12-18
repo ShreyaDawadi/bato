@@ -7,8 +7,8 @@ import { useSession } from "@/components/account/SessionProvider";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { fetchSuggestions, type Suggestion } from "@/lib/api";
+import { SuggestionCard } from "./SuggestionCard";
 import { SuggestionForm } from "./SuggestionForm";
-import { SuggestionList } from "./SuggestionList";
 import { isSuggestionType } from "./suggestionTypes";
 
 export function SuggestionsLoading() {
@@ -106,7 +106,15 @@ function OwnSuggestions(props: { initialType: Suggestion["type"]; initialRouteId
         {list.kind === "loaded" && list.total === 0 && (
           <p className="text-muted">You have not sent any suggestions yet.</p>
         )}
-        {list.kind === "loaded" && <SuggestionList suggestions={list.suggestions} />}
+        {list.kind === "loaded" && (
+          <ul className="space-y-4">
+            {list.suggestions.map((suggestion) => (
+              <li key={suggestion.id}>
+                <SuggestionCard suggestion={suggestion} />
+              </li>
+            ))}
+          </ul>
+        )}
         {list.kind === "loaded" && list.suggestions.length < list.total && (
           <>
             {moreFailed && <Notice kind="error">More suggestions could not be loaded.</Notice>}

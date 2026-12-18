@@ -12,6 +12,12 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
   next();
 }
 
+/** Use after requireAuth. The role is read from the database on every request. */
+export function requireAdmin(_req: Request, res: Response, next: NextFunction): void {
+  if (currentUser(res).role !== "admin") throw new HttpError(403, "ADMIN_ONLY", "Only admins can do this");
+  next();
+}
+
 export function currentUser(res: Response): User {
   const user = res.locals.user as User | undefined;
   if (!user) throw new Error("currentUser() needs requireAuth before it");

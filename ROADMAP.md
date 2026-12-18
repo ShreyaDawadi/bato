@@ -59,7 +59,8 @@ Items are ticked only after they are implemented **and** verified.
 - [ ] Explore routes and route details
 - [ ] Saved journeys and recent searches
 - [x] Community contributions: suggestion form and own suggestions (review is part of the admin dashboard)
-- [ ] Admin dashboard and transactional approvals
+- [x] Admin page to accept or reject suggestions, with a reply
+- [ ] Admin dashboard: edit stops and routes, transactional approvals
 - [ ] End-to-end tests
 
 **Milestone: V1 complete**

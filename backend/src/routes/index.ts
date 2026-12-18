@@ -5,6 +5,7 @@
  */
 import { Router } from "express";
 import { env } from "../config/env.js";
+import { adminRouter } from "./adminRoutes.js";
 import { authRouter } from "./authRoutes.js";
 import { docsRouter } from "./docsRoutes.js";
 import { healthRouter } from "./healthRoutes.js";
@@ -21,6 +22,7 @@ export const featureRouters: Record<string, Router> = {
   "/routes": routeRouter,
   "/journeys": journeyRouter,
   "/suggestions": suggestionRouter,
+  "/admin": adminRouter,
 };
 
 export const apiRouter = Router();

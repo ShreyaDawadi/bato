@@ -37,10 +37,11 @@ One monorepo: Next.js frontend, Express API, FastAPI AI service, PostgreSQL + Po
 | `/register`, `/login` and `/account` pages | Checked in Microsoft Edge with a script against the production image: errors, wrong password, reload, logout, double click, 375 px |
 | Frontend Docker image starts and serves pages | It used to crash because the server could not read `public/icons`; fixed in `frontend/Dockerfile` |
 | `/suggestions` page, and "Report a mistake" links in journey results | Checked in Microsoft Edge with a script against the production image: sending, errors, review result, paging, safe return after login, 375 px |
+| `/admin` page and `/api/v1/admin/suggestions` for reviewing suggestions | 10 HTTP tests (access, two decisions at once, replies) and 19 checks in Microsoft Edge |
 
 ## Test results
 
-- Backend: 149 passed, 0 failed (Vitest, 2026-12-18)
+- Backend: 159 passed, 0 failed (Vitest, 2026-12-18)
 - AI service: 4 passed, 0 failed (Pytest, 2026-12-18)
 - Frontend (2026-12-18): lint 0 problems, `tsc` 0 errors, `next build` succeeded
 
@@ -74,6 +75,7 @@ One monorepo: Next.js frontend, Express API, FastAPI AI service, PostgreSQL + Po
 - `GET /api/v1/health`, `GET /api/v1/stops`, `GET /api/v1/journeys`, `GET /api/v1/routes`, `GET /api/v1/routes/:id` (Express)
 - `POST /api/v1/auth/register`, `/login`, `/logout`, `GET /api/v1/auth/me` (Express)
 - `GET /api/v1/suggestions`, `POST /api/v1/suggestions` (Express, login needed)
+- `GET /api/v1/admin/suggestions`, `POST /api/v1/admin/suggestions/:id/review` (Express, admins only)
 - `GET /health`, `GET /api/v1/ping` (FastAPI, internal)
 
 ## Key dependencies

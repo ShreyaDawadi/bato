@@ -171,3 +171,21 @@ export function fetchSuggestions(
 ): Promise<{ total: number; suggestions: Suggestion[] }> {
   return requestJson(`/suggestions?offset=${offset}`, { signal, cache: "no-store" });
 }
+
+/** A suggestion as an admin sees it. */
+export type AdminSuggestion = Suggestion & { senderName: string };
+
+export function fetchSuggestionsForReview(
+  status: Suggestion["status"],
+  offset: number,
+  signal?: AbortSignal,
+): Promise<{ total: number; suggestions: AdminSuggestion[] }> {
+  return requestJson(`/admin/suggestions?status=${status}&offset=${offset}`, { signal, cache: "no-store" });
+}
+
+export async function reviewSuggestion(
+  id: string,
+  input: { decision: "approved" | "rejected"; note: string },
+): Promise<void> {
+  await postJson(`/admin/suggestions/${id}/review`, input);
+}

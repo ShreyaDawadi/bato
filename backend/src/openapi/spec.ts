@@ -48,6 +48,18 @@ const routeFields = {
   vehicleType: ref("VehicleType"),
 };
 
+const suggestionFields = {
+  id,
+  type: { type: "string", enum: ["missing_stop", "missing_route", "wrong_stop", "wrong_route", "other"] },
+  message: text,
+  stop: orNull(object({ id, name: text })),
+  route: orNull(object({ id, routeName: text, directionLabel: text })),
+  status: { type: "string", enum: ["pending", "approved", "rejected"] },
+  reviewerNote: textOrNull,
+  createdAt: dateTime,
+  reviewedAt: orNull(dateTime),
+};
+
 const schemas: Record<string, Json> = {
   VerificationStatus: {
     type: "string",
@@ -101,17 +113,8 @@ const schemas: Record<string, Json> = {
     displayName: text,
     role: { type: "string", enum: ["user", "admin"] },
   }),
-  Suggestion: object({
-    id,
-    type: { type: "string", enum: ["missing_stop", "missing_route", "wrong_stop", "wrong_route", "other"] },
-    message: text,
-    stop: orNull(object({ id, name: text })),
-    route: orNull(object({ id, routeName: text, directionLabel: text })),
-    status: { type: "string", enum: ["pending", "approved", "rejected"] },
-    reviewerNote: textOrNull,
-    createdAt: dateTime,
-    reviewedAt: orNull(dateTime),
-  }),
+  Suggestion: object(suggestionFields),
+  AdminSuggestion: object({ ...suggestionFields, senderName: text }),
   Health: object({
     status: {
       type: "string",
@@ -171,6 +174,7 @@ const errors = (byStatus: Record<number, string> = {}): Json =>
 
 const INVALID = "`VALIDATION_ERROR`: a value is missing or invalid";
 const CSRF = "`CSRF_REJECTED`: the request came from an unknown website";
+const ADMIN = "`ADMIN_ONLY`: the account is not an admin";
 const LOGIN = "`LOGIN_REQUIRED`: log in first";
 
 const query = (name: string, schema: Json, description: string, required = false): Json => ({
@@ -212,6 +216,7 @@ export const openApiSpec = {
     { name: "Search", description: "Stops, journeys and routes. No login needed." },
     { name: "Accounts", description: "Login is kept in an HttpOnly cookie for 30 days." },
     { name: "Suggestions", description: "Reports that wait for review. They never change data by themselves." },
+    { name: "Admin", description: "Only for accounts with the role `admin`." },
     { name: "System" },
   ],
   paths: {
@@ -395,6 +400,61 @@ export const openApiSpec = {
             403: CSRF,
             404: "`STOP_NOT_FOUND` or `ROUTE_NOT_FOUND`",
             429: "`RATE_LIMITED`: 10 suggestions a day per user",
+          }),
+        },
+      },
+    },
+    "/admin/suggestions": {
+      get: {
+        tags: ["Admin"],
+        operationId: "listSuggestionsForReview",
+        summary: "Everyone's suggestions with one status",
+        description: "Waiting suggestions come oldest first, reviewed ones latest first.",
+        security: loginNeeded,
+        parameters: [
+          query(
+            "status",
+            { type: "string", enum: ["pending", "approved", "rejected"], default: "pending" },
+            "Which suggestions to list",
+          ),
+          limit(50, 20),
+          offset,
+        ],
+        responses: {
+          200: json(
+            "One page of suggestions",
+            object({ total: count, limit: count, offset: count, suggestions: list(ref("AdminSuggestion")) }),
+          ),
+          ...errors({ 400: INVALID, 401: LOGIN, 403: ADMIN }),
+        },
+      },
+    },
+    "/admin/suggestions/{id}/review": {
+      post: {
+        tags: ["Admin"],
+        operationId: "reviewSuggestion",
+        summary: "Accept or reject a suggestion",
+        description: "Final, and visible to the sender. It does not change any stop or route.",
+        security: loginNeeded,
+        parameters: [{ name: "id", in: "path", required: true, schema: id }],
+        requestBody: body(
+          object(
+            {
+              decision: { type: "string", enum: ["approved", "rejected"] },
+              note: { type: "string", maxLength: 1000, description: "A reply, shown to the sender." },
+            },
+            ["note"],
+          ),
+          { decision: "approved", note: "Thank you, we will add it." },
+        ),
+        responses: {
+          200: json("The reviewed suggestion", object({ suggestion: ref("AdminSuggestion") })),
+          ...errors({
+            400: INVALID,
+            401: LOGIN,
+            403: `${ADMIN}, or ${CSRF}`,
+            404: "`SUGGESTION_NOT_FOUND`",
+            409: "`ALREADY_REVIEWED`",
           }),
         },
       },

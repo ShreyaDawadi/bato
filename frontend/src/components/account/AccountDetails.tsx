@@ -61,6 +61,13 @@ export function AccountDetails() {
           <dd className="font-semibold break-words text-text">{user.email}</dd>
         </div>
       </dl>
+      {user.role === "admin" && (
+        <p>
+          <Link href="/admin" className="font-semibold text-primary underline">
+            Review suggestions
+          </Link>
+        </p>
+      )}
       {failed && <Notice kind="error">You are still logged in. Logging out failed, so please try again.</Notice>}
       <Button variant="quiet" onClick={handleLogout}>
         {sending ? "Logging out…" : "Log out"}

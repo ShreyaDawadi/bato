@@ -146,6 +146,18 @@ describe("real answers match the description", () => {
     await pool.query("UPDATE suggestions SET status = 'approved', reviewed_at = now() WHERE stop_id = $1", [ids.a]);
     const mine = await check("get", "/suggestions", "/suggestions", 200);
     expect(mine.body.total).toBe(3);
+
+    const review = `/admin/suggestions/${mine.body.suggestions.find((s: { type: string }) => s.type === "other").id}/review`;
+    const reviewPath = "/admin/suggestions/{id}/review";
+    await check("get", "/admin/suggestions", "/admin/suggestions", 403);
+    await check("post", reviewPath, review, 403, { decision: "approved" });
+    await pool.query("UPDATE users SET role = 'admin' WHERE email = $1", [account.email]);
+    await check("get", "/admin/suggestions", "/admin/suggestions", 200);
+    await check("get", "/admin/suggestions", "/admin/suggestions?status=no", 400);
+    await check("post", reviewPath, review, 400, {});
+    await check("post", reviewPath, review, 200, { decision: "approved", note: "Thanks" });
+    await check("post", reviewPath, review, 409, { decision: "approved" });
+    await check("post", reviewPath, "/admin/suggestions/999999999/review", 404, { decision: "approved" });
     await check("post", "/auth/logout", "/auth/logout", 204);
     cookie = "";
   });
@@ -154,7 +166,7 @@ describe("real answers match the description", () => {
     const withBody = Object.entries(paths).flatMap(([path, ops]) =>
       Object.entries(ops).filter(([, op]) => op.requestBody).map(([method, op]) => ({ path, method, op })),
     );
-    expect(withBody).toHaveLength(3);
+    expect(withBody).toHaveLength(4);
     for (const { path, method, op } of withBody) {
       const { example } = (op.requestBody as { content: Record<string, { example: unknown }> }).content[
         "application/json"

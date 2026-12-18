@@ -5,15 +5,9 @@ import { getRoute } from "../services/routeService.js";
 import { getActiveStop } from "../services/stopService.js";
 import { createSuggestion, listSuggestions } from "../services/suggestionService.js";
 import { HttpError } from "../utils/httpError.js";
-import { idSchema } from "../utils/validation.js";
+import { idSchema, longTextSchema } from "../utils/validation.js";
 
-const message = z
-  .string()
-  .trim()
-  .min(10)
-  .max(2000)
-  // Line breaks and tabs are fine; other control characters are not.
-  .regex(/^(?:\P{Cc}|[\n\r\t])*$/u, "Must not contain control characters");
+const message = longTextSchema.min(10).max(2000);
 
 // The type decides which other fields are required. strictObject refuses
 // extra fields, e.g. a routeId on a "wrong_stop" report.

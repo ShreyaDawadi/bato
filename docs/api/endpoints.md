@@ -139,7 +139,7 @@ Returns `{ "route": { ... } }` with the same basic fields as the list, plus:
 ## Suggestions: `/suggestions`
 
 Both endpoints need a login. A suggestion waits for an admin and never changes
-stops or routes by itself. The review tools come in Phase 6.
+stops or routes by itself. Admins review them with the endpoints below.
 
 `POST /suggestions` saves one and answers `201` with `{ "suggestion": { ... } }`:
 
@@ -166,6 +166,25 @@ first (`limit` 1–50, default 20), as `{ total, limit, offset, suggestions }`:
 
 `status` is `pending`, `approved` or `rejected`.
 
+## Admin: `/admin/suggestions`
+
+Only for accounts with the role `admin`, which is checked on every request. How
+to make someone an admin: [schema.md](../database/schema.md#making-someone-an-admin).
+
+`GET /admin/suggestions?status=&limit=&offset=` lists everyone's suggestions
+with one `status` (default `pending`). Waiting ones come oldest first, reviewed
+ones latest first. Each has the fields above plus `senderName`.
+
+`POST /admin/suggestions/:id/review` records a decision:
+
+```json
+{ "decision": "approved", "note": "Thank you, we will add it." }
+```
+
+`decision` is `approved` or `rejected`. `note` is optional, at most 1000
+characters, and the sender can read it. A decision is final, and it does not
+change any stop or route.
+
 ## `GET /health`
 
 Status of the API, PostgreSQL, PostGIS and the AI service.
@@ -180,9 +199,12 @@ Every error has the shape `{ "error": { "code", "message", "details"? } }`.
 | 400 | `SAME_STOP` | `from` and `to` are the same stop |
 | 401 | `INVALID_CREDENTIALS` | wrong email or password, or inactive account |
 | 401 | `LOGIN_REQUIRED` | the endpoint needs a login |
+| 403 | `ADMIN_ONLY` | the account is not an admin |
 | 403 | `CSRF_REJECTED` | a changing request from an unknown website |
 | 409 | `EMAIL_TAKEN` | the email already has an account |
 | 404 | `STOP_NOT_FOUND` | unknown or inactive stop; `details.field` says which field |
 | 404 | `ROUTE_NOT_FOUND` | unknown or inactive route |
+| 404 | `SUGGESTION_NOT_FOUND` | unknown suggestion |
+| 409 | `ALREADY_REVIEWED` | someone has already decided |
 | 404 | `NOT_FOUND` | no such endpoint |
 | 429 | `RATE_LIMITED` | more than 120 requests a minute from one address, or too many login attempts or suggestions |
