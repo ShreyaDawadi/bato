@@ -166,7 +166,8 @@ Backend tests use the separate `bato_test` database.
 | GET | `/api/v1/auth/me` | The logged-in user |
 | GET, POST | `/api/v1/suggestions` | Send a suggestion, or list your own (login needed) |
 
-Details: [docs/api/endpoints.md](docs/api/endpoints.md).
+Details: [docs/api/endpoints.md](docs/api/endpoints.md). To try the API in the
+browser, start the dev servers and open <http://localhost:3000/api/v1/docs>.
 
 ## Limitations
 

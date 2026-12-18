@@ -45,7 +45,7 @@ Items are ticked only after they are implemented **and** verified.
 - [x] Suggestions API
 - [x] Authentication (sessions, Argon2id, CSRF)
 - [ ] Email verification and password reset (needs an email service)
-- [ ] OpenAPI documentation
+- [x] OpenAPI documentation
 
 ### Phase 5 — UI/UX and frontend foundation
 - [ ] Design system and component library

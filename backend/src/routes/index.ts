@@ -1,19 +1,28 @@
 /**
  * All versioned API routes live under /api/v1.
- * Each feature (stops, routes, journeys, ...) adds its own router here.
+ * Each feature (stops, routes, journeys, ...) adds its own router here, and
+ * its description to openapi/spec.ts.
  */
 import { Router } from "express";
+import { env } from "../config/env.js";
 import { authRouter } from "./authRoutes.js";
+import { docsRouter } from "./docsRoutes.js";
 import { healthRouter } from "./healthRoutes.js";
 import { journeyRouter } from "./journeyRoutes.js";
 import { routeRouter } from "./routeRoutes.js";
 import { stopRouter } from "./stopRoutes.js";
 import { suggestionRouter } from "./suggestionRoutes.js";
 
+/** Exported so a test can check that every endpoint is documented. */
+export const featureRouters: Record<string, Router> = {
+  "/health": healthRouter,
+  "/auth": authRouter,
+  "/stops": stopRouter,
+  "/routes": routeRouter,
+  "/journeys": journeyRouter,
+  "/suggestions": suggestionRouter,
+};
+
 export const apiRouter = Router();
-apiRouter.use("/health", healthRouter);
-apiRouter.use("/auth", authRouter);
-apiRouter.use("/stops", stopRouter);
-apiRouter.use("/routes", routeRouter);
-apiRouter.use("/journeys", journeyRouter);
-apiRouter.use("/suggestions", suggestionRouter);
+for (const [path, router] of Object.entries(featureRouters)) apiRouter.use(path, router);
+if (env.NODE_ENV !== "production") apiRouter.use(docsRouter);

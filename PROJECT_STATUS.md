@@ -10,7 +10,7 @@ One monorepo: Next.js frontend, Express API, FastAPI AI service, PostgreSQL + Po
 ## Current position
 
 - **Target version:** V1 (Core public transportation system)
-- **Current phase:** **Phase 4 — Backend development** (in progress)
+- **Current phase:** Phase 4 complete, except email verification and password reset (waiting for an email service) → next: **Phase 5 — UI/UX and frontend foundation**
 
 ## Completed and verified
 
@@ -32,10 +32,11 @@ One monorepo: Next.js frontend, Express API, FastAPI AI service, PostgreSQL + Po
 | `GET /api/v1/routes` and `GET /api/v1/routes/:id` | 15 HTTP tests, plus requests to the built server with demo data |
 | Accounts: `register`, `login`, `logout`, `me` with Argon2id, hashed session tokens, CSRF check and login limits | 21 HTTP tests, plus a full login and logout through the Next.js proxy |
 | `GET` and `POST /api/v1/suggestions` for logged-in users | 20 HTTP tests, plus a check through the Next.js proxy |
+| OpenAPI 3.1 description and docs page (development only) | 7 tests: valid document, every endpoint covered, real answers match; page checked in a browser; hidden in production mode |
 
 ## Test results
 
-- Backend: 142 passed, 0 failed (Vitest, 2026-12-18)
+- Backend: 149 passed, 0 failed (Vitest, 2026-12-18)
 - AI service: 4 passed, 0 failed (Pytest, 2026-12-18)
 - Frontend (2026-12-17): lint 0 problems, `tsc` 0 errors, `next build` succeeded
 
@@ -108,5 +109,4 @@ Hosting accounts (Vercel, Render or alternatives) — to be decided with cost ch
 
 ## Next step
 
-**Rest of Phase 4:** OpenAPI documentation. Then **Phase 5:** design system,
-navigation, and the homepage with journey search.
+**Phase 5:** design system, navigation, and the homepage with journey search.

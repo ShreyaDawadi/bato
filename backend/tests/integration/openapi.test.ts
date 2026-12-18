@@ -1,0 +1,195 @@
+/**
+ * Keeps the OpenAPI description true: it must be valid, cover exactly the
+ * endpoints that exist, and describe the answers the API really gives.
+ */
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import request from "supertest";
+import { Ajv2020 } from "ajv/dist/2020.js";
+import addFormats from "ajv-formats";
+import { Validator } from "@seriousme/openapi-schema-validator";
+import { createApp } from "../../src/app.js";
+import { pool } from "../../src/config/database.js";
+import { runMigrations } from "../../src/db/migrate.js";
+import { runSeeds } from "../../src/db/seed.js";
+import { openApiSpec } from "../../src/openapi/spec.js";
+import { featureRouters } from "../../src/routes/index.js";
+
+const app = createApp();
+const ORIGIN = "http://localhost:3000";
+const PASSWORD = "correct horse battery";
+const removeAccounts = () => pool.query("DELETE FROM users WHERE email LIKE '%@openapi.test'");
+
+type Operation = {
+  parameters?: { name: string; in: string; schema: { minimum?: number; maximum?: number; type?: string } }[];
+  requestBody?: object;
+  responses: Record<string, { content?: object }>;
+};
+const paths = openApiSpec.paths as unknown as Record<string, Record<string, Operation>>;
+
+const ajv = new Ajv2020({ strict: false, allErrors: true });
+addFormats.default(ajv);
+ajv.addSchema(openApiSpec, "spec");
+const pointer = (part: string) => part.replaceAll("~", "~0").replaceAll("/", "~1");
+const validatorFor = (...parts: string[]) =>
+  ajv.compile({ $ref: `spec#/${parts.map(pointer).map(encodeURIComponent).join("/")}` });
+
+let ids: { a: string; g: string; h: string; route: string };
+let cookie: string;
+
+beforeAll(async () => {
+  await runMigrations(() => {});
+  await removeAccounts();
+  const client = await pool.connect();
+  try {
+    await runSeeds(client);
+  } finally {
+    client.release();
+  }
+  const stop = async (name: string) =>
+    (await pool.query("SELECT id FROM stops WHERE name = $1", [name])).rows[0].id;
+  ids = {
+    a: await stop("Demo Stop A"),
+    g: await stop("Demo Stop G"),
+    h: await stop("Demo Stop H"),
+    route: (await pool.query("SELECT id FROM routes WHERE direction_label = 'A to E'")).rows[0].id,
+  };
+});
+afterAll(async () => {
+  await removeAccounts();
+  await pool.query("DELETE FROM routes WHERE verification_status = 'demo'");
+  await pool.query("DELETE FROM stops WHERE verification_status = 'demo'");
+  await pool.end();
+});
+
+/** Sends a request and checks the answer against the description. */
+async function check(method: "get" | "post", path: string, url: string, status: number, body?: object) {
+  const req = request(app)[method](`/api/v1${url}`).set("Origin", ORIGIN);
+  if (cookie) req.set("Cookie", cookie);
+  const res = await (body ? req.send(body) : req);
+  expect(res.status, res.text).toBe(status);
+  const described = paths[path]![method]!.responses[status];
+  expect(described, `${method} ${path} does not describe status ${status}`).toBeDefined();
+  if (described!.content) {
+    const validate = validatorFor(
+      "paths", path, method, "responses", String(status), "content", "application/json", "schema",
+    );
+    validate(res.body);
+    expect(validate.errors, `${method} ${url}`).toBeNull();
+  } else {
+    expect(res.text).toBe("");
+  }
+  return res;
+}
+
+it("is a valid OpenAPI 3.1 document", async () => {
+  const result = await new Validator().validate(structuredClone(openApiSpec));
+  expect(result.errors ?? []).toEqual([]);
+  expect(result.valid).toBe(true);
+});
+
+it("describes exactly the endpoints that exist", () => {
+  type Layer = { route?: { path: string; stack: { method: string }[] } };
+  const real = Object.entries(featureRouters).flatMap(([mount, router]) =>
+    (router.stack as unknown as Layer[]).flatMap(({ route }) =>
+      route
+        ? [...new Set(route.stack.map((s) => s.method))].map(
+            (method) => `${method} ${(mount + route.path).replace(/\/$/, "").replace(/:(\w+)/g, "{$1}")}`,
+          )
+        : [],
+    ),
+  );
+  const described = Object.entries(paths).flatMap(([path, operations]) =>
+    Object.keys(operations).map((method) => `${method} ${path}`),
+  );
+  expect(real.length).toBeGreaterThan(0);
+  expect(described.sort()).toEqual(real.sort());
+});
+
+describe("real answers match the description", () => {
+  it("search", async () => {
+    await check("get", "/stops", "/stops?q=demo", 200);
+    await check("get", "/stops", "/stops?q=chowk", 200);
+    await check("get", "/stops", "/stops", 400);
+    const found = await check("get", "/journeys", `/journeys?from=${ids.a}&to=${ids.g}`, 200);
+    expect(found.body.journeys).toHaveLength(2);
+    await check("get", "/journeys", `/journeys?from=${ids.a}&to=${ids.h}`, 200);
+    await check("get", "/journeys", `/journeys?from=${ids.a}&to=${ids.a}`, 400);
+    await check("get", "/journeys", `/journeys?from=${ids.a}&to=999999999`, 404);
+    await check("get", "/routes", "/routes", 200);
+    await check("get", "/routes", "/routes?limit=0", 400);
+    await check("get", "/routes/{id}", `/routes/${ids.route}`, 200);
+    await check("get", "/routes/{id}", "/routes/abc", 400);
+    await check("get", "/routes/{id}", "/routes/999999999", 404);
+    await check("get", "/health", "/health", 200);
+  });
+
+  it("accounts and suggestions", async () => {
+    const account = { email: "ram@openapi.test", password: PASSWORD, displayName: "Ram" };
+    const credentials = { email: account.email, password: PASSWORD };
+    await check("get", "/auth/me", "/auth/me", 200);
+    await check("get", "/suggestions", "/suggestions", 401);
+    await check("post", "/auth/register", "/auth/register", 201, account);
+    await check("post", "/auth/register", "/auth/register", 409, account);
+    await check("post", "/auth/register", "/auth/register", 400, {});
+    await check("post", "/auth/login", "/auth/login", 401, { ...credentials, password: "wrong" });
+    const login = await check("post", "/auth/login", "/auth/login", 200, credentials);
+    cookie = login.get("Set-Cookie")![0]!.split(";")[0]!;
+    await check("get", "/auth/me", "/auth/me", 200);
+
+    const message = "A message that is long enough.";
+    const stop = { type: "wrong_stop", message, stopId: ids.a };
+    await check("post", "/suggestions", "/suggestions", 201, { type: "other", message });
+    await check("post", "/suggestions", "/suggestions", 201, stop);
+    await check("post", "/suggestions", "/suggestions", 201, { type: "wrong_route", message, routeId: ids.route });
+    await check("post", "/suggestions", "/suggestions", 400, { type: "other" });
+    await check("post", "/suggestions", "/suggestions", 404, { ...stop, stopId: "999999999" });
+    await pool.query("UPDATE suggestions SET status = 'approved', reviewed_at = now() WHERE stop_id = $1", [ids.a]);
+    const mine = await check("get", "/suggestions", "/suggestions", 200);
+    expect(mine.body.total).toBe(3);
+    await check("post", "/auth/logout", "/auth/logout", 204);
+    cookie = "";
+  });
+
+  it("the example request bodies match their own schemas", () => {
+    const withBody = Object.entries(paths).flatMap(([path, ops]) =>
+      Object.entries(ops).filter(([, op]) => op.requestBody).map(([method, op]) => ({ path, method, op })),
+    );
+    expect(withBody).toHaveLength(3);
+    for (const { path, method, op } of withBody) {
+      const { example } = (op.requestBody as { content: Record<string, { example: unknown }> }).content[
+        "application/json"
+      ]!;
+      const validate = validatorFor("paths", path, method, "requestBody", "content", "application/json", "schema");
+      validate(example);
+      expect(validate.errors, `${method} ${path}`).toBeNull();
+    }
+  });
+});
+
+it("describes the real limits of number parameters", async () => {
+  const base: Record<string, string> = {
+    "/stops": "q=demo", "/journeys": `from=${ids.a}&to=${ids.g}`, "/routes": "",
+  };
+  for (const [path, search] of Object.entries(base)) {
+    const numbers = paths[path]!.get!.parameters!.filter((p) => p.schema.type === "integer");
+    expect(numbers.length).toBeGreaterThan(0);
+    for (const { name, schema } of numbers) {
+      const status = async (value: number) =>
+        (await request(app).get(`/api/v1${path}?${search}&${name}=${value}`)).status;
+      expect(await status(schema.minimum!), `${path} ${name} minimum`).toBe(200);
+      expect(await status(schema.maximum!), `${path} ${name} maximum`).toBe(200);
+      expect(await status(schema.minimum! - 1), `${path} ${name} below minimum`).toBe(400);
+      expect(await status(schema.maximum! + 1), `${path} ${name} above maximum`).toBe(400);
+    }
+  }
+});
+
+it("serves the description and the docs page with its files", async () => {
+  const spec = await request(app).get("/api/v1/openapi.json");
+  expect(spec.body.info.title).toBe("Bato API");
+  const page = await request(app).get("/api/v1/docs");
+  expect(page.status).toBe(200);
+  const files = [...page.text.matchAll(/(?:src|href)="([^"]+)"/g)].map((m) => m[1]!);
+  expect(files).toHaveLength(3);
+  for (const file of files) expect((await request(app).get(file)).status, file).toBe(200);
+});

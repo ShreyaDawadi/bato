@@ -1,0 +1,427 @@
+/**
+ * OpenAPI description of the Bato API.
+ *
+ * It is written by hand, and tests/integration/openapi.test.ts keeps it
+ * honest: every endpoint must be described here, and real answers must match
+ * the schemas. Objects refuse unknown fields, so a new response field has to
+ * be added here too.
+ */
+type Json = Record<string, unknown>;
+
+const ref = (name: string): Json => ({ $ref: `#/components/schemas/${name}` });
+const text: Json = { type: "string" };
+const textOrNull: Json = { type: ["string", "null"] };
+const count: Json = { type: "integer", minimum: 0 };
+const dateTime: Json = { type: "string", format: "date-time" };
+const list = (items: Json): Json => ({ type: "array", items });
+const orNull = (schema: Json): Json => ({ oneOf: [schema, { type: "null" }] });
+
+/** An object in which every field is always present, unless listed as optional. */
+const object = (properties: Record<string, Json>, optional: string[] = []): Json => ({
+  type: "object",
+  properties,
+  required: Object.keys(properties).filter((key) => !optional.includes(key)),
+  additionalProperties: false,
+});
+
+const id: Json = {
+  type: "string",
+  pattern: "^[1-9][0-9]{0,17}$",
+  description: "A string, because ids can be larger than a JavaScript number can hold exactly.",
+};
+
+const stopFields = {
+  id,
+  name: text,
+  nameNe: textOrNull,
+  area: textOrNull,
+  municipality: textOrNull,
+  landmark: textOrNull,
+  verificationStatus: ref("VerificationStatus"),
+};
+const routeFields = {
+  id,
+  routeName: text,
+  routeCode: textOrNull,
+  directionLabel: text,
+  verificationStatus: ref("VerificationStatus"),
+  vehicleType: ref("VehicleType"),
+};
+
+const schemas: Record<string, Json> = {
+  VerificationStatus: {
+    type: "string",
+    enum: ["demo", "unverified", "community", "verified"],
+    description: "Anything that is not `verified` must be labeled in the interface.",
+  },
+  VehicleType: object({ code: text, nameEn: text, nameNe: text }),
+  Stop: object(stopFields),
+  StopMatch: object({
+    ...stopFields,
+    matchedAlias: { ...textOrNull, description: "Set when the stop was found by another name." },
+  }),
+  JourneyStop: object({
+    id,
+    name: text,
+    nameNe: textOrNull,
+    verificationStatus: ref("VerificationStatus"),
+  }),
+  JourneyLeg: object({
+    routeId: id,
+    routeName: text,
+    routeCode: textOrNull,
+    directionLabel: text,
+    verificationStatus: ref("VerificationStatus"),
+    vehicleType: ref("VehicleType"),
+    stops: {
+      ...list(ref("JourneyStop")),
+      description: "From the boarding stop to the alighting stop, both included.",
+    },
+  }),
+  Journey: object({
+    transfers: count,
+    stopCount: { ...count, description: "Stops travelled, not counting the one where you first board." },
+    legs: list(ref("JourneyLeg")),
+  }),
+  RouteSummary: object({
+    ...routeFields,
+    totalStops: { ...count, description: "All stops on the route, including the first." },
+    firstStop: textOrNull,
+    lastStop: textOrNull,
+  }),
+  RouteDetails: object({
+    ...routeFields,
+    lastVerifiedAt: orNull(dateTime),
+    reverseRouteId: { ...orNull(id), description: "The return route, if there is one." },
+    stops: { ...list(ref("Stop")), description: "In travel order. A circular route repeats a stop." },
+  }),
+  User: object({
+    id,
+    email: { type: "string", format: "email" },
+    displayName: text,
+    role: { type: "string", enum: ["user", "admin"] },
+  }),
+  Suggestion: object({
+    id,
+    type: { type: "string", enum: ["missing_stop", "missing_route", "wrong_stop", "wrong_route", "other"] },
+    message: text,
+    stop: orNull(object({ id, name: text })),
+    route: orNull(object({ id, routeName: text, directionLabel: text })),
+    status: { type: "string", enum: ["pending", "approved", "rejected"] },
+    reviewerNote: textOrNull,
+    createdAt: dateTime,
+    reviewedAt: orNull(dateTime),
+  }),
+  Health: object({
+    status: {
+      type: "string",
+      enum: ["ok", "degraded", "down"],
+      description: "`degraded`: only the AI service is unavailable. `down`: the database is.",
+    },
+    timestamp: dateTime,
+    uptimeSeconds: count,
+    services: object({
+      database: object(
+        {
+          status: { type: "string", enum: ["ok", "unavailable"] },
+          latencyMs: count,
+          postgresVersion: text,
+          postgisVersion: textOrNull,
+          reason: text,
+        },
+        ["postgresVersion", "postgisVersion", "reason"],
+      ),
+      aiService: object(
+        {
+          status: { type: "string", enum: ["ok", "unavailable"] },
+          latencyMs: count,
+          version: text,
+          reason: text,
+        },
+        ["version", "reason"],
+      ),
+    }),
+  }),
+  Error: object({
+    error: object(
+      {
+        code: { ...text, description: "Stable and meant for programs, e.g. `STOP_NOT_FOUND`." },
+        message: { ...text, description: "Meant for developers." },
+        details: { description: "Extra information; its shape depends on the code." },
+      },
+      ["details"],
+    ),
+  }),
+};
+
+// --- Building blocks for the endpoints -------------------------------------
+
+const json = (description: string, schema: Json): Json => ({
+  description,
+  content: { "application/json": { schema } },
+});
+
+/** Error answers, e.g. { 404: "`STOP_NOT_FOUND`: ..." }. Any endpoint can answer 429. */
+const errors = (byStatus: Record<number, string> = {}): Json =>
+  Object.fromEntries(
+    Object.entries({ ...byStatus, 429: byStatus[429] ?? "`RATE_LIMITED`: too many requests" }).map(
+      ([status, description]) => [status, json(description, ref("Error"))],
+    ),
+  );
+
+const INVALID = "`VALIDATION_ERROR`: a value is missing or invalid";
+const CSRF = "`CSRF_REJECTED`: the request came from an unknown website";
+const LOGIN = "`LOGIN_REQUIRED`: log in first";
+
+const query = (name: string, schema: Json, description: string, required = false): Json => ({
+  name,
+  in: "query",
+  required,
+  description,
+  schema,
+});
+const limit = (maximum: number, defaultValue: number): Json =>
+  query("limit", { type: "integer", minimum: 1, maximum, default: defaultValue }, "Most results to return");
+const offset = query(
+  "offset",
+  { type: "integer", minimum: 0, maximum: 100_000, default: 0 },
+  "How many results to skip",
+);
+const body = (schema: Json, example: Json): Json => ({
+  required: true,
+  content: { "application/json": { schema, example } },
+});
+const searchText: Json = { type: "string", minLength: 1, maxLength: 100 };
+const email: Json = { type: "string", format: "email", maxLength: 254 };
+const message: Json = { type: "string", minLength: 10, maxLength: 2000 };
+const loginNeeded = [{ session: [] }];
+const userAnswer = object({ user: ref("User") });
+
+export const openApiSpec = {
+  openapi: "3.1.0",
+  info: {
+    title: "Bato API",
+    version: "0.1.0",
+    description:
+      "Public transport search for Kathmandu Valley.\n\n" +
+      "**Development data is invented.** Stops and routes marked `demo` are not real.\n\n" +
+      "Requests are limited to 120 a minute per address.",
+  },
+  servers: [{ url: "/api/v1" }],
+  tags: [
+    { name: "Search", description: "Stops, journeys and routes. No login needed." },
+    { name: "Accounts", description: "Login is kept in an HttpOnly cookie for 30 days." },
+    { name: "Suggestions", description: "Reports that wait for review. They never change data by themselves." },
+    { name: "System" },
+  ],
+  paths: {
+    "/stops": {
+      get: {
+        tags: ["Search"],
+        operationId: "searchStops",
+        summary: "Stop autocomplete",
+        description: "Matches the English name, the Nepali name and aliases.",
+        parameters: [
+          query("q", { ...searchText, examples: ["demo"] }, "Text to find", true),
+          limit(20, 8),
+        ],
+        responses: {
+          200: json("Matching stops, best match first", object({ stops: list(ref("StopMatch")) })),
+          ...errors({ 400: INVALID }),
+        },
+      },
+    },
+    "/journeys": {
+      get: {
+        tags: ["Search"],
+        operationId: "findJourneys",
+        summary: "Journeys between two stops",
+        description:
+          "Direct journeys first, then journeys with one change; fewest stops first. " +
+          "No journey is a normal answer with an empty list.",
+        parameters: [
+          query("from", id, "Id of the start stop", true),
+          query("to", id, "Id of the destination stop", true),
+          limit(10, 5),
+        ],
+        responses: {
+          200: json(
+            "Both stops and the journeys between them",
+            object({ from: ref("Stop"), to: ref("Stop"), journeys: list(ref("Journey")) }),
+          ),
+          ...errors({
+            400: `${INVALID}, or \`SAME_STOP\``,
+            404: "`STOP_NOT_FOUND`: `details.field` is `from` or `to`",
+          }),
+        },
+      },
+    },
+    "/routes": {
+      get: {
+        tags: ["Search"],
+        operationId: "listRoutes",
+        summary: "Route list",
+        description: "Each direction is its own route, so a two-way line appears twice.",
+        parameters: [
+          query("q", searchText, "Part of the route name or code"),
+          query(
+            "vehicleType",
+            { type: "string", pattern: "^[a-z_]{1,30}$", examples: ["bus"] },
+            "`bus`, `minibus`, `microbus` or `tempo`",
+          ),
+          limit(50, 20),
+          offset,
+        ],
+        responses: {
+          200: json(
+            "One page of routes; `total` counts every match",
+            object({ total: count, limit: count, offset: count, routes: list(ref("RouteSummary")) }),
+          ),
+          ...errors({ 400: INVALID }),
+        },
+      },
+    },
+    "/routes/{id}": {
+      get: {
+        tags: ["Search"],
+        operationId: "getRoute",
+        summary: "One route with its stops",
+        parameters: [{ name: "id", in: "path", required: true, schema: id }],
+        responses: {
+          200: json("The route", object({ route: ref("RouteDetails") })),
+          ...errors({ 400: INVALID, 404: "`ROUTE_NOT_FOUND`" }),
+        },
+      },
+    },
+    "/auth/register": {
+      post: {
+        tags: ["Accounts"],
+        operationId: "register",
+        summary: "Create an account and log in",
+        requestBody: body(
+          object({
+            email,
+            password: { type: "string", format: "password", minLength: 10, maxLength: 128 },
+            displayName: { type: "string", minLength: 1, maxLength: 80 },
+          }),
+          { email: "ram@example.com", password: "a long example password", displayName: "Ram" },
+        ),
+        responses: {
+          201: json("The new account; also sets the login cookie", userAnswer),
+          ...errors({
+            400: INVALID,
+            403: CSRF,
+            409: "`EMAIL_TAKEN`",
+            429: "`RATE_LIMITED`: 30 sign-ups per 15 minutes per address",
+          }),
+        },
+      },
+    },
+    "/auth/login": {
+      post: {
+        tags: ["Accounts"],
+        operationId: "login",
+        summary: "Log in",
+        requestBody: body(
+          object({ email, password: { type: "string", format: "password", minLength: 1, maxLength: 128 } }),
+          { email: "ram@example.com", password: "a long example password" },
+        ),
+        responses: {
+          200: json("The account; also sets the login cookie", userAnswer),
+          ...errors({
+            400: INVALID,
+            401: "`INVALID_CREDENTIALS`: wrong email or password, or inactive account",
+            403: CSRF,
+            429: "`RATE_LIMITED`: 10 failed logins per account, or 100 in total, per 15 minutes per address",
+          }),
+        },
+      },
+    },
+    "/auth/logout": {
+      post: {
+        tags: ["Accounts"],
+        operationId: "logout",
+        summary: "Log out this browser",
+        description: "Also succeeds when nobody is logged in.",
+        responses: { 204: { description: "Logged out" }, ...errors({ 403: CSRF }) },
+      },
+    },
+    "/auth/me": {
+      get: {
+        tags: ["Accounts"],
+        operationId: "getCurrentUser",
+        summary: "Who is logged in",
+        responses: {
+          200: json("The user, or `null` for a guest", object({ user: orNull(ref("User")) })),
+          ...errors(),
+        },
+      },
+    },
+    "/suggestions": {
+      get: {
+        tags: ["Suggestions"],
+        operationId: "listMySuggestions",
+        summary: "Your own suggestions, newest first",
+        security: loginNeeded,
+        parameters: [limit(50, 20), offset],
+        responses: {
+          200: json(
+            "One page of suggestions",
+            object({ total: count, limit: count, offset: count, suggestions: list(ref("Suggestion")) }),
+          ),
+          ...errors({ 400: INVALID, 401: LOGIN }),
+        },
+      },
+      post: {
+        tags: ["Suggestions"],
+        operationId: "createSuggestion",
+        summary: "Send a suggestion",
+        security: loginNeeded,
+        requestBody: body(
+          {
+            oneOf: [
+              object({ type: { type: "string", enum: ["missing_stop", "missing_route", "other"] }, message }),
+              object({ type: { type: "string", const: "wrong_stop" }, message, stopId: id }),
+              object({ type: { type: "string", const: "wrong_route" }, message, routeId: id }),
+            ],
+          },
+          { type: "missing_stop", message: "There is a stop missing near the bridge." },
+        ),
+        responses: {
+          201: json("The saved suggestion", object({ suggestion: ref("Suggestion") })),
+          ...errors({
+            400: INVALID,
+            401: LOGIN,
+            403: CSRF,
+            404: "`STOP_NOT_FOUND` or `ROUTE_NOT_FOUND`",
+            429: "`RATE_LIMITED`: 10 suggestions a day per user",
+          }),
+        },
+      },
+    },
+    "/health": {
+      get: {
+        tags: ["System"],
+        operationId: "getHealth",
+        summary: "Status of the API and its services",
+        responses: {
+          200: json("The database works", ref("Health")),
+          503: json("The database is unavailable", ref("Health")),
+          ...errors(),
+        },
+      },
+    },
+  },
+  components: {
+    schemas,
+    securitySchemes: {
+      session: {
+        type: "apiKey",
+        in: "cookie",
+        name: "bato_session",
+        description:
+          "Set by logging in; the browser sends it by itself. In production it is named `__Host-bato_session`.",
+      },
+    },
+  },
+};

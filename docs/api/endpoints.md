@@ -1,7 +1,14 @@
 # API Endpoints
 
-Base path: `/api/v1`. Responses are JSON. An OpenAPI description follows later
-in Phase 4.
+Base path: `/api/v1`. Responses are JSON.
+
+While the dev servers run, <http://localhost:3000/api/v1/docs> lets you read and
+try every endpoint. Use port 3000, not 4000: requests that change something are
+only accepted from the website's own address. The OpenAPI 3.1 description is at
+`/api/v1/openapi.json`. Neither is available in production.
+
+The description is written in `backend/src/openapi/spec.ts`. Tests fail when an
+endpoint is missing from it or an answer does not match it.
 
 Ids are **strings**, because the database ids can be larger than a JavaScript
 number can hold exactly. Stops and routes carry a `verificationStatus` (`demo`,

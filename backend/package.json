@@ -5,6 +5,7 @@
   "description": "Bato main API: Express + TypeScript + PostgreSQL",
   "type": "module",
   "engines": { "node": ">=22" },
+  "scarfSettings": { "enabled": false },
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "build": "tsc -p tsconfig.json",
@@ -25,14 +26,18 @@
     "express-rate-limit": "^8.7.6",
     "helmet": "^9.0.0",
     "pg": "^8.23.1",
+    "swagger-ui-dist": "^5.36.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@seriousme/openapi-schema-validator": "^2.12.0",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
     "@types/node": "^22.20.8",
     "@types/pg": "^8.23.1",
     "@types/supertest": "^7.2.1",
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
     "supertest": "^7.3.2",
     "tsx": "^4.23.16",
     "typescript": "^7.0.2",
