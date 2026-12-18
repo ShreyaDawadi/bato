@@ -56,7 +56,7 @@ Items are ticked only after they are implemented **and** verified.
 
 ### Phase 6 — Core application completion
 - [x] Sign-up, login and account pages
-- [ ] Explore routes and route details
+- [x] Explore routes and route details
 - [ ] Saved journeys and recent searches
 - [x] Community contributions: suggestion form and own suggestions (review is part of the admin dashboard)
 - [x] Admin page to accept or reject suggestions, with a reply

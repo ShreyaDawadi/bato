@@ -127,7 +127,7 @@ export function logout(): Promise<void> {
   return postJson("/auth/logout");
 }
 
-/** One direction of a bus route, as in the route list. */
+/** One direction of a bus route; the return trip is a separate route. */
 export type RouteSummary = {
   id: string;
   routeName: string;
@@ -137,12 +137,35 @@ export type RouteSummary = {
   vehicleType: { code: string; nameEn: string; nameNe: string };
 };
 
-export async function searchRoutes(q: string, signal?: AbortSignal): Promise<RouteSummary[]> {
-  return (await getJson<{ routes: RouteSummary[] }>("/routes", { q, limit: "8" }, signal)).routes;
+export type RouteListItem = RouteSummary & {
+  totalStops: number;
+  firstStop: string | null;
+  lastStop: string | null;
+};
+
+export type RouteDetails = RouteSummary & {
+  lastVerifiedAt: string | null;
+  reverseRouteId: string | null;
+  /** In travel order. A circular route repeats a stop. */
+  stops: Stop[];
+};
+
+/** Empty filters are left out. */
+export function listRoutes(
+  filter: { q: string; vehicleType: string },
+  offset: number,
+  signal?: AbortSignal,
+): Promise<{ total: number; routes: RouteListItem[] }> {
+  const used = Object.entries(filter).filter(([, value]) => value !== "");
+  return getJson("/routes", { ...Object.fromEntries(used), offset: String(offset) }, signal);
 }
 
-export async function fetchRoute(id: string, signal?: AbortSignal): Promise<RouteSummary> {
-  return (await requestJson<{ route: RouteSummary }>(`/routes/${encodeURIComponent(id)}`, { signal })).route;
+export async function searchRoutes(q: string, signal?: AbortSignal): Promise<RouteSummary[]> {
+  return (await getJson<{ routes: RouteListItem[] }>("/routes", { q, limit: "8" }, signal)).routes;
+}
+
+export async function fetchRoute(id: string, signal?: AbortSignal): Promise<RouteDetails> {
+  return (await requestJson<{ route: RouteDetails }>(`/routes/${encodeURIComponent(id)}`, { signal })).route;
 }
 
 export type SuggestionType = "missing_stop" | "missing_route" | "wrong_stop" | "wrong_route" | "other";

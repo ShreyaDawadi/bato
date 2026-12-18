@@ -36,7 +36,12 @@ function RideRow({ leg }: { leg: JourneyLeg }) {
     <Row marker={<span className="h-full border-l-4 border-dotted border-secondary" />}>
       <div className="my-3 rounded-xl bg-background p-3">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span className="font-semibold text-primary">{leg.routeName}</span>
+          <Link
+            href={`/routes/${leg.routeId}`}
+            className="rounded font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-primary"
+          >
+            {leg.routeName}
+          </Link>
           {leg.routeCode && <span className="text-sm text-muted">{leg.routeCode}</span>}
           <VerificationBadge status={leg.verificationStatus} />
         </div>

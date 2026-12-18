@@ -24,7 +24,7 @@ export function BatoLogo({ size = 40, showWordmark = true }: Props) {
       {showWordmark && (
         <span className="flex items-baseline gap-2">
           <span className="font-heading text-2xl font-bold tracking-tight text-primary-deep">Bato</span>
-          <span lang="ne" className="font-nepali text-lg text-muted">
+          <span lang="ne" className="font-nepali text-lg text-muted max-sm:hidden">
             बाटो
           </span>
         </span>

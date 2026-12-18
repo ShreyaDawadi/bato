@@ -37,7 +37,8 @@ One monorepo: Next.js frontend, Express API, FastAPI AI service, PostgreSQL + Po
 | `/register`, `/login` and `/account` pages | Checked in Microsoft Edge with a script against the production image: errors, wrong password, reload, logout, double click, 375 px |
 | Frontend Docker image starts and serves pages | It used to crash because the server could not read `public/icons`; fixed in `frontend/Dockerfile` |
 | `/suggestions` page, and "Report a mistake" links in journey results | Checked in Microsoft Edge with a script against the production image: sending, errors, review result, paging, safe return after login, 375 px |
-| `/admin` page and `/api/v1/admin/suggestions` for reviewing suggestions | 10 HTTP tests (access, two decisions at once, replies) and 19 checks in Microsoft Edge |
+| `/admin` page and `/api/v1/admin/suggestions` for reviewing suggestions | 10 HTTP tests (access, two decisions at once, replies) and 20 checks in Microsoft Edge |
+| `/routes` list with search and vehicle filter, `/routes/[id]` with the stops in order | 32 checks in Microsoft Edge against the production image: filters in the URL, circular and return routes, unknown ids, errors, paging, 375 px and 320 px |
 
 ## Test results
 
@@ -117,5 +118,5 @@ Hosting accounts (Vercel, Render or alternatives) — to be decided with cost ch
 ## Next step
 
 **Rest of Phase 5:** complete the design system and final branding. Then
-**Phase 6:** explore routes, saved journeys, the
-admin dashboard and end-to-end tests.
+**Phase 6:** editing stops and routes as an admin, saved
+journeys and recent searches, and end-to-end tests.

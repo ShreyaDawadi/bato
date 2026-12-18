@@ -4,7 +4,8 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
-import { ApiError, findJourneys, type JourneySearchResult, type VerificationStatus } from "@/lib/api";
+import { TrustNotice } from "@/components/ui/TrustNotice";
+import { ApiError, findJourneys, type JourneySearchResult } from "@/lib/api";
 import { JourneyCard } from "./JourneyCard";
 import { JourneySearch } from "./JourneySearch";
 
@@ -39,29 +40,10 @@ function toErrorState(error: unknown): State {
   return { kind: "error", message: "Journeys could not be loaded. Please try again.", canRetry: true };
 }
 
-/** Warns about the least trusted record in the results. */
-function TrustNotice({ result }: { result: JourneySearchResult }) {
-  const statuses = new Set<VerificationStatus>(
-    result.journeys.flatMap((journey) =>
-      journey.legs.flatMap((leg) => [leg.verificationStatus, ...leg.stops.map((stop) => stop.verificationStatus)]),
-    ),
+const statusesIn = (result: JourneySearchResult) =>
+  result.journeys.flatMap((journey) =>
+    journey.legs.flatMap((leg) => [leg.verificationStatus, ...leg.stops.map((stop) => stop.verificationStatus)]),
   );
-  if (statuses.has("demo")) {
-    return (
-      <Notice kind="warning">
-        <strong>Demonstration data.</strong> These stops and routes are invented. Do not use them to travel.
-      </Notice>
-    );
-  }
-  if (statuses.has("unverified") || statuses.has("community")) {
-    return (
-      <Notice kind="warning">
-        <strong>Not fully verified.</strong> Ask the driver or conductor before you get on.
-      </Notice>
-    );
-  }
-  return null;
-}
 
 /** Reads the two stops from the URL. The key starts a fresh search when they change. */
 export function JourneyResults() {
@@ -123,7 +105,7 @@ function Results({ from, to }: { from: string; to: string }) {
             {count === 0 ? "No journey found" : `${count} ${count === 1 ? "journey" : "journeys"} found`}
           </p>
         </div>
-        <TrustNotice result={result} />
+        <TrustNotice statuses={statusesIn(result)} />
         {count === 0 ? (
           <p className="rounded-2xl border border-border bg-surface p-6 text-text">
             Bato knows no direct bus and no journey with one change between these stops. Longer journeys are
