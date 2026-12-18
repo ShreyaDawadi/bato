@@ -103,6 +103,9 @@ From the repository root:
 docker compose up -d db
 ```
 
+The database listens on port **5433** on your Mac (so it never clashes with
+another PostgreSQL on the usual 5432). Docker Desktop must be open first.
+
 ### 4. Install dependencies
 
 From the repository root:

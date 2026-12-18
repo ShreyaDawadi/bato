@@ -1,6 +1,6 @@
 # Project Status
 
-_Last updated: 2026-12-17_
+_Last updated: 2026-12-18_
 
 ## Overview
 
@@ -32,10 +32,18 @@ One monorepo: Next.js frontend, Express API, FastAPI AI service, PostgreSQL + Po
 - AI service: 4 passed, 0 failed (Pytest)
 - Frontend: lint 0 problems, `tsc` 0 errors, `next build` succeeded
 
-## Not yet verified on Shreya's Mac
+## Verified on Shreya's Mac (2026-12-18)
 
-- `scripts/check-environment.sh` output
-- `docker compose up` (database container and full stack)
+- `scripts/check-environment.sh`: all required tools present (Node 24.15, Python 3.13.5, Git 2.50.1); Docker Desktop 29.10.2 installed afterwards
+- Database runs in Docker (`postgis/postgis:16-3.4`) on **host port 5433**, because a Homebrew PostgreSQL 17 already uses 5432 for other projects
+- `npm run db:migrate`: applied `0001_enable_postgis.sql`; second run reported "up to date"
+- Backend tests: 10 passed. AI service tests: 4 passed (1 library deprecation warning about httpx)
+- All three dev servers running; http://localhost:3000 shows all five services green (PostgreSQL 16.4, PostGIS 3.4.3, AI service 38 ms)
+- First commit made by Shreya: `feat: initialize Bato monorepo`
+
+## Still to verify
+
+- Full `docker compose up --build` (all four containers)
 - GitHub Actions run (nothing pushed; pushing needs Shreya's approval)
 
 ## Database migrations
@@ -67,6 +75,8 @@ AI service: fastapi 0.168.1, uvicorn 0.58, pydantic 2.14, pydantic-settings 2.16
 ## Known issues
 
 - Logo is a first version; refined in Phase 5.
+- The `postgis/postgis` image is Intel-only, so it runs under emulation on Apple Silicon (works, slightly slower).
+- Pytest shows a Starlette deprecation warning about `httpx` in the test client; harmless, to tidy later.
 - Next.js 16 template enables `cacheComponents`; data fetching patterns must respect it.
 
 ## Data limitations

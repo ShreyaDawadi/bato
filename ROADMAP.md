@@ -7,8 +7,8 @@ Items are ticked only after they are implemented **and** verified.
 ### Phase 0 — Environment verification
 - [x] Inspect development machine (macOS, Apple Silicon, existing projects)
 - [x] Environment check script (`scripts/check-environment.sh`)
-- [ ] Run the check script on Shreya's Mac and resolve missing tools
-- [ ] Git repository initialized and first commit made (on the Mac, by Shreya)
+- [x] Run the check script on Shreya's Mac and resolve missing tools
+- [x] Git repository initialized and first commit made (on the Mac, by Shreya)
 
 ### Phase 1 — Project initialization
 - [x] Monorepo structure
@@ -17,7 +17,7 @@ Items are ticked only after they are implemented **and** verified.
 - [x] FastAPI service with internal key protection
 - [x] PostgreSQL + PostGIS + migration runner
 - [x] Docker Compose and Dockerfiles (config validated)
-- [ ] Docker stack run successfully on Mac
+- [x] Database container runs on Mac (full `docker compose up --build` still pending)
 - [x] Service connectivity verified (frontend → API → DB/AI)
 - [x] Environment templates
 - [x] CI workflow file (first run pending push)

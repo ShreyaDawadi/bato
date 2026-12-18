@@ -9,7 +9,7 @@ services:
       POSTGRES_PASSWORD: bato_dev_password
       POSTGRES_DB: bato_dev
     ports:
-      - "5432:5432"
+      - "5433:5432"  # host port 5433 so it does not clash with a local PostgreSQL on 5432
     volumes:
       - bato_pgdata:/var/lib/postgresql/data
       - ./infrastructure/docker/db-init:/docker-entrypoint-initdb.d:ro
