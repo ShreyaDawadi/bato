@@ -55,6 +55,7 @@ Items are ticked only after they are implemented **and** verified.
 - [x] Results page with journey timelines
 
 ### Phase 6 — Core application completion
+- [x] Sign-up, login and account pages
 - [ ] Explore routes and route details
 - [ ] Saved journeys and recent searches
 - [ ] Community contributions

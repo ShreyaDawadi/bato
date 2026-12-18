@@ -34,6 +34,8 @@ One monorepo: Next.js frontend, Express API, FastAPI AI service, PostgreSQL + Po
 | `GET` and `POST /api/v1/suggestions` for logged-in users | 20 HTTP tests, plus a check through the Next.js proxy |
 | OpenAPI 3.1 description and docs page (development only) | 7 tests: valid document, every endpoint covered, real answers match; page checked in a browser; hidden in production mode |
 | Homepage search with stop picker, `/journeys` results with timelines, `/status`, header and footer | Checked in Microsoft Edge with a script: mouse, keyboard, Nepali text, errors, back button, 375 px and 1280 px. There are no automated frontend tests in the repository yet |
+| `/register`, `/login` and `/account` pages | Checked in Microsoft Edge with a script against the production image: errors, wrong password, reload, logout, double click, 375 px |
+| Frontend Docker image starts and serves pages | It used to crash because the server could not read `public/icons`; fixed in `frontend/Dockerfile` |
 
 ## Test results
 
@@ -53,7 +55,8 @@ One monorepo: Next.js frontend, Express API, FastAPI AI service, PostgreSQL + Po
 ## Still to verify
 
 - Full `docker compose up --build` (all four containers)
-- First GitHub Actions run (code is on <https://github.com/ShreyaDawadi/bato>; tests run on every pushed branch)
+- Automatic GitHub Actions runs on push: runs started by hand pass, but as of
+  2026-12-18 pushes do not start one (<https://github.com/ShreyaDawadi/bato/actions>)
 
 ## Database migrations
 
@@ -111,5 +114,5 @@ Hosting accounts (Vercel, Render or alternatives) — to be decided with cost ch
 ## Next step
 
 **Rest of Phase 5:** complete the design system and final branding. Then
-**Phase 6:** explore routes, login pages, suggestions, saved journeys, the
+**Phase 6:** explore routes, suggestion pages, saved journeys, the
 admin dashboard and end-to-end tests.

@@ -5,6 +5,8 @@ import "@fontsource-variable/inter";
 import "@fontsource-variable/plus-jakarta-sans";
 import "@fontsource-variable/noto-sans-devanagari";
 import "./globals.css";
+import Link from "next/link";
+import { SessionProvider } from "@/components/account/SessionProvider";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 
 export const metadata: Metadata = {
@@ -25,12 +27,20 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         >
           Skip to content
         </a>
-        <SiteHeader />
-        <main id="content" className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:px-6 sm:py-12">
-          {children}
-        </main>
+        <SessionProvider>
+          <SiteHeader />
+          <main id="content" className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:px-6 sm:py-12">
+            {children}
+          </main>
+        </SessionProvider>
         <footer className="border-t border-border px-4 py-6 text-center text-sm text-muted">
-          Bato is in development. Do not use it for real travel yet.
+          <p>Bato is in development. Do not use it for real travel yet.</p>
+          <Link
+            href="/status"
+            className="inline-flex min-h-11 items-center rounded px-3 underline hover:text-primary focus-visible:outline-2 focus-visible:outline-primary"
+          >
+            System status
+          </Link>
         </footer>
       </body>
     </html>
