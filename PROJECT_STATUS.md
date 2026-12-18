@@ -24,7 +24,7 @@ One monorepo: Next.js frontend, Express API, FastAPI AI service, PostgreSQL + Po
 | FastAPI service with `/health` and a key-protected `/api/v1/ping` | 4 Pytest tests passed |
 | Next.js 16 frontend: design tokens, self-hosted fonts (Inter, Plus Jakarta Sans, Noto Sans Devanagari), first logo, live System Status card | Lint clean, type-check clean, production build succeeded, rendered at 375 px and 1440 px with no horizontal overflow |
 | Same-origin `/api` proxy Next.js → Express | `curl localhost:3000/api/v1/health` returned 200 with live data |
-| Dockerfiles (3), `docker-compose.yml`, GitHub Actions CI | `docker compose config` valid. **Containers not yet built or run** (no Docker daemon in the build environment) |
+| Dockerfiles (3), `docker-compose.yml`, GitHub Actions CI | All four containers run together in the end-to-end tests, on the Mac and in GitHub Actions |
 | Core tables: `vehicle_types`, `stops`, `stop_aliases`, `routes`, `route_stops` | 27 integration tests for constraints, deletes, ordering and demo data |
 | Demonstration seed data and `npm run db:seed` | Loaded twice into `bato_dev`; no duplicates |
 | Direct and one-transfer journey search (`findJourneys`) | 18 integration tests on the demo network; `EXPLAIN ANALYZE` in `docs/architecture/routing.md` |
@@ -33,7 +33,7 @@ One monorepo: Next.js frontend, Express API, FastAPI AI service, PostgreSQL + Po
 | Accounts: `register`, `login`, `logout`, `me` with Argon2id, hashed session tokens, CSRF check and login limits | 21 HTTP tests, plus a full login and logout through the Next.js proxy |
 | `GET` and `POST /api/v1/suggestions` for logged-in users | 20 HTTP tests, plus a check through the Next.js proxy |
 | OpenAPI 3.1 description and docs page (development only) | 7 tests: valid document, every endpoint covered, real answers match; page checked in a browser; hidden in production mode |
-| Homepage search with stop picker, `/journeys` results with timelines, `/status`, header and footer | Checked in Microsoft Edge with a script: mouse, keyboard, Nepali text, errors, back button, 375 px and 1280 px. There are no automated frontend tests in the repository yet |
+| Homepage search with stop picker, `/journeys` results with timelines, `/status`, header and footer | Checked in Microsoft Edge with a script: mouse, keyboard, Nepali text, errors, back button, 375 px and 1280 px |
 | `/register`, `/login` and `/account` pages | Checked in Microsoft Edge with a script against the production image: errors, wrong password, reload, logout, double click, 375 px |
 | Frontend Docker image starts and serves pages | It used to crash because the server could not read `public/icons`; fixed in `frontend/Dockerfile` |
 | `/suggestions` page, and "Report a mistake" links in journey results | Checked in Microsoft Edge with a script against the production image: sending, errors, review result, paging, safe return after login, 375 px |
@@ -46,6 +46,7 @@ One monorepo: Next.js frontend, Express API, FastAPI AI service, PostgreSQL + Po
 ## Test results
 
 - Backend: 190 passed, 0 failed (Vitest, 2026-12-18)
+- End to end: 38 passed, 0 failed (Playwright, all four containers, 2026-12-18); see [docs/testing.md](docs/testing.md)
 - AI service: 4 passed, 0 failed (Pytest, 2026-12-18)
 - Frontend (2026-12-18): lint 0 problems, `tsc` 0 errors, `next build` succeeded
 
@@ -60,7 +61,6 @@ One monorepo: Next.js frontend, Express API, FastAPI AI service, PostgreSQL + Po
 
 ## Still to verify
 
-- Full `docker compose up --build` (all four containers)
 - Automatic GitHub Actions runs on push: runs started by hand pass, but as of
   2026-12-18 pushes do not start one (<https://github.com/ShreyaDawadi/bato/actions>)
 
@@ -124,5 +124,6 @@ Hosting accounts (Vercel, Render or alternatives) — to be decided with cost ch
 
 ## Next step
 
-**Rest of Phase 5:** complete the design system and final branding. Then
-**Phase 6:** end-to-end tests.
+**Rest of Phase 5:** complete the design system and final branding. After
+that, only email verification and password reset are left in Version 1. They need
+an email service.

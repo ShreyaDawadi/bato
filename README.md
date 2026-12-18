@@ -142,6 +142,8 @@ green dot.
 
 **Alternative:** run everything in containers with `docker compose up --build`.
 
+**Tests:** see [docs/testing.md](docs/testing.md).
+
 ## Testing
 
 From the repository root:

@@ -5,7 +5,7 @@
   "description": "Bato (बाटो) — AI-powered public transportation platform for Kathmandu Valley",
   "scripts": {
     "check:env": "bash scripts/check-environment.sh",
-    "install:all": "npm --prefix backend install && npm --prefix frontend install && cd ai-service && python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt",
+    "install:all": "npm --prefix backend install && npm --prefix frontend install && npm --prefix e2e install && cd ai-service && python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt",
     "db:up": "docker compose up -d db",
     "db:down": "docker compose stop db",
     "db:migrate": "npm --prefix backend run db:migrate",
@@ -14,7 +14,8 @@
     "dev:frontend": "npm --prefix frontend run dev",
     "dev:ai": "cd ai-service && .venv/bin/uvicorn app.main:app --reload --port 8000",
     "test": "npm --prefix backend test && cd ai-service && .venv/bin/python -m pytest -q",
+    "test:e2e": "bash e2e/run.sh",
     "lint": "npm --prefix frontend run lint",
-    "typecheck": "npm --prefix backend run typecheck && npm --prefix frontend run typecheck"
+    "typecheck": "npm --prefix backend run typecheck && npm --prefix frontend run typecheck && npm --prefix e2e run typecheck"
   }
 }

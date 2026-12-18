@@ -1,0 +1,20 @@
+{
+  "name": "@bato/e2e",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "stack": "docker compose -p bato-e2e -f ../docker-compose.yml -f docker-compose.e2e.yml",
+    "stack:up": "npm run stack -- up --build --detach --wait",
+    "stack:down": "npm run stack -- down --volumes --remove-orphans",
+    "test": "playwright test",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^22.20.8",
+    "@types/pg": "^8.23.1",
+    "pg": "^8.23.1",
+    "typescript": "^7.1.2"
+  }
+}

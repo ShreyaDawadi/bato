@@ -17,7 +17,7 @@ Items are ticked only after they are implemented **and** verified.
 - [x] FastAPI service with internal key protection
 - [x] PostgreSQL + PostGIS + migration runner
 - [x] Docker Compose and Dockerfiles (config validated)
-- [x] Database container runs on Mac (full `docker compose up --build` still pending)
+- [x] Database container runs on Mac (all four containers together: checked by the end-to-end tests)
 - [x] Service connectivity verified (frontend → API → DB/AI)
 - [x] Environment templates
 - [x] CI workflow file (first run pending push)
@@ -62,7 +62,7 @@ Items are ticked only after they are implemented **and** verified.
 - [x] Admin page to accept or reject suggestions, with a reply
 - [x] Admin pages to add, change and hide stops
 - [x] Admin pages to add, change and hide routes
-- [ ] End-to-end tests
+- [x] End-to-end tests in a real browser (`e2e/`)
 
 **Milestone: V1 complete**
 
