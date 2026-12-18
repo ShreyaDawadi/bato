@@ -26,6 +26,7 @@ export type OsmStop = {
   aliases: { alias: string; language: "en" | "ne" }[];
 };
 export type OsmRoute = {
+  /** Ends in "#reverse" when the return trip is a guess: the mapped route with its stops reversed. */
   osmRef: string;
   reverseOsmRef: string | null;
   routeName: string;
@@ -71,6 +72,14 @@ export async function importOsm(client: PoolClient): Promise<{ stops: number; ro
 
   const added: OsmRoute[] = [];
   for (const route of data.routes) {
+    if (route.osmRef.endsWith("#reverse")) {
+      // No guess is needed once an admin has linked the real return trip.
+      const { rowCount } = await client.query(
+        "SELECT 1 FROM routes WHERE osm_ref = $1 AND reverse_route_id IS NOT NULL",
+        [route.reverseOsmRef],
+      );
+      if (rowCount) continue;
+    }
     const { rows } = await client.query<{ id: string }>(
       `INSERT INTO routes (osm_ref, route_name, direction_label, vehicle_type_id, verification_status)
        VALUES ($1, $2, $3, (SELECT id FROM vehicle_types WHERE code = $4), 'unverified')
@@ -91,9 +100,14 @@ export async function importOsm(client: PoolClient): Promise<{ stops: number; ro
   }
   // Link the two directions, but leave links alone that an admin has set.
   for (const route of added) {
-    if (!added.some((other) => other.osmRef === route.reverseOsmRef)) continue;
     await client.query(
-      "UPDATE routes SET reverse_route_id = (SELECT id FROM routes WHERE osm_ref = $2) WHERE osm_ref = $1",
+      `UPDATE routes r SET reverse_route_id = back.id
+       FROM routes back
+       WHERE r.osm_ref IN ($1, $2) AND back.osm_ref IN ($1, $2) AND r.id <> back.id
+         AND NOT EXISTS (
+           SELECT 1 FROM routes linked
+           WHERE (linked.id IN (r.id, back.id) AND linked.reverse_route_id IS NOT NULL)
+              OR linked.reverse_route_id IN (r.id, back.id))`,
       [route.osmRef, route.reverseOsmRef],
     );
   }

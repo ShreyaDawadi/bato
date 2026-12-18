@@ -1,6 +1,7 @@
 # Stops and routes from OpenStreetMap
 
-500 stops and 6 routes of Kathmandu Valley, taken from OpenStreetMap on 2026-12-18.
+500 stops and 6 routes of Kathmandu Valley, taken from OpenStreetMap on 2026-12-18,
+and 4 guessed return trips.
 
 **© [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).** The two
 JSON files in this folder are a changed copy of OpenStreetMap data and are available
@@ -21,7 +22,9 @@ Nobody has checked this data on the road, so every row is imported as `unverifie
 ## Known gaps
 
 - `vehicleType` is `bus` because the map says so. The Budhanilkantha routes may be microbuses.
-- Only the Budhanilkantha route has both directions.
+- **Four return trips are guesses.** The map has both directions only for Budhanilkantha.
+  The others, whose `osmRef` ends in `#reverse`, are the mapped route with its stops
+  reversed. Real buses may come back by another road.
 - The Lagankhel – Kalanki route ends at Khasi Bazar, before Kalanki.
 - The Ratna Park – Dhulikhel route starts at Purano Bus Park.
 

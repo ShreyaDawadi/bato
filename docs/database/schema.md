@@ -193,5 +193,5 @@ to run when `NODE_ENV` is `production`. The network is drawn at the top of
 `npm run db:import:osm` adds the stops and routes in
 [`database/imports/openstreetmap`](../../database/imports/openstreetmap/README.md),
 marked `unverified`. `osm_ref` says which map entry a row came from; rows entered
-by hand have none. The website must credit OpenStreetMap while it shows this data,
+by hand have none, and `#reverse` at the end marks a guessed return trip. The website must credit OpenStreetMap while it shows this data,
 and a published database that contains it must be shared under the same license.
