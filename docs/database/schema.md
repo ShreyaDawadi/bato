@@ -1,6 +1,6 @@
 # Database Schema
 
-What exists in the database today (migrations 0001–0003). Tables that are only
+What exists in the database today (migrations 0001–0004). Tables that are only
 planned are in [proposed-schema.md](proposed-schema.md).
 
 ## ER diagram
@@ -12,6 +12,8 @@ erDiagram
     STOPS ||--o{ ROUTE_STOPS : "appears in"
     STOPS ||--o{ STOP_ALIASES : "is also called"
     ROUTES |o--o| ROUTES : "reverse_route_id"
+
+    USERS ||--o{ SESSIONS : "is logged in by"
 
     VEHICLE_TYPES {
         smallint id PK
@@ -61,6 +63,22 @@ erDiagram
         bigint stop_id FK
         int stop_order "unique per route, > 0"
     }
+    USERS {
+        bigint id PK
+        text email UK "lower case"
+        text display_name
+        text password_hash "Argon2id"
+        text role "user, admin"
+        boolean is_active
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    SESSIONS {
+        bytea token_hash PK "SHA-256 of the cookie"
+        bigint user_id FK
+        timestamptz created_at
+        timestamptz expires_at
+    }
 ```
 
 `schema_migrations` (which files have run) is managed by the migration runner.
@@ -74,6 +92,8 @@ erDiagram
 | `stop_aliases` | another name for a stop | an alias appears once per stop; stops may share one |
 | `routes` | **one direction** of a route | cannot be its own reverse; reverse of at most one route |
 | `route_stops` | one stop at one position on a route | one stop per position; positions start at 1 and may have gaps |
+| `users` | one account | unique lower-case email; only Argon2id hashes accepted |
+| `sessions` | one logged-in browser | must expire after it was created |
 
 Stops and routes both have a `verification_status` (`demo`, `unverified`,
 `community` or `verified`). `verified` requires `last_verified_at`.
@@ -86,6 +106,15 @@ Stops and routes both have a `verification_status` (`demo`, `unverified`,
 | any other stop | its aliases are deleted too |
 | a route | its stop list is deleted; its reverse route stays, unlinked |
 | a vehicle type used by a route | refused |
+| a user | their sessions are deleted too |
+
+## Making someone an admin
+
+Sign-up always creates a normal user. Change the role directly in the database:
+
+```sql
+UPDATE users SET role = 'admin' WHERE email = 'you@example.com';
+```
 
 ## Indexes
 
@@ -97,6 +126,7 @@ Stops and routes both have a `verification_status` (`demo`, `unverified`,
 | `routes_vehicle_type_idx` | routes of a vehicle type |
 | `route_stops_unique_order` | stops of a route, in order |
 | `route_stops_stop_idx` | routes that serve a stop |
+| `sessions_user_idx` | sessions of a user |
 
 ## Not enforced by the database
 

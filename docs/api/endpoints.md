@@ -106,6 +106,29 @@ Returns `{ "route": { ... } }` with the same basic fields as the list, plus:
 | `reverseRouteId` | the return route, or `null` |
 | `lastVerifiedAt` | date of the last check, or `null` |
 
+## Accounts: `/auth`
+
+| Endpoint | Body | Answer |
+|---|---|---|
+| `POST /auth/register` | `email`, `password`, `displayName` | `201` with `user`; also logs in |
+| `POST /auth/login` | `email`, `password` | `200` with `user` |
+| `POST /auth/logout` | none | `204`, also when nobody is logged in |
+| `GET /auth/me` | none | `200` with `user`, or `"user": null` for a guest |
+
+```json
+{ "user": { "id": "1", "email": "ram@example.com", "displayName": "Ram", "role": "user" } }
+```
+
+- Passwords are 10–128 characters, with no rules about symbols.
+- Login is kept in an `HttpOnly` cookie for 30 days. The browser handles it;
+  frontend code never sees the token. Logging out ends only that browser's session.
+- Requests that change something (`POST` and so on) must come from an origin in
+  `CORS_ORIGINS`. Browsers send the `Origin` header by themselves. With curl and
+  a login cookie, add `-H "Origin: http://localhost:3000"`.
+- Limits per 15 minutes and address: 10 failed logins per account, 100 failed
+  logins in total, 30 sign-ups.
+- Not available yet: email verification and password reset.
+
 ## `GET /health`
 
 Status of the API, PostgreSQL, PostGIS and the AI service.
@@ -118,7 +141,10 @@ Every error has the shape `{ "error": { "code", "message", "details"? } }`.
 |---|---|---|
 | 400 | `VALIDATION_ERROR` | a parameter is missing or invalid |
 | 400 | `SAME_STOP` | `from` and `to` are the same stop |
+| 401 | `INVALID_CREDENTIALS` | wrong email or password, or inactive account |
+| 403 | `CSRF_REJECTED` | a changing request from an unknown website |
+| 409 | `EMAIL_TAKEN` | the email already has an account |
 | 404 | `STOP_NOT_FOUND` | unknown or inactive stop; `details.field` is `from` or `to` |
 | 404 | `ROUTE_NOT_FOUND` | unknown or inactive route |
 | 404 | `NOT_FOUND` | no such endpoint |
-| 429 | `RATE_LIMITED` | more than 120 requests a minute from one address |
+| 429 | `RATE_LIMITED` | more than 120 requests a minute from one address, or too many login attempts |

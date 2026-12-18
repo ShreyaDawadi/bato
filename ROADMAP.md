@@ -43,7 +43,8 @@ Items are ticked only after they are implemented **and** verified.
 - [x] Journey search API
 - [x] Route list and route details API
 - [ ] Suggestions API
-- [ ] Authentication (sessions, Argon2id, CSRF)
+- [x] Authentication (sessions, Argon2id, CSRF)
+- [ ] Email verification and password reset (needs an email service)
 - [ ] OpenAPI documentation
 
 ### Phase 5 — UI/UX and frontend foundation

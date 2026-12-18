@@ -162,6 +162,8 @@ Backend tests use the separate `bato_test` database.
 | GET | `/api/v1/journeys?from=&to=` | Direct and one-transfer journeys between two stops |
 | GET | `/api/v1/routes` | Route list with search, vehicle filter and paging |
 | GET | `/api/v1/routes/:id` | One route with its ordered stops |
+| POST | `/api/v1/auth/register`, `/login`, `/logout` | Accounts and sessions |
+| GET | `/api/v1/auth/me` | The logged-in user |
 
 Details: [docs/api/endpoints.md](docs/api/endpoints.md).
 

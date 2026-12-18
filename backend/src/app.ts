@@ -5,7 +5,7 @@
  * lets tests import the app and send it requests with Supertest.
  *
  * Request pipeline (middleware runs top to bottom):
- *   helmet → cors → rate limit → JSON body parser → /api/v1 routes → 404 → error handler
+ *   helmet → cors → rate limit → CSRF check → JSON body parser → /api/v1 routes → 404 → error handler
  */
 import express from "express";
 import helmet from "helmet";
@@ -13,6 +13,7 @@ import cors from "cors";
 import { rateLimit } from "express-rate-limit";
 import { env } from "./config/env.js";
 import { apiRouter } from "./routes/index.js";
+import { csrfProtection } from "./middleware/csrfProtection.js";
 import { notFound } from "./middleware/notFound.js";
 import { errorHandler } from "./middleware/errorHandler.js";
 
@@ -44,6 +45,7 @@ export function createApp() {
       message: { error: { code: "RATE_LIMITED", message: "Too many requests, please slow down" } },
     }),
   );
+  app.use("/api", csrfProtection);
   app.use(express.json({ limit: "100kb" }));
 
   app.use("/api/v1", apiRouter);

@@ -30,10 +30,11 @@ One monorepo: Next.js frontend, Express API, FastAPI AI service, PostgreSQL + Po
 | Direct and one-transfer journey search (`findJourneys`) | 18 integration tests on the demo network; `EXPLAIN ANALYZE` in `docs/architecture/routing.md` |
 | `GET /api/v1/stops` (autocomplete) and `GET /api/v1/journeys` | 31 HTTP tests, plus requests to the built server with demo data |
 | `GET /api/v1/routes` and `GET /api/v1/routes/:id` | 15 HTTP tests, plus requests to the built server with demo data |
+| Accounts: `register`, `login`, `logout`, `me` with Argon2id, hashed session tokens, CSRF check and login limits | 21 HTTP tests, plus a full login and logout through the Next.js proxy |
 
 ## Test results
 
-- Backend: 101 passed, 0 failed (Vitest, 2026-12-18)
+- Backend: 122 passed, 0 failed (Vitest, 2026-12-18)
 - AI service: 4 passed, 0 failed (Pytest, 2026-12-18)
 - Frontend (2026-12-17): lint 0 problems, `tsc` 0 errors, `next build` succeeded
 
@@ -58,15 +59,17 @@ One monorepo: Next.js frontend, Express API, FastAPI AI service, PostgreSQL + Po
 | `0001_enable_postgis.sql` | Applied to `bato_dev` and `bato_test` |
 | `0002_vehicle_types_and_stops.sql` | Applied to `bato_dev` and `bato_test` |
 | `0003_routes_and_aliases.sql` | Applied to `bato_dev` and `bato_test` |
+| `0004_users_and_sessions.sql` | Applied to `bato_dev` and `bato_test` |
 
 ## API endpoints available
 
 - `GET /api/v1/health`, `GET /api/v1/stops`, `GET /api/v1/journeys`, `GET /api/v1/routes`, `GET /api/v1/routes/:id` (Express)
+- `POST /api/v1/auth/register`, `/login`, `/logout`, `GET /api/v1/auth/me` (Express)
 - `GET /health`, `GET /api/v1/ping` (FastAPI, internal)
 
 ## Key dependencies
 
-Backend: express 5.3, pg 8.23, zod 4.6, helmet 9, cors 2.8, express-rate-limit 8.7, dotenv 18; dev: typescript 7, tsx, vitest 5, supertest 7.
+Backend: express 5.3, argon2 0.45, pg 8.23, zod 4.6, helmet 9, cors 2.8, express-rate-limit 8.7, dotenv 18; dev: typescript 7, tsx, vitest 5, supertest 7.
 Frontend: next 16.5.3, react 19.3, tailwindcss 4.3, @fontsource-variable/* fonts.
 AI service: fastapi 0.168.1, uvicorn 0.58, pydantic 2.14, pydantic-settings 2.16; dev: pytest 9.2, httpx 0.29.
 
@@ -81,6 +84,11 @@ AI service: fastapi 0.168.1, uvicorn 0.58, pydantic 2.14, pydantic-settings 2.16
 
 ## Known issues
 
+- **Must fix before deployment (Phase 15):** behind Vercel and Render, Express
+  will probably see Vercel's address instead of the visitor's, so all visitors
+  would share the rate limits. The real address has to be passed on safely.
+- Sign-up reveals whether an email already has an account; fixing that needs
+  email verification.
 - Logo is a first version; refined in Phase 5.
 - The `postgis/postgis` image is Intel-only, so it runs under emulation on Apple Silicon (works, slightly slower).
 - Pytest shows a Starlette deprecation warning about `httpx` in the test client; harmless, to tidy later.
@@ -97,5 +105,4 @@ Hosting accounts (Vercel, Render or alternatives) — to be decided with cost ch
 
 ## Next step
 
-**Rest of Phase 4:** authentication (sessions, Argon2id, CSRF), suggestions
-and OpenAPI documentation.
+**Rest of Phase 4:** community suggestions and OpenAPI documentation.
