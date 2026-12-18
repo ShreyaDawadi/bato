@@ -1,6 +1,6 @@
 # Database Schema
 
-What exists in the database today (migrations 0001–0004). Tables that are only
+What exists in the database today (migrations 0001–0005). Tables that are only
 planned are in [proposed-schema.md](proposed-schema.md).
 
 ## ER diagram
@@ -14,6 +14,9 @@ erDiagram
     ROUTES |o--o| ROUTES : "reverse_route_id"
 
     USERS ||--o{ SESSIONS : "is logged in by"
+    USERS ||--o{ SUGGESTIONS : "sends"
+    STOPS |o--o{ SUGGESTIONS : "is corrected by"
+    ROUTES |o--o{ SUGGESTIONS : "is corrected by"
 
     VEHICLE_TYPES {
         smallint id PK
@@ -79,6 +82,19 @@ erDiagram
         timestamptz created_at
         timestamptz expires_at
     }
+    SUGGESTIONS {
+        bigint id PK
+        bigint user_id FK
+        text type
+        text message
+        bigint stop_id FK
+        bigint route_id FK
+        text status "pending, approved, rejected"
+        text reviewer_note
+        bigint reviewed_by FK
+        timestamptz reviewed_at
+        timestamptz created_at
+    }
 ```
 
 `schema_migrations` (which files have run) is managed by the migration runner.
@@ -94,6 +110,7 @@ erDiagram
 | `route_stops` | one stop at one position on a route | one stop per position; positions start at 1 and may have gaps |
 | `users` | one account | unique lower-case email; only Argon2id hashes accepted |
 | `sessions` | one logged-in browser | must expire after it was created |
+| `suggestions` | one report from a user | a stop or route only with the matching type; a reviewed one has a date |
 
 Stops and routes both have a `verification_status` (`demo`, `unverified`,
 `community` or `verified`). `verified` requires `last_verified_at`.
@@ -106,7 +123,8 @@ Stops and routes both have a `verification_status` (`demo`, `unverified`,
 | any other stop | its aliases are deleted too |
 | a route | its stop list is deleted; its reverse route stays, unlinked |
 | a vehicle type used by a route | refused |
-| a user | their sessions are deleted too |
+| a user | their sessions and suggestions are deleted too |
+| a stop or route named in a suggestion | the suggestion stays, without the link |
 
 ## Making someone an admin
 
@@ -127,6 +145,9 @@ UPDATE users SET role = 'admin' WHERE email = 'you@example.com';
 | `route_stops_unique_order` | stops of a route, in order |
 | `route_stops_stop_idx` | routes that serve a stop |
 | `sessions_user_idx` | sessions of a user |
+| `suggestions_user_idx` | a user's suggestions, newest first |
+| `suggestions_pending_idx` | the review queue |
+| `suggestions_stop_idx`, `suggestions_route_idx` | clearing links when a stop or route is deleted |
 
 ## Not enforced by the database
 

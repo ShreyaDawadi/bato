@@ -164,6 +164,7 @@ Backend tests use the separate `bato_test` database.
 | GET | `/api/v1/routes/:id` | One route with its ordered stops |
 | POST | `/api/v1/auth/register`, `/login`, `/logout` | Accounts and sessions |
 | GET | `/api/v1/auth/me` | The logged-in user |
+| GET, POST | `/api/v1/suggestions` | Send a suggestion, or list your own (login needed) |
 
 Details: [docs/api/endpoints.md](docs/api/endpoints.md).
 

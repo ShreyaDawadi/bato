@@ -42,7 +42,7 @@ Items are ticked only after they are implemented **and** verified.
 - [x] Stop search and autocomplete API
 - [x] Journey search API
 - [x] Route list and route details API
-- [ ] Suggestions API
+- [x] Suggestions API
 - [x] Authentication (sessions, Argon2id, CSRF)
 - [ ] Email verification and password reset (needs an email service)
 - [ ] OpenAPI documentation

@@ -31,10 +31,11 @@ One monorepo: Next.js frontend, Express API, FastAPI AI service, PostgreSQL + Po
 | `GET /api/v1/stops` (autocomplete) and `GET /api/v1/journeys` | 31 HTTP tests, plus requests to the built server with demo data |
 | `GET /api/v1/routes` and `GET /api/v1/routes/:id` | 15 HTTP tests, plus requests to the built server with demo data |
 | Accounts: `register`, `login`, `logout`, `me` with Argon2id, hashed session tokens, CSRF check and login limits | 21 HTTP tests, plus a full login and logout through the Next.js proxy |
+| `GET` and `POST /api/v1/suggestions` for logged-in users | 20 HTTP tests, plus a check through the Next.js proxy |
 
 ## Test results
 
-- Backend: 122 passed, 0 failed (Vitest, 2026-12-18)
+- Backend: 142 passed, 0 failed (Vitest, 2026-12-18)
 - AI service: 4 passed, 0 failed (Pytest, 2026-12-18)
 - Frontend (2026-12-17): lint 0 problems, `tsc` 0 errors, `next build` succeeded
 
@@ -60,11 +61,13 @@ One monorepo: Next.js frontend, Express API, FastAPI AI service, PostgreSQL + Po
 | `0002_vehicle_types_and_stops.sql` | Applied to `bato_dev` and `bato_test` |
 | `0003_routes_and_aliases.sql` | Applied to `bato_dev` and `bato_test` |
 | `0004_users_and_sessions.sql` | Applied to `bato_dev` and `bato_test` |
+| `0005_suggestions.sql` | Applied to `bato_dev` and `bato_test` |
 
 ## API endpoints available
 
 - `GET /api/v1/health`, `GET /api/v1/stops`, `GET /api/v1/journeys`, `GET /api/v1/routes`, `GET /api/v1/routes/:id` (Express)
 - `POST /api/v1/auth/register`, `/login`, `/logout`, `GET /api/v1/auth/me` (Express)
+- `GET /api/v1/suggestions`, `POST /api/v1/suggestions` (Express, login needed)
 - `GET /health`, `GET /api/v1/ping` (FastAPI, internal)
 
 ## Key dependencies
@@ -105,4 +108,5 @@ Hosting accounts (Vercel, Render or alternatives) — to be decided with cost ch
 
 ## Next step
 
-**Rest of Phase 4:** community suggestions and OpenAPI documentation.
+**Rest of Phase 4:** OpenAPI documentation. Then **Phase 5:** design system,
+navigation, and the homepage with journey search.

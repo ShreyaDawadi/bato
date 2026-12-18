@@ -129,6 +129,36 @@ Returns `{ "route": { ... } }` with the same basic fields as the list, plus:
   logins in total, 30 sign-ups.
 - Not available yet: email verification and password reset.
 
+## Suggestions: `/suggestions`
+
+Both endpoints need a login. A suggestion waits for an admin and never changes
+stops or routes by itself. The review tools come in Phase 6.
+
+`POST /suggestions` saves one and answers `201` with `{ "suggestion": { ... } }`:
+
+| `type` | Also required |
+|---|---|
+| `missing_stop`, `missing_route`, `other` | nothing |
+| `wrong_stop` | `stopId` |
+| `wrong_route` | `routeId` |
+
+`message` is always required, 10–2000 characters. Extra fields are refused. Each
+user can send 10 a day.
+
+`GET /suggestions?limit=&offset=` lists the user's **own** suggestions, newest
+first (`limit` 1–50, default 20), as `{ total, limit, offset, suggestions }`:
+
+```json
+{
+  "id": "1", "type": "wrong_stop", "message": "The bus no longer stops here.",
+  "stop": { "id": "9", "name": "Demo Stop A" }, "route": null,
+  "status": "pending", "reviewerNote": null,
+  "createdAt": "2026-12-18T11:00:00.000Z", "reviewedAt": null
+}
+```
+
+`status` is `pending`, `approved` or `rejected`.
+
 ## `GET /health`
 
 Status of the API, PostgreSQL, PostGIS and the AI service.
@@ -142,9 +172,10 @@ Every error has the shape `{ "error": { "code", "message", "details"? } }`.
 | 400 | `VALIDATION_ERROR` | a parameter is missing or invalid |
 | 400 | `SAME_STOP` | `from` and `to` are the same stop |
 | 401 | `INVALID_CREDENTIALS` | wrong email or password, or inactive account |
+| 401 | `LOGIN_REQUIRED` | the endpoint needs a login |
 | 403 | `CSRF_REJECTED` | a changing request from an unknown website |
 | 409 | `EMAIL_TAKEN` | the email already has an account |
-| 404 | `STOP_NOT_FOUND` | unknown or inactive stop; `details.field` is `from` or `to` |
+| 404 | `STOP_NOT_FOUND` | unknown or inactive stop; `details.field` says which field |
 | 404 | `ROUTE_NOT_FOUND` | unknown or inactive route |
 | 404 | `NOT_FOUND` | no such endpoint |
-| 429 | `RATE_LIMITED` | more than 120 requests a minute from one address, or too many login attempts |
+| 429 | `RATE_LIMITED` | more than 120 requests a minute from one address, or too many login attempts or suggestions |
