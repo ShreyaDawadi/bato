@@ -142,19 +142,19 @@ green dot.
 
 **Alternative:** run everything in containers with `docker compose up --build`.
 
-**Tests:** see [docs/testing.md](docs/testing.md).
-
 ## Testing
 
 From the repository root:
 
 ```bash
 npm test              # backend (Vitest + Supertest) and AI service (Pytest)
+npm run test:e2e      # the whole system in Docker, used through a real browser
 npm run lint          # frontend ESLint
-npm run typecheck     # TypeScript in backend and frontend
+npm run typecheck     # TypeScript in backend, frontend and e2e
 ```
 
-Backend tests use the separate `bato_test` database.
+Backend tests use the separate `bato_test` database. The end-to-end tests need a
+browser first: see [docs/testing.md](docs/testing.md).
 
 ## API
 

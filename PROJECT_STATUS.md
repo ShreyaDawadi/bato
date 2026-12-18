@@ -61,8 +61,7 @@ One monorepo: Next.js frontend, Express API, FastAPI AI service, PostgreSQL + Po
 
 ## Still to verify
 
-- Automatic GitHub Actions runs on push: runs started by hand pass, but as of
-  2026-12-18 pushes do not start one (<https://github.com/ShreyaDawadi/bato/actions>)
+- The website in Safari and Firefox: the end-to-end tests use Chromium only
 
 ## Database migrations
 
