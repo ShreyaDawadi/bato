@@ -39,8 +39,9 @@ Items are ticked only after they are implemented **and** verified.
 - [x] EXPLAIN ANALYZE results documented
 
 ### Phase 4 — Backend development
-- [ ] Stop search and autocomplete API
-- [ ] Route and journey APIs
+- [x] Stop search and autocomplete API
+- [x] Journey search API
+- [ ] Route list and route details API
 - [ ] Suggestions API
 - [ ] Authentication (sessions, Argon2id, CSRF)
 - [ ] OpenAPI documentation

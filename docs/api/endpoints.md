@@ -1,0 +1,85 @@
+# API Endpoints
+
+Base path: `/api/v1`. Responses are JSON. An OpenAPI description follows later
+in Phase 4.
+
+Ids are **strings**, because the database ids can be larger than a JavaScript
+number can hold exactly. Stops and routes carry a `verificationStatus` (`demo`,
+`unverified`, `community` or `verified`); anything not `verified` must be
+labeled in the interface.
+
+## `GET /stops`: stop autocomplete
+
+| Parameter | Rules |
+|---|---|
+| `q` | required, 1–100 characters; English, Nepali or an alias |
+| `limit` | 1–20, default 8 |
+
+```json
+{
+  "stops": [
+    {
+      "id": "19", "name": "Demo Stop C", "nameNe": "डेमो स्टप C",
+      "area": "Demo Area", "municipality": null, "landmark": null,
+      "verificationStatus": "demo", "matchedAlias": "Demo Chowk"
+    }
+  ]
+}
+```
+
+- Order: whole name, then start of the name, then start of a later word, then
+  anywhere else.
+- `matchedAlias` is set when the stop was found by another name.
+- Different stops may share a name. Show `area` or `landmark` to tell them apart.
+- Spelling mistakes are not corrected yet.
+
+## `GET /journeys`: journey search
+
+| Parameter | Rules |
+|---|---|
+| `from`, `to` | required stop ids |
+| `limit` | 1–10, default 5 |
+
+```json
+{
+  "from": { "id": "18", "name": "Demo Stop B" },
+  "to": { "id": "19", "name": "Demo Stop C" },
+  "journeys": [
+    {
+      "transfers": 0,
+      "stopCount": 1,
+      "legs": [
+        {
+          "routeId": "11", "routeName": "Demo Line 1", "routeCode": "DEMO-1",
+          "directionLabel": "A to E", "verificationStatus": "demo",
+          "vehicleType": { "code": "bus", "nameEn": "Bus", "nameNe": "बस" },
+          "stops": [
+            { "id": "18", "name": "Demo Stop B", "nameNe": "डेमो स्टप B", "verificationStatus": "demo" },
+            { "id": "19", "name": "Demo Stop C", "nameNe": "डेमो स्टप C", "verificationStatus": "demo" }
+          ]
+        }
+      ]
+    }
+  ]
+}
+```
+
+`from` and `to` are shortened here; they have the same fields as a stop in
+`GET /stops`, without `matchedAlias`. No journey found is `200` with an empty
+`journeys` list. Search rules: [routing.md](../architecture/routing.md).
+
+## `GET /health`
+
+Status of the API, PostgreSQL, PostGIS and the AI service.
+
+## Errors
+
+Every error has the shape `{ "error": { "code", "message", "details"? } }`.
+
+| Status | Code | When |
+|---|---|---|
+| 400 | `VALIDATION_ERROR` | a parameter is missing or invalid |
+| 400 | `SAME_STOP` | `from` and `to` are the same stop |
+| 404 | `STOP_NOT_FOUND` | unknown or inactive stop; `details.field` is `from` or `to` |
+| 404 | `NOT_FOUND` | no such endpoint |
+| 429 | `RATE_LIMITED` | more than 120 requests a minute from one address |

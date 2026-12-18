@@ -7,22 +7,15 @@
  *   2. put them in order: fewest changes first, then fewest stops,
  *   3. load names and stop lists for the journeys that are returned.
  */
-import { readFileSync } from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
 import type { Pool, PoolClient } from "pg";
 import { pool } from "../config/database.js";
+import type { VerificationStatus } from "./stopService.js";
+import { loadSql } from "../db/loadSql.js";
 import { HttpError } from "../utils/httpError.js";
-
-const here = path.dirname(fileURLToPath(import.meta.url));
-const loadSql = (file: string) =>
-  readFileSync(path.resolve(here, "../../../database/queries", file), "utf8");
 
 export const DIRECT_SQL = loadSql("direct_journeys.sql");
 export const ONE_TRANSFER_SQL = loadSql("one_transfer_journeys.sql");
 const LEG_DETAILS_SQL = loadSql("leg_details.sql");
-
-type VerificationStatus = "demo" | "unverified" | "community" | "verified";
 
 export type JourneyStop = {
   id: string;

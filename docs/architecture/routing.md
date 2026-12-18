@@ -1,7 +1,7 @@
 # Journey Search (Phase 3)
 
-Finds **direct** and **one-transfer** journeys between two stops. There is no
-API endpoint for it yet; that is Phase 4.
+Finds **direct** and **one-transfer** journeys between two stops. The
+API endpoint is `GET /api/v1/journeys` ([details](../api/endpoints.md)).
 
 | File | Role |
 |---|---|
