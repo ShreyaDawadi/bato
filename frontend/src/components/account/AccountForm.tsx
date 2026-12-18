@@ -2,7 +2,7 @@
 
 /** The login form and the sign-up form: the same, except that sign-up asks for a name. */
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useId, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
@@ -18,6 +18,12 @@ type Mode = "login" | "register";
 const PASSWORD_MIN = 10;
 const PASSWORD_MAX = 128;
 const NAME_MAX = 80;
+
+/**
+ * The page to open after login, from ?next=. Only plain paths on this site are
+ * accepted, so a link cannot use our login page to send people elsewhere.
+ */
+const safeNext = (next: string | null) => (next && /^\/[a-z][\w\-/?=&]*$/.test(next) ? next : null);
 
 const refused: Record<FieldName, string> = {
   displayName: "This name cannot be used.",
@@ -57,6 +63,7 @@ function explain(error: unknown): { errors: Errors; message?: string } {
 export function AccountForm({ mode }: { mode: Mode }) {
   const { user, setUser } = useSession();
   const router = useRouter();
+  const next = safeNext(useSearchParams().get("next"));
   const id = useId();
   const [values, setValues] = useState({ displayName: "", email: "", password: "" });
   const [errors, setErrors] = useState<Errors>({});
@@ -85,7 +92,7 @@ export function AccountForm({ mode }: { mode: Mode }) {
     try {
       const { displayName, email, password } = values;
       setUser(await (mode === "login" ? login({ email, password }) : register({ displayName, email, password })));
-      router.replace("/");
+      router.replace(next ?? "/");
     } catch (error) {
       const explained = explain(error);
       setMessage(explained.message);
@@ -162,7 +169,7 @@ export function AccountForm({ mode }: { mode: Mode }) {
       <p className="text-center text-sm text-muted">
         {mode === "login" ? "No account yet? " : "Already have an account? "}
         <Link
-          href={mode === "login" ? "/register" : "/login"}
+          href={`${mode === "login" ? "/register" : "/login"}${next ? `?${new URLSearchParams({ next })}` : ""}`}
           className="inline-block rounded py-2 font-semibold text-primary underline focus-visible:outline-2 focus-visible:outline-primary"
         >
           {mode === "login" ? "Create one" : "Log in"}

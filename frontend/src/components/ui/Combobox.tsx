@@ -1,33 +1,47 @@
 "use client";
 
 /**
- * Text field that suggests stops while you type.
+ * Text field that suggests matches while you type, e.g. stops or routes.
  * Follows the ARIA combobox pattern: focus stays in the field, arrow keys move
  * through the list, Enter chooses, Escape closes.
  */
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { VerificationBadge } from "@/components/ui/VerificationBadge";
-import { searchStops, type Stop, type StopMatch } from "@/lib/api";
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
-/** What is typed, and the stop it stands for once one is chosen from the list. */
-export type StopField = { text: string; stop: Stop | null };
+/** What is typed, and the item it stands for once one is chosen from the list. */
+export type Choice<T> = { text: string; item: T | null };
 
-type Results = { kind: "loading" } | { kind: "error" } | { kind: "loaded"; stops: StopMatch[] };
+type Results<T> = { kind: "loading" } | { kind: "error" } | { kind: "loaded"; items: T[] };
 
-type Props = {
+type Props<T, Found extends T> = {
   id: string;
   label: string;
-  field: StopField;
+  /** What the list contains, e.g. "stop" and "stops". */
+  noun: [one: string, many: string];
+  field: Choice<T>;
   error?: string;
-  onChange: (field: StopField) => void;
+  onChange: (field: Choice<T>) => void;
+  search: (text: string, signal: AbortSignal) => Promise<Found[]>;
+  /** The text shown in the field after choosing. */
+  toText: (item: Found) => string;
+  renderOption: (item: Found) => ReactNode;
 };
 
 // Wait for a short pause in typing, so we do not send a request per letter.
 const TYPING_PAUSE_MS = 250;
 
-export function StopCombobox({ id, label, field, error, onChange }: Props) {
+export function Combobox<T extends { id: string }, Found extends T>({
+  id,
+  label,
+  noun: [one, many],
+  field,
+  error,
+  onChange,
+  search,
+  toText,
+  renderOption,
+}: Props<T, Found>) {
   const [open, setOpen] = useState(false);
-  const [results, setResults] = useState<Results>({ kind: "loading" });
+  const [results, setResults] = useState<Results<Found>>({ kind: "loading" });
   const [active, setActive] = useState(0);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const request = useRef<AbortController>(undefined);
@@ -38,7 +52,7 @@ export function StopCombobox({ id, label, field, error, onChange }: Props) {
   }
   useEffect(() => cancelSearch, []);
 
-  function search(text: string, delay: number) {
+  function startSearch(text: string, delay: number) {
     cancelSearch();
     if (text.trim() === "") return setOpen(false);
     setOpen(true);
@@ -46,9 +60,9 @@ export function StopCombobox({ id, label, field, error, onChange }: Props) {
     timer.current = setTimeout(() => {
       const controller = new AbortController();
       request.current = controller;
-      searchStops(text, controller.signal)
-        .then((stops) => {
-          setResults({ kind: "loaded", stops });
+      search(text, controller.signal)
+        .then((items) => {
+          setResults({ kind: "loaded", items });
           setActive(0);
         })
         .catch(() => {
@@ -57,13 +71,13 @@ export function StopCombobox({ id, label, field, error, onChange }: Props) {
     }, delay);
   }
 
-  function choose(stop: Stop) {
+  function choose(item: Found) {
     cancelSearch();
     setOpen(false);
-    onChange({ text: stop.name, stop });
+    onChange({ text: toText(item), item });
   }
 
-  const stops = open && results.kind === "loaded" ? results.stops : [];
+  const items = open && results.kind === "loaded" ? results.items : [];
 
   function handleKeyDown(event: KeyboardEvent) {
     // Nepali and other input methods use Enter and arrows to build a word.
@@ -71,12 +85,12 @@ export function StopCombobox({ id, label, field, error, onChange }: Props) {
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
       const step = event.key === "ArrowDown" ? 1 : -1;
-      if (!open) search(field.text, 0);
-      else if (stops.length > 0) setActive((active + step + stops.length) % stops.length);
+      if (!open) startSearch(field.text, 0);
+      else if (items.length > 0) setActive((active + step + items.length) % items.length);
     } else if (event.key === "Enter" && open) {
       event.preventDefault(); // choose from the list instead of sending the form
-      const stop = stops[active];
-      if (stop) choose(stop);
+      const item = items[active];
+      if (item) choose(item);
     } else if (event.key === "Escape" && open) {
       event.preventDefault();
       cancelSearch();
@@ -88,9 +102,9 @@ export function StopCombobox({ id, label, field, error, onChange }: Props) {
     results.kind === "loading"
       ? "Searching…"
       : results.kind === "error"
-        ? "Stops could not be loaded. Please try again."
-        : results.stops.length === 0
-          ? "No stop found. Check the spelling, or try part of the name."
+        ? `The ${many} could not be loaded. Please try again.`
+        : results.items.length === 0
+          ? `No ${one} found. Check the spelling, or try part of the name.`
           : null;
 
   return (
@@ -105,17 +119,17 @@ export function StopCombobox({ id, label, field, error, onChange }: Props) {
         aria-expanded={open}
         aria-controls={`${id}-list`}
         aria-autocomplete="list"
-        aria-activedescendant={stops[active] ? `${id}-option-${active}` : undefined}
+        aria-activedescendant={items[active] ? `${id}-option-${active}` : undefined}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${id}-error` : undefined}
         autoComplete="off"
         maxLength={100}
-        placeholder="Type a stop name"
+        placeholder={`Type a ${one} name`}
         value={field.text}
         onChange={(event) => {
           // Editing the text means the earlier choice no longer counts.
-          onChange({ text: event.target.value, stop: null });
-          search(event.target.value, TYPING_PAUSE_MS);
+          onChange({ text: event.target.value, item: null });
+          startSearch(event.target.value, TYPING_PAUSE_MS);
         }}
         onKeyDown={handleKeyDown}
         onBlur={() => {
@@ -143,44 +157,26 @@ export function StopCombobox({ id, label, field, error, onChange }: Props) {
           </p>
         )}
         <ul id={`${id}-list`} role="listbox" aria-label={`${label} suggestions`}>
-          {stops.map((stop, index) => {
-            const place = [stop.landmark, stop.area, stop.municipality].filter(Boolean).join(", ");
-            return (
-              <li
-                key={stop.id}
-                id={`${id}-option-${index}`}
-                role="option"
-                aria-selected={index === active}
-                ref={(element) => {
-                  if (index === active) element?.scrollIntoView({ block: "nearest" });
-                }}
-                onMouseMove={() => setActive(index)}
-                onClick={() => choose(stop)}
-                className="flex cursor-pointer items-center justify-between gap-3 px-4 py-2.5 aria-selected:bg-mint"
-              >
-                <span className="min-w-0">
-                  <span className="block font-medium text-text">
-                    {stop.name}
-                    {stop.nameNe && (
-                      <span lang="ne" className="ml-2 font-nepali text-sm font-normal text-muted">
-                        {stop.nameNe}
-                      </span>
-                    )}
-                  </span>
-                  {(stop.matchedAlias || place) && (
-                    <span className="block text-sm text-muted">
-                      {[stop.matchedAlias && `Also called ${stop.matchedAlias}`, place].filter(Boolean).join(" · ")}
-                    </span>
-                  )}
-                </span>
-                <VerificationBadge status={stop.verificationStatus} />
-              </li>
-            );
-          })}
+          {items.map((item, index) => (
+            <li
+              key={item.id}
+              id={`${id}-option-${index}`}
+              role="option"
+              aria-selected={index === active}
+              ref={(element) => {
+                if (index === active) element?.scrollIntoView({ block: "nearest" });
+              }}
+              onMouseMove={() => setActive(index)}
+              onClick={() => choose(item)}
+              className="flex cursor-pointer items-center justify-between gap-3 px-4 py-2.5 aria-selected:bg-mint"
+            >
+              {renderOption(item)}
+            </li>
+          ))}
         </ul>
       </div>
       <p role="status" className="sr-only">
-        {open && (message ?? `${stops.length} ${stops.length === 1 ? "stop" : "stops"} found`)}
+        {open && (message ?? `${items.length} ${items.length === 1 ? one : many} found`)}
       </p>
     </div>
   );

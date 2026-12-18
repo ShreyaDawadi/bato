@@ -4,11 +4,11 @@ import { useRouter } from "next/navigation";
 import { useId, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import type { Stop } from "@/lib/api";
-import { StopCombobox, type StopField } from "./StopCombobox";
+import { StopPicker, type StopChoice } from "./StopPicker";
 
 type Errors = { from?: string; to?: string };
 
-const toField = (stop?: Stop): StopField => ({ text: stop?.name ?? "", stop: stop ?? null });
+const toField = (stop?: Stop): StopChoice => ({ text: stop?.name ?? "", item: stop ?? null });
 
 /** Start and destination. Sends you to /journeys, so a search can be shared as a link. */
 export function JourneySearch({ initialFrom, initialTo }: { initialFrom?: Stop; initialTo?: Stop }) {
@@ -21,15 +21,15 @@ export function JourneySearch({ initialFrom, initialTo }: { initialFrom?: Stop; 
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
     const found: Errors = {};
-    if (!from.stop) found.from = "Choose a start stop from the list.";
-    if (!to.stop) found.to = "Choose a destination from the list.";
-    if (from.stop && from.stop.id === to.stop?.id) found.to = "Choose a destination other than the start.";
+    if (!from.item) found.from = "Choose a start stop from the list.";
+    if (!to.item) found.to = "Choose a destination from the list.";
+    if (from.item && from.item.id === to.item?.id) found.to = "Choose a destination other than the start.";
     setErrors(found);
     if (found.from || found.to) {
       document.getElementById(`${id}-${found.from ? "from" : "to"}`)?.focus();
       return;
     }
-    router.push(`/journeys?${new URLSearchParams({ from: from.stop!.id, to: to.stop!.id })}`);
+    router.push(`/journeys?${new URLSearchParams({ from: from.item!.id, to: to.item!.id })}`);
   }
 
   return (
@@ -41,7 +41,7 @@ export function JourneySearch({ initialFrom, initialTo }: { initialFrom?: Stop; 
       className="space-y-4 rounded-2xl border border-border bg-surface p-4 shadow-sm sm:p-6"
     >
       <div className="grid gap-4 sm:grid-cols-2">
-        <StopCombobox
+        <StopPicker
           id={`${id}-from`}
           label="From"
           field={from}
@@ -51,7 +51,7 @@ export function JourneySearch({ initialFrom, initialTo }: { initialFrom?: Stop; 
             setErrors({ ...errors, from: undefined });
           }}
         />
-        <StopCombobox
+        <StopPicker
           id={`${id}-to`}
           label="To"
           field={to}

@@ -36,6 +36,7 @@ One monorepo: Next.js frontend, Express API, FastAPI AI service, PostgreSQL + Po
 | Homepage search with stop picker, `/journeys` results with timelines, `/status`, header and footer | Checked in Microsoft Edge with a script: mouse, keyboard, Nepali text, errors, back button, 375 px and 1280 px. There are no automated frontend tests in the repository yet |
 | `/register`, `/login` and `/account` pages | Checked in Microsoft Edge with a script against the production image: errors, wrong password, reload, logout, double click, 375 px |
 | Frontend Docker image starts and serves pages | It used to crash because the server could not read `public/icons`; fixed in `frontend/Dockerfile` |
+| `/suggestions` page, and "Report a mistake" links in journey results | Checked in Microsoft Edge with a script against the production image: sending, errors, review result, paging, safe return after login, 375 px |
 
 ## Test results
 
@@ -114,5 +115,5 @@ Hosting accounts (Vercel, Render or alternatives) — to be decided with cost ch
 ## Next step
 
 **Rest of Phase 5:** complete the design system and final branding. Then
-**Phase 6:** explore routes, suggestion pages, saved journeys, the
+**Phase 6:** explore routes, saved journeys, the
 admin dashboard and end-to-end tests.

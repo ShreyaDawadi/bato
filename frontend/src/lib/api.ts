@@ -126,3 +126,48 @@ export async function register(input: { email: string; password: string; display
 export function logout(): Promise<void> {
   return postJson("/auth/logout");
 }
+
+/** One direction of a bus route, as in the route list. */
+export type RouteSummary = {
+  id: string;
+  routeName: string;
+  routeCode: string | null;
+  directionLabel: string;
+  verificationStatus: VerificationStatus;
+  vehicleType: { code: string; nameEn: string; nameNe: string };
+};
+
+export async function searchRoutes(q: string, signal?: AbortSignal): Promise<RouteSummary[]> {
+  return (await getJson<{ routes: RouteSummary[] }>("/routes", { q, limit: "8" }, signal)).routes;
+}
+
+export async function fetchRoute(id: string, signal?: AbortSignal): Promise<RouteSummary> {
+  return (await requestJson<{ route: RouteSummary }>(`/routes/${encodeURIComponent(id)}`, { signal })).route;
+}
+
+export type SuggestionType = "missing_stop" | "missing_route" | "wrong_stop" | "wrong_route" | "other";
+
+export type Suggestion = {
+  id: string;
+  type: SuggestionType;
+  message: string;
+  stop: { id: string; name: string } | null;
+  route: { id: string; routeName: string; directionLabel: string } | null;
+  status: "pending" | "approved" | "rejected";
+  reviewerNote: string | null;
+  createdAt: string;
+};
+
+export type NewSuggestion = { type: SuggestionType; message: string; stopId?: string; routeId?: string };
+
+export async function sendSuggestion(input: NewSuggestion): Promise<Suggestion> {
+  return (await postJson<{ suggestion: Suggestion }>("/suggestions", input)).suggestion;
+}
+
+/** The logged-in user's own suggestions, newest first. */
+export function fetchSuggestions(
+  offset: number,
+  signal?: AbortSignal,
+): Promise<{ total: number; suggestions: Suggestion[] }> {
+  return requestJson(`/suggestions?offset=${offset}`, { signal, cache: "no-store" });
+}

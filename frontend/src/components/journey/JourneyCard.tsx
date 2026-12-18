@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Fragment, type ReactNode } from "react";
 import { StopName } from "@/components/ui/StopName";
 import { VerificationBadge } from "@/components/ui/VerificationBadge";
@@ -59,6 +60,13 @@ function RideRow({ leg }: { leg: JourneyLeg }) {
             </ol>
           </details>
         )}
+        <Link
+          href={`/suggestions?type=wrong_route&route=${leg.routeId}`}
+          className="mt-1 inline-block rounded py-1 text-sm text-muted underline hover:text-primary focus-visible:outline-2 focus-visible:outline-primary"
+        >
+          Report a mistake
+          <span className="sr-only"> on {leg.routeName}</span>
+        </Link>
       </div>
     </Row>
   );

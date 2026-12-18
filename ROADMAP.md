@@ -58,7 +58,7 @@ Items are ticked only after they are implemented **and** verified.
 - [x] Sign-up, login and account pages
 - [ ] Explore routes and route details
 - [ ] Saved journeys and recent searches
-- [ ] Community contributions
+- [x] Community contributions: suggestion form and own suggestions (review is part of the admin dashboard)
 - [ ] Admin dashboard and transactional approvals
 - [ ] End-to-end tests
 

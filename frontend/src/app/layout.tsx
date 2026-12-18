@@ -35,12 +35,18 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </SessionProvider>
         <footer className="border-t border-border px-4 py-6 text-center text-sm text-muted">
           <p>Bato is in development. Do not use it for real travel yet.</p>
-          <Link
-            href="/status"
-            className="inline-flex min-h-11 items-center rounded px-3 underline hover:text-primary focus-visible:outline-2 focus-visible:outline-primary"
-          >
-            System status
-          </Link>
+          {[
+            { href: "/suggestions", label: "Suggest a correction" },
+            { href: "/status", label: "System status" },
+          ].map(({ href, label }) => (
+            <Link
+              key={href}
+              href={href}
+              className="inline-flex min-h-11 items-center rounded px-3 underline hover:text-primary focus-visible:outline-2 focus-visible:outline-primary"
+            >
+              {label}
+            </Link>
+          ))}
         </footer>
       </body>
     </html>
