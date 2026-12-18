@@ -1,15 +1,10 @@
 import type { Request, Response } from "express";
 import { z } from "zod";
 import { searchStops } from "../services/stopService.js";
+import { searchTextSchema } from "../utils/validation.js";
 
 const searchSchema = z.object({
-  q: z
-    .string()
-    .trim()
-    .min(1)
-    .max(100)
-    // PostgreSQL text cannot contain a NUL character.
-    .refine((value) => !value.includes("\0"), "Invalid character"),
+  q: searchTextSchema,
   limit: z.coerce.number().int().min(1).max(20).default(8),
 });
 

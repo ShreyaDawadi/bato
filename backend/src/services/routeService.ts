@@ -1,0 +1,51 @@
+/** Browsing bus routes: the list, and one route with its stops. */
+import { pool } from "../config/database.js";
+import { loadSql } from "../db/loadSql.js";
+import { escapeLike, normalizeSearchText } from "../utils/searchText.js";
+import type { Stop, VerificationStatus } from "./stopService.js";
+
+const LIST_SQL = loadSql("list_routes.sql");
+const DETAILS_SQL = loadSql("route_details.sql");
+
+/** One direction of travel; the return trip is a separate route. */
+type RouteBase = {
+  id: string;
+  routeName: string;
+  routeCode: string | null;
+  directionLabel: string;
+  verificationStatus: VerificationStatus;
+  vehicleType: { code: string; nameEn: string; nameNe: string };
+};
+
+export type RouteSummary = RouteBase & {
+  totalStops: number;
+  firstStop: string | null;
+  lastStop: string | null;
+};
+
+export type RouteDetails = RouteBase & {
+  lastVerifiedAt: Date | null;
+  reverseRouteId: string | null;
+  stops: Stop[];
+};
+
+export type RouteFilter = { q?: string; vehicleType?: string; limit: number; offset: number };
+
+export async function listRoutes(
+  filter: RouteFilter,
+): Promise<{ total: number; routes: RouteSummary[] }> {
+  const pattern = filter.q === undefined ? null : escapeLike(normalizeSearchText(filter.q));
+  const { rows } = await pool.query<{ total: number; routes: RouteSummary[] }>(LIST_SQL, [
+    pattern,
+    filter.vehicleType ?? null,
+    filter.limit,
+    filter.offset,
+  ]);
+  return rows[0]!; // the query always returns exactly one row
+}
+
+/** Returns null when the route does not exist or is not active. */
+export async function getRoute(id: string): Promise<RouteDetails | null> {
+  const { rows } = await pool.query<RouteDetails>(DETAILS_SQL, [id]);
+  return rows[0] ?? null;
+}

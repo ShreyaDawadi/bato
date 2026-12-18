@@ -160,6 +160,8 @@ Backend tests use the separate `bato_test` database.
 | GET | `/api/v1/health` | Status of the API, PostgreSQL, PostGIS and the AI service |
 | GET | `/api/v1/stops?q=` | Stop autocomplete (English, Nepali, aliases) |
 | GET | `/api/v1/journeys?from=&to=` | Direct and one-transfer journeys between two stops |
+| GET | `/api/v1/routes` | Route list with search, vehicle filter and paging |
+| GET | `/api/v1/routes/:id` | One route with its ordered stops |
 
 Details: [docs/api/endpoints.md](docs/api/endpoints.md).
 

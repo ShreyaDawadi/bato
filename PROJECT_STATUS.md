@@ -29,10 +29,11 @@ One monorepo: Next.js frontend, Express API, FastAPI AI service, PostgreSQL + Po
 | Demonstration seed data and `npm run db:seed` | Loaded twice into `bato_dev`; no duplicates |
 | Direct and one-transfer journey search (`findJourneys`) | 18 integration tests on the demo network; `EXPLAIN ANALYZE` in `docs/architecture/routing.md` |
 | `GET /api/v1/stops` (autocomplete) and `GET /api/v1/journeys` | 31 HTTP tests, plus requests to the built server with demo data |
+| `GET /api/v1/routes` and `GET /api/v1/routes/:id` | 15 HTTP tests, plus requests to the built server with demo data |
 
 ## Test results
 
-- Backend: 86 passed, 0 failed (Vitest, 2026-12-18)
+- Backend: 101 passed, 0 failed (Vitest, 2026-12-18)
 - AI service: 4 passed, 0 failed (Pytest, 2026-12-18)
 - Frontend (2026-12-17): lint 0 problems, `tsc` 0 errors, `next build` succeeded
 
@@ -60,7 +61,7 @@ One monorepo: Next.js frontend, Express API, FastAPI AI service, PostgreSQL + Po
 
 ## API endpoints available
 
-- `GET /api/v1/health`, `GET /api/v1/stops`, `GET /api/v1/journeys` (Express)
+- `GET /api/v1/health`, `GET /api/v1/stops`, `GET /api/v1/journeys`, `GET /api/v1/routes`, `GET /api/v1/routes/:id` (Express)
 - `GET /health`, `GET /api/v1/ping` (FastAPI, internal)
 
 ## Key dependencies
@@ -96,5 +97,5 @@ Hosting accounts (Vercel, Render or alternatives) — to be decided with cost ch
 
 ## Next step
 
-**Rest of Phase 4:** route list and route details API, suggestions,
-authentication (sessions, Argon2id, CSRF) and OpenAPI documentation.
+**Rest of Phase 4:** authentication (sessions, Argon2id, CSRF), suggestions
+and OpenAPI documentation.

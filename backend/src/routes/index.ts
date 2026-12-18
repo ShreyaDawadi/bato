@@ -5,9 +5,11 @@
 import { Router } from "express";
 import { healthRouter } from "./healthRoutes.js";
 import { journeyRouter } from "./journeyRoutes.js";
+import { routeRouter } from "./routeRoutes.js";
 import { stopRouter } from "./stopRoutes.js";
 
 export const apiRouter = Router();
 apiRouter.use("/health", healthRouter);
 apiRouter.use("/stops", stopRouter);
+apiRouter.use("/routes", routeRouter);
 apiRouter.use("/journeys", journeyRouter);

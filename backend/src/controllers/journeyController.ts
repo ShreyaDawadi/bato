@@ -3,13 +3,11 @@ import { z } from "zod";
 import { findJourneys } from "../services/journeyService.js";
 import { getActiveStop } from "../services/stopService.js";
 import { HttpError } from "../utils/httpError.js";
-
-// Ids stay text, because a BIGINT can be too large for a JavaScript number.
-const stopId = z.string().regex(/^[1-9]\d{0,17}$/, "Must be a stop id");
+import { idSchema } from "../utils/validation.js";
 
 const searchSchema = z.object({
-  from: stopId,
-  to: stopId,
+  from: idSchema,
+  to: idSchema,
   limit: z.coerce.number().int().min(1).max(10).default(5),
 });
 

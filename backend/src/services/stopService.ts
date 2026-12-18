@@ -1,6 +1,7 @@
 /** Finding stops: autocomplete, and lookup by id. */
 import { pool } from "../config/database.js";
 import { loadSql } from "../db/loadSql.js";
+import { escapeLike, normalizeSearchText } from "../utils/searchText.js";
 
 const SEARCH_SQL = loadSql("search_stops.sql");
 
@@ -21,11 +22,8 @@ export type Stop = {
 export type StopMatch = Stop & { matchedAlias: string | null };
 
 export async function searchStops(query: string, limit: number): Promise<StopMatch[]> {
-  // Same clean-up as stop_aliases.normalized_alias in the database.
-  const text = query.trim().replace(/\s+/g, " ").toLowerCase();
-  // In LIKE, % and _ are wildcards; escape them so they match literally.
-  const pattern = text.replace(/[\\%_]/g, "\\$&");
-  const { rows } = await pool.query<StopMatch>(SEARCH_SQL, [text, pattern, limit]);
+  const text = normalizeSearchText(query);
+  const { rows } = await pool.query<StopMatch>(SEARCH_SQL, [text, escapeLike(text), limit]);
   return rows;
 }
 
