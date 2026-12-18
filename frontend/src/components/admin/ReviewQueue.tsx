@@ -125,7 +125,7 @@ function SuggestionsWithStatus({ status }: { status: Status }) {
         {filter.label}
         {list.kind === "loaded" && ` (${list.total})`}
       </h2>
-      <div role="status" className="empty:-mt-4">
+      <div role="status">
         {done && <Notice kind={done === "already reviewed" ? "warning" : "info"}>{doneMessages[done]}</Notice>}
       </div>
       {list.kind === "loading" && <p className="text-muted">Loading…</p>}
