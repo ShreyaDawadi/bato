@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { logout } from "@/lib/api";
+import { ConfirmEmail } from "./ConfirmEmail";
 import { useSession } from "./SessionProvider";
 
 export function AccountDetails() {
@@ -51,6 +52,7 @@ export function AccountDetails() {
   }
   return (
     <div className="space-y-5 card">
+      {!user.emailVerified && <ConfirmEmail user={user} />}
       <dl className="space-y-4">
         <div>
           <dt className="text-sm text-muted">Name</dt>

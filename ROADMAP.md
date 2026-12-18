@@ -44,7 +44,7 @@ Items are ticked only after they are implemented **and** verified.
 - [x] Route list and route details API
 - [x] Suggestions API
 - [x] Authentication (sessions, Argon2id, CSRF)
-- [ ] Email verification and password reset (needs an email service)
+- [x] Email verification and password reset (a real email service is connected in Phase 15)
 - [x] OpenAPI documentation
 
 ### Phase 5 — UI/UX and frontend foundation

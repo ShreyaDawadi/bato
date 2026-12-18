@@ -1,14 +1,22 @@
 import type { Request, Response } from "express";
 import { z } from "zod";
+import { clearLoginFailures } from "../middleware/authRateLimits.js";
+import { currentUser } from "../middleware/requireAuth.js";
+import * as links from "../services/accountLinkService.js";
 import * as auth from "../services/authService.js";
+import { inBackground } from "../services/emailService.js";
+import { HttpError } from "../utils/httpError.js";
 import { clearSessionCookie, readSessionToken, setSessionCookie } from "../utils/sessionCookie.js";
 
 const email = z.string().trim().toLowerCase().max(254).pipe(z.email());
 
+// Length matters more than symbols, so there are no "one capital, one digit" rules.
+const newPassword = z.string().min(10).max(128);
+const linkToken = z.string().regex(/^[\w-]{43}$/);
+
 const registerSchema = z.object({
   email,
-  // Length matters more than symbols, so there are no "one capital, one digit" rules.
-  password: z.string().min(10).max(128),
+  password: newPassword,
   displayName: z
     .string()
     .trim()
@@ -29,6 +37,8 @@ async function startSession(req: Request, res: Response, { token }: auth.Login):
 export async function postRegister(req: Request, res: Response): Promise<void> {
   const result = await auth.register(registerSchema.parse(req.body));
   await startSession(req, res, result);
+  // The account works without it, so a mail server problem must not stop a sign-up.
+  inBackground(links.sendVerification(result.user));
   res.status(201).json({ user: result.user });
 }
 
@@ -52,4 +62,43 @@ export async function postLogout(req: Request, res: Response): Promise<void> {
 export async function getMe(req: Request, res: Response): Promise<void> {
   const token = readSessionToken(req);
   res.json({ user: token ? await auth.getSessionUser(token) : null });
+}
+
+/** POST /api/v1/auth/verify-email — works without a login, e.g. when the link is opened on a phone. */
+export async function postVerifyEmail(req: Request, res: Response): Promise<void> {
+  const { token } = z.object({ token: linkToken }).parse(req.body);
+  await links.verifyEmail(token);
+  res.status(204).end();
+}
+
+/** POST /api/v1/auth/verify-email/resend */
+export async function postResendVerification(_req: Request, res: Response): Promise<void> {
+  const user = currentUser(res);
+  if (!user.emailVerified) {
+    await links.sendVerification(user).catch((error: unknown) => {
+      console.error("[email] could not be sent:", error);
+      throw new HttpError(503, "EMAIL_UNAVAILABLE", "The email could not be sent");
+    });
+  }
+  res.status(204).end();
+}
+
+/**
+ * POST /api/v1/auth/forgot-password
+ * Answers before looking for the account, so neither the answer nor the time
+ * it takes tells whether one exists.
+ */
+export function postForgotPassword(req: Request, res: Response): void {
+  const input = z.object({ email }).parse(req.body);
+  res.status(204).end();
+  inBackground(links.sendPasswordReset(input.email));
+}
+
+/** POST /api/v1/auth/reset-password */
+export async function postResetPassword(req: Request, res: Response): Promise<void> {
+  const { token, password } = z.object({ token: linkToken, password: newPassword }).parse(req.body);
+  const email = await links.resetPassword(token, password);
+  await clearLoginFailures(req, email);
+  clearSessionCookie(res);
+  res.status(204).end();
 }

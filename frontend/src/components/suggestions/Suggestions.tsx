@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { ConfirmEmail } from "@/components/account/ConfirmEmail";
 import { useSession } from "@/components/account/SessionProvider";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
-import { fetchSuggestions, type Suggestion } from "@/lib/api";
+import { fetchSuggestions, type Suggestion, type User } from "@/lib/api";
 import { SuggestionCard } from "./SuggestionCard";
 import { SuggestionForm } from "./SuggestionForm";
 import { isSuggestionType } from "./suggestionTypes";
@@ -49,13 +50,16 @@ export function Suggestions() {
       key={`${user.id} ${query}`} // start again for another person or another link
       initialType={isSuggestionType(type) ? type : "missing_stop"}
       initialRouteId={params.get("route")}
+      user={user}
     />
   );
 }
 
 type ListState = { kind: "loading" | "error" } | { kind: "loaded"; total: number; suggestions: Suggestion[] };
 
-function OwnSuggestions(props: { initialType: Suggestion["type"]; initialRouteId: string | null }) {
+type OwnProps = { initialType: Suggestion["type"]; initialRouteId: string | null; user: User };
+
+function OwnSuggestions({ user, ...initial }: OwnProps) {
   const [list, setList] = useState<ListState>({ kind: "loading" });
   // Changing this number loads the list again.
   const [version, setVersion] = useState(0);
@@ -88,7 +92,11 @@ function OwnSuggestions(props: { initialType: Suggestion["type"]; initialRouteId
 
   return (
     <div className="space-y-8">
-      <SuggestionForm {...props} onSent={() => setVersion((current) => current + 1)} />
+      {user.emailVerified ? (
+        <SuggestionForm {...initial} onSent={() => setVersion((current) => current + 1)} />
+      ) : (
+        <ConfirmEmail user={user} />
+      )}
 
       <section aria-labelledby="own-suggestions" className="space-y-4">
         <h2 id="own-suggestions" className="section-title">

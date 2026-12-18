@@ -8,15 +8,14 @@ import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { TextField } from "@/components/ui/TextField";
 import { ApiError, login, register } from "@/lib/api";
+import { EMAIL_ERROR, looksLikeEmail, newPasswordError, PasswordField } from "./PasswordField";
 import { useSession } from "./SessionProvider";
 
 type FieldName = "displayName" | "email" | "password";
 type Errors = Partial<Record<FieldName, string>>;
 type Mode = "login" | "register";
 
-// The same limits as the API, which checks them again.
-const PASSWORD_MIN = 10;
-const PASSWORD_MAX = 128;
+// The same limit as the API, which checks it again.
 const NAME_MAX = 80;
 
 /**
@@ -27,20 +26,19 @@ const safeNext = (next: string | null) => (next && /^\/[a-z][\w\-/?=&]*$/.test(n
 
 const refused: Record<FieldName, string> = {
   displayName: "This name cannot be used.",
-  email: "Enter an email address like name@example.com.",
+  email: EMAIL_ERROR,
   password: "This password cannot be used.",
 };
 
 function findErrors(mode: Mode, values: Record<FieldName, string>): Errors {
   const errors: Errors = {};
-  if (!/^\S+@\S+\.\S+$/.test(values.email.trim())) errors.email = refused.email;
+  if (!looksLikeEmail(values.email)) errors.email = EMAIL_ERROR;
   if (values.password === "") errors.password = "Enter your password.";
-  else if (values.password.length > PASSWORD_MAX) errors.password = `Use at most ${PASSWORD_MAX} characters.`;
   if (mode === "register") {
     const name = values.displayName.trim();
     if (name === "") errors.displayName = "Enter your name.";
     else if (name.length > NAME_MAX) errors.displayName = `Use at most ${NAME_MAX} characters.`;
-    if (values.password.length < PASSWORD_MIN) errors.password = `Use at least ${PASSWORD_MIN} characters.`;
+    errors.password = newPasswordError(values.password);
   }
   return errors;
 }
@@ -68,7 +66,6 @@ export function AccountForm({ mode }: { mode: Mode }) {
   const [values, setValues] = useState({ displayName: "", email: "", password: "" });
   const [errors, setErrors] = useState<Errors>({});
   const [message, setMessage] = useState<string>();
-  const [showPassword, setShowPassword] = useState(false);
   const [sending, setSending] = useState(false);
   // State only changes at the next render; this stops a very fast second click.
   const busy = useRef(false);
@@ -85,7 +82,7 @@ export function AccountForm({ mode }: { mode: Mode }) {
     setMessage(undefined);
     const found = findErrors(mode, values);
     showErrors(found);
-    if (Object.keys(found).length > 0) return;
+    if (Object.values(found).some(Boolean)) return;
 
     busy.current = true;
     setSending(true);
@@ -140,32 +137,20 @@ export function AccountForm({ mode }: { mode: Mode }) {
         label="Email"
         type="email"
         autoComplete={mode === "login" ? "username" : "email"}
+        hint={mode === "register" ? "We send you a link to confirm it." : undefined}
         {...fieldProps("email")}
       />
-      <TextField
-        label="Password"
-        type={showPassword ? "text" : "password"}
-        autoComplete={mode === "login" ? "current-password" : "new-password"}
-        hint={
-          mode === "login"
-            ? undefined
-            : `At least ${PASSWORD_MIN} characters. Keep it safe: a forgotten password cannot be reset yet.`
-        }
-        action={
-          <button
-            type="button"
-            aria-pressed={showPassword}
-            onClick={() => setShowPassword(!showPassword)}
-            className="-mb-2 min-h-11 cursor-pointer px-1 text-sm link"
-          >
-            Show password
-          </button>
-        }
-        {...fieldProps("password")}
-      />
+      <PasswordField label="Password" isNew={mode === "register"} {...fieldProps("password")} />
       <Button type="submit" className="w-full">
         {mode === "login" ? (sending ? "Logging in…" : "Log in") : sending ? "Creating account…" : "Create account"}
       </Button>
+      {mode === "login" && (
+        <p className="text-center text-sm">
+          <Link href="/forgot-password" className="inline-block py-2 link">
+            Forgot your password?
+          </Link>
+        </p>
+      )}
       <p className="text-center text-sm text-muted">
         {mode === "login" ? "No account yet? " : "Already have an account? "}
         <Link

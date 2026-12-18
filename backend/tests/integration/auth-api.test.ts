@@ -39,7 +39,7 @@ describe("register", () => {
     expect(res.status).toBe(201);
     // Asking to be an admin is ignored, and no hash is returned.
     expect(res.body).toEqual({
-      user: { id: expect.any(String), email: "ram@auth.test", displayName: "राम", role: "user" },
+      user: { id: expect.any(String), email: "ram@auth.test", displayName: "राम", role: "user", emailVerified: false },
     });
     expect(res.headers["cache-control"]).toBe("no-store");
     expect(await me(cookieOf(res))).toEqual(res.body.user);

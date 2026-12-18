@@ -100,7 +100,7 @@ Put the same long random string in `AI_SERVICE_API_KEY` (backend) and
 From the repository root:
 
 ```bash
-docker compose up -d db
+docker compose up -d db mailbox
 ```
 
 The database listens on port **5433** on your Mac (so it never clashes with
@@ -135,6 +135,9 @@ npm run dev:ai         # FastAPI on http://localhost:8000
 npm run dev:backend    # Express on http://localhost:4000
 npm run dev:frontend   # Next.js on http://localhost:3000
 ```
+
+Emails, such as the one after signing up, are not really sent. Read them at
+<http://localhost:8025>.
 
 Open <http://localhost:3000> to search for a journey (load the demonstration
 data first). <http://localhost:3000/status> should show every service with a

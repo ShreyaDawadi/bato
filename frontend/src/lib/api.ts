@@ -105,7 +105,14 @@ export function findJourneys(from: string, to: string, signal?: AbortSignal): Pr
   return getJson("/journeys", { from, to }, signal);
 }
 
-export type User = { id: string; email: string; displayName: string; role: "user" | "admin" };
+export type User = {
+  id: string;
+  email: string;
+  displayName: string;
+  role: "user" | "admin";
+  /** False until they open the link we sent. Needed for sending suggestions. */
+  emailVerified: boolean;
+};
 
 // The login itself is an HttpOnly cookie: the browser stores and sends it, and
 // this code never sees it.
@@ -125,6 +132,24 @@ export async function register(input: { email: string; password: string; display
 
 export function logout(): Promise<void> {
   return postJson("/auth/logout");
+}
+
+/** `token` comes from the link in the email. */
+export function verifyEmail(token: string): Promise<void> {
+  return postJson("/auth/verify-email", { token });
+}
+
+export function resendVerificationEmail(): Promise<void> {
+  return postJson("/auth/verify-email/resend");
+}
+
+/** Also succeeds when no account has this email, so that nobody can find out. */
+export function requestPasswordReset(email: string): Promise<void> {
+  return postJson("/auth/forgot-password", { email });
+}
+
+export function resetPassword(input: { token: string; password: string }): Promise<void> {
+  return postJson("/auth/reset-password", input);
 }
 
 /** One direction of a bus route; the return trip is a separate route. */

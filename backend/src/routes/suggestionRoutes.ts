@@ -2,7 +2,7 @@ import { Router } from "express";
 import { rateLimit } from "express-rate-limit";
 import { getSuggestions, postSuggestion } from "../controllers/suggestionController.js";
 import { noStore } from "../middleware/noStore.js";
-import { currentUser, requireAuth } from "../middleware/requireAuth.js";
+import { currentUser, requireAuth, requireVerifiedEmail } from "../middleware/requireAuth.js";
 
 /** 10 saved suggestions per user per day. Refused ones do not count. */
 const suggestionLimit = rateLimit({
@@ -18,4 +18,4 @@ const suggestionLimit = rateLimit({
 export const suggestionRouter = Router();
 suggestionRouter.use(noStore, requireAuth);
 suggestionRouter.get("/", getSuggestions);
-suggestionRouter.post("/", suggestionLimit, postSuggestion);
+suggestionRouter.post("/", requireVerifiedEmail, suggestionLimit, postSuggestion);

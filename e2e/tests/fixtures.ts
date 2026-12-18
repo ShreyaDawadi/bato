@@ -88,8 +88,8 @@ export const test = base.extend<Fixtures>({
     await use(async (role = "user", displayName = "Test Person") => {
       const email = newEmail();
       const [user] = await query<{ id: string }>(
-        `INSERT INTO users (email, display_name, password_hash, role)
-         VALUES ($1, $2, '$argon2id$no-password', $3) RETURNING id`,
+        `INSERT INTO users (email, display_name, password_hash, role, email_verified_at)
+         VALUES ($1, $2, '$argon2id$no-password', $3, now()) RETURNING id`,
         [email, displayName, role],
       );
       created.push(user!.id);

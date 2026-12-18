@@ -11,24 +11,44 @@ import { z } from "zod";
 
 loadDotenv({ quiet: true });
 
-const envSchema = z.object({
-  NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
-  PORT: z.coerce.number().int().min(1).max(65535).default(4000),
-  DATABASE_URL: z.string().url(),
-  TEST_DATABASE_URL: z.string().url().optional(),
-  CORS_ORIGINS: z
-    .string()
-    .default("http://localhost:3000")
-    .transform((value) =>
-      value
-        .split(",")
-        .map((origin) => origin.trim())
-        .filter(Boolean),
-    ),
-  AI_SERVICE_URL: z.string().url().default("http://localhost:8000"),
-  AI_SERVICE_API_KEY: z.string().min(16, "AI_SERVICE_API_KEY must be at least 16 characters"),
-  AI_SERVICE_TIMEOUT_MS: z.coerce.number().int().positive().default(3000),
-});
+// Used when the settings are missing, but never in production.
+const LOCAL_MAILBOX = "smtp://localhost:1025";
+
+const envSchema = z
+  .object({
+    NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+    PORT: z.coerce.number().int().min(1).max(65535).default(4000),
+    DATABASE_URL: z.string().url(),
+    TEST_DATABASE_URL: z.string().url().optional(),
+    CORS_ORIGINS: z
+      .string()
+      .default("http://localhost:3000")
+      .transform((value) =>
+        value
+          .split(",")
+          .map((origin) => origin.trim())
+          .filter(Boolean),
+      ),
+    AI_SERVICE_URL: z.string().url().default("http://localhost:8000"),
+    AI_SERVICE_API_KEY: z.string().min(16, "AI_SERVICE_API_KEY must be at least 16 characters"),
+    AI_SERVICE_TIMEOUT_MS: z.coerce.number().int().positive().default(3000),
+    APP_URL: z.url().optional(),
+    SMTP_URL: z.url({ protocol: /^smtps?$/ }).optional(),
+    EMAIL_FROM: z.string().min(3).optional(),
+  })
+  .superRefine((settings, context) => {
+    if (settings.NODE_ENV !== "production") return;
+    for (const name of ["APP_URL", "SMTP_URL", "EMAIL_FROM"] as const) {
+      if (!settings[name]) context.addIssue({ code: "custom", path: [name], message: "is needed in production" });
+    }
+  })
+  .transform((settings) => ({
+    ...settings,
+    // The address of the website, for links in emails.
+    APP_URL: (settings.APP_URL ?? settings.CORS_ORIGINS[0] ?? "http://localhost:3000").replace(/\/+$/, ""),
+    SMTP_URL: settings.SMTP_URL ?? LOCAL_MAILBOX,
+    EMAIL_FROM: settings.EMAIL_FROM ?? "Bato <no-reply@bato.localhost>",
+  }));
 
 export type Env = z.infer<typeof envSchema>;
 

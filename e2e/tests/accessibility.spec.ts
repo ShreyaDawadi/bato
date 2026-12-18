@@ -48,6 +48,10 @@ test("pages for everyone", async ({ ui, page }) => {
     ["/routes/99999999", "Route not found"],
     ["/login", "No account yet?"],
     ["/register", "Already have an account?"],
+    ["/forgot-password", "We send you a link"],
+    [`/reset-password#${"a".repeat(43)}`, "At least 10 characters."],
+    [`/verify-email#${"a".repeat(43)}`, "Press the button"],
+    ["/verify-email", "not complete"],
     ["/suggestions", "You need an account"],
     ["/status", "Running"],
     ["/nothing-here", "Page not found"],
@@ -97,6 +101,11 @@ test("pages for users and admins", async ({ ui, signIn }) => {
     ["/admin/routes", "Demo Circular"],
     [`/admin/routes/${route}`, "Save changes"],
     ["/admin/routes/new", "Add route"],
+  ]);
+  await query("UPDATE users SET email_verified_at = NULL WHERE id = $1", [id]);
+  await check(ui, [
+    ["/account", "Please confirm your email"],
+    ["/suggestions", "Please confirm your email"],
   ]);
 });
 

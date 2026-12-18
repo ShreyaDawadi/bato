@@ -2,6 +2,7 @@
  * Keeps the OpenAPI description true: it must be valid, cover exactly the
  * endpoints that exist, and describe the answers the API really gives.
  */
+import { createHash } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import request from "supertest";
 import { Ajv2020 } from "ajv/dist/2020.js";
@@ -136,6 +137,29 @@ describe("real answers match the description", () => {
     cookie = login.get("Set-Cookie")![0]!.split(";")[0]!;
     await check("get", "/auth/me", "/auth/me", 200);
 
+    const token = "t".repeat(43);
+    const addToken = (purpose: string) =>
+      pool.query(
+        `INSERT INTO account_tokens SELECT $1, id, $2, now(), now() + interval '1 hour' FROM users WHERE email = $3`,
+        [createHash("sha256").update(token).digest(), purpose, account.email],
+      );
+    await check("post", "/suggestions", "/suggestions", 403, { type: "other", message: "Not confirmed yet." });
+    // The mail server of these tests does not exist.
+    await check("post", "/auth/verify-email/resend", "/auth/verify-email/resend", 503);
+    await check("post", "/auth/verify-email", "/auth/verify-email", 400, {});
+    await check("post", "/auth/verify-email", "/auth/verify-email", 400, { token });
+    await addToken("verify_email");
+    await check("post", "/auth/verify-email", "/auth/verify-email", 204, { token });
+    await check("post", "/auth/verify-email/resend", "/auth/verify-email/resend", 204);
+    await check("post", "/auth/forgot-password", "/auth/forgot-password", 400, {});
+    await check("post", "/auth/forgot-password", "/auth/forgot-password", 204, { email: "nobody@openapi.test" });
+    await check("post", "/auth/reset-password", "/auth/reset-password", 400, { token, password: PASSWORD });
+    await addToken("reset_password");
+    await check("post", "/auth/reset-password", "/auth/reset-password", 204, { token, password: PASSWORD });
+    await check("post", "/auth/verify-email/resend", "/auth/verify-email/resend", 401);
+    const again = await check("post", "/auth/login", "/auth/login", 200, credentials);
+    cookie = again.get("Set-Cookie")![0]!.split(";")[0]!;
+
     const message = "A message that is long enough.";
     const stop = { type: "wrong_stop", message, stopId: ids.a };
     await check("post", "/suggestions", "/suggestions", 201, { type: "other", message });
@@ -224,7 +248,7 @@ describe("real answers match the description", () => {
     const withBody = Object.entries(paths).flatMap(([path, ops]) =>
       Object.entries(ops).filter(([, op]) => op.requestBody).map(([method, op]) => ({ path, method, op })),
     );
-    expect(withBody).toHaveLength(8);
+    expect(withBody).toHaveLength(11);
     for (const { path, method, op } of withBody) {
       const { example } = (op.requestBody as { content: Record<string, { example: unknown }> }).content[
         "application/json"

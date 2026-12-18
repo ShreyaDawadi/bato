@@ -121,6 +121,7 @@ const schemas: Record<string, Json> = {
     email: { type: "string", format: "email" },
     displayName: text,
     role: { type: "string", enum: ["user", "admin"] },
+    emailVerified: { type: "boolean", description: "Needed for sending suggestions." },
   }),
   Suggestion: object(suggestionFields),
   AdminSuggestion: object({ ...suggestionFields, senderName: text }),
@@ -211,6 +212,8 @@ const INVALID = "`VALIDATION_ERROR`: a value is missing or invalid";
 const CSRF = "`CSRF_REJECTED`: the request came from an unknown website";
 const ADMIN = "`ADMIN_ONLY`: the account is not an admin";
 const LOGIN = "`LOGIN_REQUIRED`: log in first";
+const LINK = "`LINK_INVALID`: the link is unknown, used or too old";
+const LINK_LIMIT = "`RATE_LIMITED`: 30 per 15 minutes per address";
 
 const query = (name: string, schema: Json, description: string, required = false): Json => ({
   name,
@@ -232,6 +235,9 @@ const body = (schema: Json, example: Json): Json => ({
 });
 const searchText: Json = { type: "string", minLength: 1, maxLength: 100 };
 const email: Json = { type: "string", format: "email", maxLength: 254 };
+const newPassword: Json = { type: "string", format: "password", minLength: 10, maxLength: 128 };
+const linkToken: Json = { type: "string", pattern: "^[A-Za-z0-9_-]{43}$", description: "From the link in the email." };
+const exampleToken = "A".repeat(43);
 const message: Json = { type: "string", minLength: 10, maxLength: 2000 };
 const optionalLine: Json = { type: ["string", "null"], maxLength: 120 };
 const stopInput = {
@@ -410,10 +416,11 @@ export const openApiSpec = {
         tags: ["Accounts"],
         operationId: "register",
         summary: "Create an account and log in",
+        description: "Also sends an email with a link to confirm the address.",
         requestBody: body(
           object({
             email,
-            password: { type: "string", format: "password", minLength: 10, maxLength: 128 },
+            password: newPassword,
             displayName: { type: "string", minLength: 1, maxLength: 80 },
           }),
           { email: "ram@example.com", password: "a long example password", displayName: "Ram" },
@@ -456,6 +463,70 @@ export const openApiSpec = {
         summary: "Log out this browser",
         description: "Also succeeds when nobody is logged in.",
         responses: { 204: { description: "Logged out" }, ...errors({ 403: CSRF }) },
+      },
+    },
+    "/auth/verify-email": {
+      post: {
+        tags: ["Accounts"],
+        operationId: "verifyEmail",
+        summary: "Confirm an email address",
+        description: "Needs no login. The link works once, for 24 hours.",
+        requestBody: body(object({ token: linkToken }), { token: exampleToken }),
+        responses: {
+          204: { description: "Confirmed" },
+          ...errors({ 400: `${INVALID}; or ${LINK}`, 403: CSRF, 429: LINK_LIMIT }),
+        },
+      },
+    },
+    "/auth/verify-email/resend": {
+      post: {
+        tags: ["Accounts"],
+        operationId: "resendVerificationEmail",
+        summary: "Send the confirmation email again",
+        description: "Sends nothing when the address is confirmed already.",
+        security: loginNeeded,
+        responses: {
+          204: { description: "Sent" },
+          ...errors({
+            401: LOGIN,
+            403: CSRF,
+            429: "`RATE_LIMITED`: 5 an hour per user",
+            503: "`EMAIL_UNAVAILABLE`: the email could not be sent",
+          }),
+        },
+      },
+    },
+    "/auth/forgot-password": {
+      post: {
+        tags: ["Accounts"],
+        operationId: "requestPasswordReset",
+        summary: "Send an email with a link to choose a new password",
+        description: "The answer is the same whether or not an account has this email.",
+        requestBody: body(object({ email }), { email: "ram@example.com" }),
+        responses: {
+          204: { description: "If there is such an account, the email is on its way" },
+          ...errors({
+            400: INVALID,
+            403: CSRF,
+            429: "`RATE_LIMITED`: 5 an hour per email, or 30 per 15 minutes per address",
+          }),
+        },
+      },
+    },
+    "/auth/reset-password": {
+      post: {
+        tags: ["Accounts"],
+        operationId: "resetPassword",
+        summary: "Choose a new password",
+        description: "Logs out every device and confirms the email address. The link works once, for 1 hour.",
+        requestBody: body(object({ token: linkToken, password: newPassword }), {
+          token: exampleToken,
+          password: "a long example password",
+        }),
+        responses: {
+          204: { description: "Changed; log in with the new password" },
+          ...errors({ 400: `${INVALID}; or ${LINK}`, 403: CSRF, 429: LINK_LIMIT }),
+        },
       },
     },
     "/auth/me": {
@@ -504,7 +575,7 @@ export const openApiSpec = {
           ...errors({
             400: INVALID,
             401: LOGIN,
-            403: CSRF,
+            403: `\`EMAIL_NOT_VERIFIED\`: confirm your email address first; or ${CSRF}`,
             404: "`STOP_NOT_FOUND` or `ROUTE_NOT_FOUND`",
             429: "`RATE_LIMITED`: 10 suggestions a day per user",
           }),

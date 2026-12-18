@@ -38,6 +38,7 @@ function explain(error: unknown): ReactNode {
     );
   }
   if (code === "RATE_LIMITED") return "You can send 10 suggestions a day. Please come back tomorrow.";
+  if (code === "EMAIL_NOT_VERIFIED") return "Please confirm your email address first. Your account page shows how.";
   if (code === "STOP_NOT_FOUND" || code === "ROUTE_NOT_FOUND") {
     return "That stop or route does not exist any more. Please choose another one.";
   }

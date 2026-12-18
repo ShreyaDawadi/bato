@@ -10,7 +10,7 @@ One monorepo: Next.js frontend, Express API, FastAPI AI service, PostgreSQL + Po
 ## Current position
 
 - **Target version:** V1 (Core public transportation system)
-- **Current phase:** Phase 4 complete, except email verification and password reset (waiting for an email service) ; **Phase 5 — UI/UX and frontend foundation** in progress
+- **Current phase:** Version 1 is built. Real stops and routes, and putting it online, are still to come
 
 ## Completed and verified
 
@@ -42,11 +42,12 @@ One monorepo: Next.js frontend, Express API, FastAPI AI service, PostgreSQL + Po
 | `/admin/stops` pages and `/api/v1/admin/stops` for adding, changing and hiding stops | 12 HTTP tests (access, two edits at once, repeated names, dates of checks) and 32 checks in Microsoft Edge |
 | `/admin/routes` pages and `/api/v1/admin/routes` for adding, changing and hiding routes | 14 HTTP tests (access, stop order, return links, simultaneous edits) and 35 checks in Microsoft Edge |
 | Saved journeys (`/api/v1/saved-journeys`, homepage and results) and recent searches | 5 HTTP tests (users kept apart, limit, hidden stops), and checked in Microsoft Edge with a script against the production image |
+| Email confirmation and password reset, with pages and emails | 13 HTTP tests (links work once and expire, two requests at once, limits, nothing revealed), and browser tests that open the links from real emails in a local mailbox |
 
 ## Test results
 
-- Backend: 190 passed, 0 failed (Vitest, 2026-12-18)
-- End to end: 89 passed, 1 skipped, 0 failed (45 in Chromium, 44 in WebKit, all four containers, 2026-12-18); see [docs/testing.md](docs/testing.md)
+- Backend: 203 passed, 0 failed (Vitest, 2026-12-18)
+- End to end: 97 passed, 1 skipped, 0 failed (49 in Chromium, 48 in WebKit, all four containers, 2026-12-18); see [docs/testing.md](docs/testing.md)
 - AI service: 4 passed, 0 failed (Pytest, 2026-12-18)
 - Frontend (2026-12-18): lint 0 problems, `tsc` 0 errors, `next build` succeeded
 
@@ -76,11 +77,12 @@ One monorepo: Next.js frontend, Express API, FastAPI AI service, PostgreSQL + Po
 | `0004_users_and_sessions.sql` | Applied to `bato_dev` and `bato_test` |
 | `0005_suggestions.sql` | Applied to `bato_dev` and `bato_test` |
 | `0006_saved_journeys.sql` | Applied to `bato_dev` and `bato_test` |
+| `0007_email_verification_and_reset.sql` | Applied to `bato_dev` and `bato_test` |
 
 ## API endpoints available
 
 - `GET /api/v1/health`, `GET /api/v1/stops`, `GET /api/v1/journeys`, `GET /api/v1/routes`, `GET /api/v1/routes/:id` (Express)
-- `POST /api/v1/auth/register`, `/login`, `/logout`, `GET /api/v1/auth/me` (Express)
+- `POST /api/v1/auth/register`, `/login`, `/logout`, `/verify-email`, `/verify-email/resend`, `/forgot-password`, `/reset-password`, `GET /api/v1/auth/me` (Express)
 - `GET /api/v1/suggestions`, `POST /api/v1/suggestions` (Express, login needed)
 - `GET /api/v1/saved-journeys`, `PUT` and `DELETE /api/v1/saved-journeys/:fromStopId/:toStopId` (Express, login needed)
 - `GET /api/v1/admin/suggestions`, `POST /api/v1/admin/suggestions/:id/review` (Express, admins only)
@@ -108,9 +110,10 @@ AI service: fastapi 0.168.1, uvicorn 0.58, pydantic 2.14, pydantic-settings 2.16
 - **Must fix before deployment (Phase 15):** behind Vercel and Render, Express
   will probably see Vercel's address instead of the visitor's, so all visitors
   would share the rate limits. The real address has to be passed on safely.
-- Sign-up reveals whether an email already has an account; fixing that needs
-  email verification.
-- Logo is a first version; refined in Phase 5.
+- Sign-up reveals whether an email already has an account ("Forgot password" does not).
+  Fixing that means not logging in directly after sign-up.
+- Emails are sent straight away and not tried again: if the mail server is down, the
+  person has to ask for another one.
 - The `postgis/postgis` image is Intel-only, so it runs under emulation on Apple Silicon (works, slightly slower).
 - Pytest shows a Starlette deprecation warning about `httpx` in the test client; harmless, to tidy later.
 - Next.js 16 template enables `cacheComponents`; data fetching patterns must respect it.
@@ -122,9 +125,11 @@ ones marked `demo`.
 
 ## Required external services (later)
 
+An email service that offers SMTP, with a domain of our own. Set `SMTP_URL`, `EMAIL_FROM`
+and `APP_URL` (see `backend/.env.example`); in production the API does not start without them.
+
 Hosting accounts (Vercel, Render or alternatives) — to be decided with cost check in Phase 15.
 
 ## Next step
 
-**End of Version 1:** email verification and password reset. They need an email
-service.
+Enter real stops and routes through the admin pages: nothing but demo data exists yet.

@@ -18,6 +18,14 @@ export function requireAdmin(_req: Request, res: Response, next: NextFunction): 
   next();
 }
 
+/** Use after requireAuth. */
+export function requireVerifiedEmail(_req: Request, res: Response, next: NextFunction): void {
+  if (!currentUser(res).emailVerified) {
+    throw new HttpError(403, "EMAIL_NOT_VERIFIED", "Please confirm your email address first");
+  }
+  next();
+}
+
 export function currentUser(res: Response): User {
   const user = res.locals.user as User | undefined;
   if (!user) throw new Error("currentUser() needs requireAuth before it");

@@ -1,6 +1,6 @@
 # Local development stack: PostgreSQL+PostGIS, Express API, FastAPI AI service, Next.js.
 #   Start everything:      docker compose up --build
-#   Only the database:     docker compose up -d db
+#   Database and mailbox:  docker compose up -d db mailbox
 services:
   db:
     image: postgis/postgis:16-3.4
@@ -19,6 +19,14 @@ services:
       timeout: 5s
       retries: 10
 
+  # Catches every email during development, so none is really sent.
+  # Read them at http://localhost:8025
+  mailbox:
+    image: axllent/mailpit:v1.35.1
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+
   ai-service:
     build: ./ai-service
     environment:
@@ -36,6 +44,7 @@ services:
       PORT: 4000
       DATABASE_URL: postgresql://bato:bato_dev_password@db:5432/bato_dev
       CORS_ORIGINS: http://localhost:3000
+      SMTP_URL: smtp://mailbox:1025
       AI_SERVICE_URL: http://ai-service:8000
       AI_SERVICE_API_KEY: ${AI_SERVICE_API_KEY:-local-dev-internal-key-change-me}
     ports:
@@ -44,6 +53,8 @@ services:
       db:
         condition: service_healthy
       ai-service:
+        condition: service_started
+      mailbox:
         condition: service_started
 
   frontend:

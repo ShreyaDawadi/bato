@@ -12,6 +12,8 @@ export default defineConfig({
       // AI service happens to be running on this machine.
       AI_SERVICE_URL: "http://127.0.0.1:9",
       AI_SERVICE_TIMEOUT_MS: "1000",
+      // For the same reason, and so that tests never send an email.
+      SMTP_URL: "smtp://127.0.0.1:9",
     },
   },
 });

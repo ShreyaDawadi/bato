@@ -121,9 +121,13 @@ Returns `{ "route": { ... } }` with the same basic fields as the list, plus:
 | `POST /auth/login` | `email`, `password` | `200` with `user` |
 | `POST /auth/logout` | none | `204`, also when nobody is logged in |
 | `GET /auth/me` | none | `200` with `user`, or `"user": null` for a guest |
+| `POST /auth/verify-email` | `token` | `204`; the email address is confirmed |
+| `POST /auth/verify-email/resend` | none | `204`; needs a login |
+| `POST /auth/forgot-password` | `email` | `204`, also when no account has this email |
+| `POST /auth/reset-password` | `token`, `password` | `204`; every device is logged out |
 
 ```json
-{ "user": { "id": "1", "email": "ram@example.com", "displayName": "Ram", "role": "user" } }
+{ "user": { "id": "1", "email": "ram@example.com", "displayName": "Ram", "role": "user", "emailVerified": false } }
 ```
 
 - Passwords are 10–128 characters, with no rules about symbols.
@@ -134,7 +138,14 @@ Returns `{ "route": { ... } }` with the same basic fields as the list, plus:
   a login cookie, add `-H "Origin: http://localhost:3000"`.
 - Limits per 15 minutes and address: 10 failed logins per account, 100 failed
   logins in total, 30 sign-ups.
-- Not available yet: email verification and password reset.
+- `token` comes from a link in an email, after the `#`. A link works once: for 24
+  hours to confirm an address, for 1 hour to choose a password.
+- People can log in and save journeys before confirming their address, but not send
+  suggestions.
+- Limits for emails: 5 an hour per account or email, and 30 uses or requests of
+  links per 15 minutes and address.
+- Emails never contain text from users, such as their name. Otherwise anyone could
+  sign up with a stranger's address and have Bato deliver their message.
 
 ## Suggestions: `/suggestions`
 
@@ -272,9 +283,11 @@ Every error has the shape `{ "error": { "code", "message", "details"? } }`.
 |---|---|---|
 | 400 | `VALIDATION_ERROR` | a parameter is missing or invalid |
 | 400 | `SAME_STOP` | `from` and `to` are the same stop |
+| 400 | `LINK_INVALID` | a link from an email is unknown, used or too old |
 | 401 | `INVALID_CREDENTIALS` | wrong email or password, or inactive account |
 | 401 | `LOGIN_REQUIRED` | the endpoint needs a login |
 | 403 | `ADMIN_ONLY` | the account is not an admin |
+| 403 | `EMAIL_NOT_VERIFIED` | confirm the email address before sending suggestions |
 | 403 | `CSRF_REJECTED` | a changing request from an unknown website |
 | 409 | `EMAIL_TAKEN` | the email already has an account |
 | 404 | `STOP_NOT_FOUND` | unknown or inactive stop; `details.field` says which field |
@@ -286,4 +299,5 @@ Every error has the shape `{ "error": { "code", "message", "details"? } }`.
 | 409 | `TOO_MANY_SAVED` | 50 journeys are saved already |
 | 409 | `ALREADY_REVIEWED` | someone has already decided |
 | 404 | `NOT_FOUND` | no such endpoint |
-| 429 | `RATE_LIMITED` | more than 120 requests a minute from one address, or too many login attempts or suggestions |
+| 429 | `RATE_LIMITED` | more than 120 requests a minute from one address, or too many login attempts, emails or suggestions |
+| 503 | `EMAIL_UNAVAILABLE` | the mail server did not accept the email |

@@ -25,14 +25,16 @@ const ARGON2_OPTIONS = {
 // password and response time does not reveal who has an account.
 const dummyHash = argon2.hash(randomBytes(32), ARGON2_OPTIONS);
 
-export type User = { id: string; email: string; displayName: string; role: "user" | "admin" };
+export type User = { id: string; email: string; displayName: string; role: "user" | "admin"; emailVerified: boolean };
 export type Login = { user: User; token: string };
 
-const USER_COLUMNS = `u.id, u.email, u.display_name AS "displayName", u.role`;
+const USER_COLUMNS = `u.id, u.email, u.display_name AS "displayName", u.role,
+  u.email_verified_at IS NOT NULL AS "emailVerified"`;
 
 /** The same visible text can be typed as different Unicode characters; make them equal. */
 const normalizePassword = (password: string) => password.normalize("NFKC");
-const hashToken = (token: string) => createHash("sha256").update(token).digest();
+export const hashPassword = (password: string) => argon2.hash(normalizePassword(password), ARGON2_OPTIONS);
+export const hashToken = (token: string) => createHash("sha256").update(token).digest();
 
 async function createSession(userId: string): Promise<string> {
   const token = randomBytes(32).toString("base64url");
@@ -52,7 +54,7 @@ export async function register(input: {
   password: string;
   displayName: string;
 }): Promise<Login> {
-  const passwordHash = await argon2.hash(normalizePassword(input.password), ARGON2_OPTIONS);
+  const passwordHash = await hashPassword(input.password);
   // ON CONFLICT lets the database decide, even if two sign-ups arrive together.
   const { rows } = await pool.query<User>(
     `INSERT INTO users AS u (email, display_name, password_hash) VALUES ($1, $2, $3)

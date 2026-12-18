@@ -18,6 +18,7 @@ async function signUp(name: string): Promise<string> {
   const res = await request(app).post("/api/v1/auth/register").set("Origin", ORIGIN).send({
     email: `${name}@suggest.test`, password: "correct horse battery", displayName: name,
   });
+  await pool.query("UPDATE users SET email_verified_at = now() WHERE email = $1", [`${name}@suggest.test`]);
   return res.get("Set-Cookie")![0]!.split(";")[0]!;
 }
 const send = (body: object, as = cookie) =>
@@ -153,6 +154,15 @@ describe("guests", () => {
       expect(res.status).toBe(401);
       expect(res.body.error.code).toBe("LOGIN_REQUIRED");
     }
+  });
+});
+
+describe("someone who has not confirmed their email", () => {
+  it("can read but not send suggestions", async () => {
+    await pool.query("UPDATE users SET email_verified_at = NULL WHERE email = 'ram@suggest.test'");
+    const refused = await send({ type: "other", message: MESSAGE });
+    expect([refused.status, refused.body.error.code]).toEqual([403, "EMAIL_NOT_VERIFIED"]);
+    expect((await mine()).body).toMatchObject({ total: 0, suggestions: [] });
   });
 });
 

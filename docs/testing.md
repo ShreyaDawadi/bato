@@ -23,7 +23,8 @@ cd e2e && npm ci && npx playwright install chromium webkit
 To skip WebKit: `npm run test:e2e -- --project=chromium`.
 
 The tests never touch your development data. They use their own containers
-(`bato-e2e`), website port 3100 and database port 5434, and the database is
+(`bato-e2e`), website port 3100, database port 5434 and a mailbox
+at <http://localhost:8026>, and the database is
 deleted afterwards.
 
 To run tests many times while writing them, keep the stack running:

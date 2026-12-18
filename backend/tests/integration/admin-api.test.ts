@@ -15,6 +15,7 @@ async function signUp(name: string): Promise<string> {
   const res = await request(app).post("/api/v1/auth/register").set("Origin", ORIGIN).send({
     email: `${name}@admin.test`, password: "correct horse battery", displayName: name,
   });
+  await pool.query("UPDATE users SET email_verified_at = now() WHERE email = $1", [`${name}@admin.test`]);
   return res.get("Set-Cookie")![0]!.split(";")[0]!;
 }
 const setRole = (name: string, role: string) =>
