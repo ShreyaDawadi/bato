@@ -10,7 +10,7 @@ One monorepo: Next.js frontend, Express API, FastAPI AI service, PostgreSQL + Po
 ## Current position
 
 - **Target version:** V1 (Core public transportation system)
-- **Current phase:** Phase 4 complete, except email verification and password reset (waiting for an email service) → next: **Phase 5 — UI/UX and frontend foundation**
+- **Current phase:** Phase 4 complete, except email verification and password reset (waiting for an email service) ; **Phase 5 — UI/UX and frontend foundation** in progress
 
 ## Completed and verified
 
@@ -33,12 +33,13 @@ One monorepo: Next.js frontend, Express API, FastAPI AI service, PostgreSQL + Po
 | Accounts: `register`, `login`, `logout`, `me` with Argon2id, hashed session tokens, CSRF check and login limits | 21 HTTP tests, plus a full login and logout through the Next.js proxy |
 | `GET` and `POST /api/v1/suggestions` for logged-in users | 20 HTTP tests, plus a check through the Next.js proxy |
 | OpenAPI 3.1 description and docs page (development only) | 7 tests: valid document, every endpoint covered, real answers match; page checked in a browser; hidden in production mode |
+| Homepage search with stop picker, `/journeys` results with timelines, `/status`, header and footer | Checked in Microsoft Edge with a script: mouse, keyboard, Nepali text, errors, back button, 375 px and 1280 px. There are no automated frontend tests in the repository yet |
 
 ## Test results
 
 - Backend: 149 passed, 0 failed (Vitest, 2026-12-18)
 - AI service: 4 passed, 0 failed (Pytest, 2026-12-18)
-- Frontend (2026-12-17): lint 0 problems, `tsc` 0 errors, `next build` succeeded
+- Frontend (2026-12-18): lint 0 problems, `tsc` 0 errors, `next build` succeeded
 
 ## Verified on Shreya's Mac (2026-12-18)
 
@@ -109,4 +110,6 @@ Hosting accounts (Vercel, Render or alternatives) — to be decided with cost ch
 
 ## Next step
 
-**Phase 5:** design system, navigation, and the homepage with journey search.
+**Rest of Phase 5:** complete the design system and final branding. Then
+**Phase 6:** explore routes, login pages, suggestions, saved journeys, the
+admin dashboard and end-to-end tests.

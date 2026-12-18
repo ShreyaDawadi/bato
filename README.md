@@ -5,7 +5,7 @@
 <h1 align="center">Bato · बाटो</h1>
 <p align="center"><em>Your smarter way around Kathmandu.</em></p>
 
-> **Status: early development (Phase 4 of 15).** No transportation data is
+> **Status: early development (Phase 5 of 15).** No transportation data is
 > published yet. Bato must not be used for real travel guidance until its
 > route records have been verified.
 
@@ -136,8 +136,9 @@ npm run dev:backend    # Express on http://localhost:4000
 npm run dev:frontend   # Next.js on http://localhost:3000
 ```
 
-Open <http://localhost:3000>. The System status card should show every
-service with a green dot.
+Open <http://localhost:3000> to search for a journey (load the demonstration
+data first). <http://localhost:3000/status> should show every service with a
+green dot.
 
 **Alternative:** run everything in containers with `docker compose up --build`.
 

@@ -48,11 +48,11 @@ Items are ticked only after they are implemented **and** verified.
 - [x] OpenAPI documentation
 
 ### Phase 5 — UI/UX and frontend foundation
-- [ ] Design system and component library
+- [ ] Design system and component library (colors, button, notice, badge and stop picker exist)
 - [ ] Final branding
-- [ ] Navigation (desktop + mobile)
-- [ ] Homepage with journey search and autocomplete
-- [ ] Results page with journey timelines
+- [x] Navigation (desktop + mobile)
+- [x] Homepage with journey search and autocomplete
+- [x] Results page with journey timelines
 
 ### Phase 6 — Core application completion
 - [ ] Explore routes and route details
