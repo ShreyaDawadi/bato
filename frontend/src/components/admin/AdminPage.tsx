@@ -35,7 +35,7 @@ export function AdminPage({ title, intro, section, children }: Props) {
                 <Link
                   href={href}
                   aria-current={href === section ? "page" : undefined}
-                  className="flex min-h-11 items-center border-b-2 border-transparent text-sm font-medium text-muted hover:text-primary focus-visible:outline-2 focus-visible:outline-primary aria-[current=page]:border-accent aria-[current=page]:text-primary"
+                  className="flex min-h-11 items-center border-b-2 border-transparent text-sm font-medium text-muted hover:text-primary aria-[current=page]:border-accent aria-[current=page]:text-primary"
                 >
                   {label}
                 </Link>
@@ -45,7 +45,7 @@ export function AdminPage({ title, intro, section, children }: Props) {
         </nav>
       )}
       <div className="space-y-2">
-        <h1 className="font-heading text-3xl font-bold tracking-tight text-text">{title}</h1>
+        <h1 className="page-title">{title}</h1>
         {intro && <p className="text-muted">{intro}</p>}
       </div>
       {user === undefined && (
@@ -56,7 +56,7 @@ export function AdminPage({ title, intro, section, children }: Props) {
       {user === null && (
         <Notice kind="info">
           This page is for admins.{" "}
-          <Link href={`/login?next=${section}`} className="font-semibold text-primary underline">
+          <Link href={`/login?next=${section}`} className="link">
             Log in
           </Link>
         </Notice>

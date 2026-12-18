@@ -38,7 +38,7 @@ function RideRow({ leg }: { leg: JourneyLeg }) {
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <Link
             href={`/routes/${leg.routeId}`}
-            className="rounded font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-primary"
+            className="-my-2.5 inline-block py-2.5 link"
           >
             {leg.routeName}
           </Link>
@@ -52,7 +52,7 @@ function RideRow({ leg }: { leg: JourneyLeg }) {
           <p className="mt-1 text-sm text-text">Ride {rideLength}</p>
         ) : (
           <details className="mt-1 text-sm text-text">
-            <summary className="cursor-pointer rounded py-1 font-medium focus-visible:outline-2 focus-visible:outline-primary">
+            <summary className="cursor-pointer rounded py-3 font-medium">
               Ride {rideLength}: show stops on the way
             </summary>
             <ol className="mt-1 list-disc space-y-1 pl-5">
@@ -67,7 +67,7 @@ function RideRow({ leg }: { leg: JourneyLeg }) {
         )}
         <Link
           href={`/suggestions?type=wrong_route&route=${leg.routeId}`}
-          className="mt-1 inline-block rounded py-1 text-sm text-muted underline hover:text-primary focus-visible:outline-2 focus-visible:outline-primary"
+          className="-mb-2 inline-flex min-h-11 items-center rounded text-sm text-muted underline hover:text-primary"
         >
           Report a mistake
           <span className="sr-only"> on {leg.routeName}</span>
@@ -80,7 +80,7 @@ function RideRow({ leg }: { leg: JourneyLeg }) {
 export function JourneyCard({ journey }: { journey: Journey }) {
   const lastLeg = journey.legs[journey.legs.length - 1]!;
   return (
-    <article className="rounded-2xl border border-border bg-surface p-4 shadow-sm sm:p-6">
+    <article className="card">
       <h3 className="mb-4 flex flex-wrap items-baseline gap-x-3 font-heading text-lg font-semibold text-text">
         {journey.transfers === 0 ? "Direct" : `${journey.transfers} ${journey.transfers === 1 ? "change" : "changes"}`}
         <span className="font-sans text-sm font-normal text-muted">{stopsText(journey.stopCount)}</span>

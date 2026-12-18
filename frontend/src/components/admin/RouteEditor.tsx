@@ -8,7 +8,7 @@ import { RouteLoadState } from "./RouteLoadState";
 import { useAdminRoute } from "./useAdminRoute";
 
 const linkStyle =
-  "inline-flex min-h-11 items-center rounded font-semibold text-primary underline focus-visible:outline-2 focus-visible:outline-primary";
+  "inline-flex min-h-11 items-center link";
 
 /** Reads the route id from the URL. The key starts again for another route. */
 export function RouteEditor() {

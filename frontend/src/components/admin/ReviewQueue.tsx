@@ -27,7 +27,7 @@ export function ReviewQueue() {
             type="button"
             aria-pressed={filter.status === status}
             onClick={() => setStatus(filter.status)}
-            className="min-h-11 cursor-pointer rounded-xl border border-border bg-surface px-4 text-sm font-medium text-text hover:bg-mint focus-visible:outline-2 focus-visible:outline-primary aria-pressed:border-primary aria-pressed:bg-mint aria-pressed:text-primary"
+            className="min-h-11 cursor-pointer rounded-xl border border-border bg-surface px-4 text-sm font-medium text-text hover:bg-mint aria-pressed:border-primary aria-pressed:bg-mint aria-pressed:text-primary"
           >
             {filter.label}
           </button>
@@ -53,7 +53,7 @@ function FixLink({ suggestion: { type, stop, route } }: { suggestion: AdminSugge
   return (
     <Link
       href={target.href}
-      className="inline-flex min-h-11 items-center rounded text-sm font-semibold text-primary underline focus-visible:outline-2 focus-visible:outline-primary"
+      className="inline-flex min-h-11 items-center text-sm link"
     >
       {target.label}
     </Link>
@@ -118,7 +118,7 @@ function SuggestionsWithStatus({ status }: { status: Status }) {
   const filter = filters.find((candidate) => candidate.status === status)!;
   return (
     <section aria-labelledby="review-list" className="space-y-4">
-      <h2 id="review-list" className="font-heading text-xl font-semibold text-text">
+      <h2 id="review-list" className="section-title">
         {filter.label}
         {list.kind === "loaded" && ` (${list.total})`}
       </h2>

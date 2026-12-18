@@ -17,6 +17,7 @@
   --text: #17211e;
   --muted: #52635b;
   --border: #e2e8e5;
+  --control: #7b8c84;
   --success: #15803d;
   --warning: #d97706;
   --error: #dc2626;
@@ -33,6 +34,7 @@
   --text: #e8f0ed;
   --muted: #9db0a8;
   --border: #23352f;
+  --control: #6f857c;
   --success: #4ade80;
   --warning: #fbbf24;
   --error: #f87171;
@@ -49,6 +51,7 @@
   --color-text: var(--text);
   --color-muted: var(--muted);
   --color-border: var(--border);
+  --color-control: var(--control);
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-error: var(--error);
@@ -60,6 +63,38 @@
 body {
   background: var(--background);
   color: var(--text);
+}
+
+/* Every element gets the same ring when it is reached with the keyboard. */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+}
+
+/* Shared looks. See docs/design-system.md before adding one. */
+@utility card {
+  @apply rounded-2xl border border-border bg-surface p-4 shadow-sm sm:p-6;
+}
+@utility page-title {
+  @apply font-heading text-3xl font-bold tracking-tight break-words text-text;
+}
+@utility section-title {
+  @apply font-heading text-xl font-semibold text-text;
+}
+@utility link {
+  @apply rounded font-semibold text-primary underline underline-offset-4 hover:decoration-2;
+}
+
+/* The browser's own arrow sits against the edge, so draw one with some space. */
+select {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%2352635b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+  background-position: right 1rem center;
+  background-repeat: no-repeat;
+  background-size: 1rem;
+  padding-right: 2.75rem;
 }
 
 /* Devanagari has tall vowel marks above and below; extra line height prevents clipping. */

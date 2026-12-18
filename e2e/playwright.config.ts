@@ -27,5 +27,12 @@ export default defineConfig({
         channel: process.env.E2E_CHANNEL || undefined,
       },
     },
+    {
+      // The engine of Safari, and of every browser on an iPhone.
+      name: "webkit",
+      use: devices["Desktop Safari"],
+      // Both use the same database, so one starts when the other is done.
+      dependencies: ["chromium"],
+    },
   ],
 });

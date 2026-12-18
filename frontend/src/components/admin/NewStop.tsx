@@ -15,7 +15,7 @@ export function NewStop() {
         {added && (
           <Notice kind="info">
             Added <strong>{added.name}</strong>.{" "}
-            <Link href={`/admin/stops/${added.id}`} className="font-semibold text-primary underline">
+            <Link href={`/admin/stops/${added.id}`} className="link">
               Edit it
             </Link>{" "}
             or add another stop below.

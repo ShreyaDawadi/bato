@@ -38,11 +38,11 @@ export function AccountDetails() {
     return (
       <Notice kind="info">
         You are not logged in.{" "}
-        <Link href="/login" className="font-semibold text-primary underline">
+        <Link href="/login" className="link">
           Log in
         </Link>{" "}
         or{" "}
-        <Link href="/register" className="font-semibold text-primary underline">
+        <Link href="/register" className="link">
           create an account
         </Link>
         .
@@ -50,7 +50,7 @@ export function AccountDetails() {
     );
   }
   return (
-    <div className="space-y-5 rounded-2xl border border-border bg-surface p-4 shadow-sm sm:p-6">
+    <div className="space-y-5 card">
       <dl className="space-y-4">
         <div>
           <dt className="text-sm text-muted">Name</dt>
@@ -62,11 +62,11 @@ export function AccountDetails() {
         </div>
       </dl>
       {user.role === "admin" && (
-        <p>
-          <Link href="/admin" className="font-semibold text-primary underline">
+        <div>
+          <Link href="/admin" className="inline-flex min-h-11 items-center link">
             Review suggestions
           </Link>
-        </p>
+        </div>
       )}
       {failed && <Notice kind="error">You are still logged in. Logging out failed, so please try again.</Notice>}
       <Button variant="quiet" onClick={handleLogout}>

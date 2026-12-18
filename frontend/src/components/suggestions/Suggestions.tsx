@@ -28,7 +28,7 @@ export function Suggestions() {
   const query = params.toString();
   if (user === null) {
     const next = new URLSearchParams({ next: `/suggestions${query && `?${query}`}` });
-    const link = "font-semibold text-primary underline";
+    const link = "link";
     return (
       <Notice kind="info">
         You need an account, so that you can see what happens to your suggestion.{" "}
@@ -91,7 +91,7 @@ function OwnSuggestions(props: { initialType: Suggestion["type"]; initialRouteId
       <SuggestionForm {...props} onSent={() => setVersion((current) => current + 1)} />
 
       <section aria-labelledby="own-suggestions" className="space-y-4">
-        <h2 id="own-suggestions" className="font-heading text-xl font-semibold text-text">
+        <h2 id="own-suggestions" className="section-title">
           Your suggestions
         </h2>
         {list.kind === "loading" && <SuggestionsLoading />}

@@ -21,7 +21,7 @@ test("recent searches stay in this browser, also for guests", async ({ page, ui 
   await ui.choose("To", "Demo Stop G");
   await ui.button("Find journeys").click();
   await expect(ui.heading("Demo Stop B to Demo Stop G")).toBeVisible();
-  await page.getByRole("link", { name: "Bato home" }).click();
+  await page.getByRole("link", { name: /^Bato.*home$/ }).click();
   await expect(recent).toHaveText(["Demo Stop B to Demo Stop G"]);
 
   for (const letter of ["A", "C", "D", "E", "F", "A"]) await search(ui, letter, "G");
@@ -70,14 +70,14 @@ test("save, open and remove journeys", async ({ page, ui, signIn }) => {
   await search(ui, "A", "G");
   await ui.button("Save journey").click();
   await expect(ui.button("Remove from saved")).toBeVisible();
-  await page.getByRole("link", { name: "Bato home" }).click();
+  await page.getByRole("link", { name: /^Bato.*home$/ }).click();
   await expect(ui.all(SAVED)).toHaveText([/Demo Stop A to Demo Stop G/, /Demo Stop B to Demo Stop G/]);
 
   await ui.all(SAVED).getByRole("link", { name: "Demo Stop B to Demo Stop G" }).click();
   await ui.button("Remove from saved").click();
   await expect(ui.button("Save journey")).toBeVisible();
   expect(await savedInDatabase(user.id)).toBe(`${a}-${g}`);
-  await page.getByRole("link", { name: "Bato home" }).click();
+  await page.getByRole("link", { name: /^Bato.*home$/ }).click();
   await expect(ui.all(SAVED)).toHaveCount(1);
 
   await page.route("**/saved-journeys/**", (route) => route.fulfill({ status: 500, body: "Error" }));
@@ -93,7 +93,7 @@ test("save, open and remove journeys", async ({ page, ui, signIn }) => {
   await ui.nav("Account").click();
   await ui.button("Log out").click();
   await expect(ui.nav("Log in")).toBeVisible();
-  await page.getByRole("link", { name: "Bato home" }).click();
+  await page.getByRole("link", { name: /^Bato.*home$/ }).click();
   await expect(ui.button("Find journeys")).toBeVisible();
   await expect(ui.heading("Saved journeys")).toHaveCount(0);
 });

@@ -5,6 +5,8 @@
  * Calls the real /api/v1/health endpoint — nothing here is hardcoded.
  */
 import { useEffect, useState } from "react";
+import { Button } from "@/components/ui/Button";
+import { Notice } from "@/components/ui/Notice";
 import { fetchHealth, type SystemHealth } from "@/lib/api";
 
 type State =
@@ -41,7 +43,7 @@ export function SystemStatus() {
       .then((health) => setState({ kind: "loaded", health }))
       .catch((error: Error) => {
         if (error.name === "AbortError") return; // component unmounted or refreshed
-        setState({ kind: "error", message: "Cannot reach the Bato API. Is the backend running on port 4000?" });
+        setState({ kind: "error", message: "Bato cannot be reached at the moment. Please try again later." });
       });
     // Cancel the request if the component unmounts before it finishes.
     return () => controller.abort();
@@ -54,22 +56,21 @@ export function SystemStatus() {
   return (
     <section
       aria-labelledby="status-heading"
-      className="w-full rounded-2xl border border-border bg-surface p-6 shadow-sm"
+      className="card"
     >
       <div className="flex items-center justify-between">
-        <h2 id="status-heading" className="font-heading text-lg font-semibold text-text">
-          System status
+        <h2 id="status-heading" className="section-title">
+          Services
         </h2>
-        <button
-          type="button"
+        <Button
+          variant="quiet"
           onClick={() => {
             setState({ kind: "loading" });
             setAttempt((n) => n + 1);
           }}
-          className="rounded-lg px-3 py-2 text-sm font-medium text-primary hover:bg-mint focus-visible:outline-2 focus-visible:outline-primary"
         >
           Refresh
-        </button>
+        </Button>
       </div>
 
       <ul className="mt-2 divide-y divide-border" aria-live="polite">
@@ -97,14 +98,14 @@ export function SystemStatus() {
       </ul>
 
       {state.kind === "error" && (
-        <p role="alert" className="mt-4 rounded-lg bg-error/10 p-3 text-sm text-error">
-          {state.message}
-        </p>
+        <div className="mt-4">
+          <Notice kind="error">{state.message}</Notice>
+        </div>
       )}
       {h?.status === "degraded" && (
-        <p className="mt-4 rounded-lg bg-warning/10 p-3 text-sm text-warning">
-          Route search will still work without the AI service; only Ask Bato needs it.
-        </p>
+        <div className="mt-4">
+          <Notice kind="warning">Some services are not available. Parts of Bato may not work.</Notice>
+        </div>
       )}
     </section>
   );

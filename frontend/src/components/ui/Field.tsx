@@ -12,7 +12,7 @@ type Props = {
 
 /** Looks shared by text fields, text areas and selects. */
 export const controlStyle =
-  "w-full rounded-xl border border-border bg-background px-4 text-base text-text focus:outline-2 focus:outline-primary aria-invalid:border-error";
+  "w-full rounded-xl border border-control bg-surface px-4 text-base text-text placeholder:text-muted aria-invalid:border-error";
 
 /** Connects a control to its hint and error for screen readers. */
 export const describe = ({ id, hint, error }: { id: string; hint?: string; error?: string }) => ({

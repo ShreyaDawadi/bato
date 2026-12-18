@@ -39,7 +39,7 @@ export function JourneySearch({ initialFrom, initialTo }: { initialFrom?: Stop; 
       aria-label="Journey search"
       noValidate
       onSubmit={handleSubmit}
-      className="space-y-4 rounded-2xl border border-border bg-surface p-4 shadow-sm sm:p-6"
+      className="space-y-4 card"
     >
       <div className="grid gap-4 sm:grid-cols-2">
         <StopPicker

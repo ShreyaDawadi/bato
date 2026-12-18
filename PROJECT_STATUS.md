@@ -46,7 +46,7 @@ One monorepo: Next.js frontend, Express API, FastAPI AI service, PostgreSQL + Po
 ## Test results
 
 - Backend: 190 passed, 0 failed (Vitest, 2026-12-18)
-- End to end: 38 passed, 0 failed (Playwright, all four containers, 2026-12-18); see [docs/testing.md](docs/testing.md)
+- End to end: 88 passed, 1 skipped, 0 failed (45 in Chromium, 43 in WebKit, all four containers, 2026-12-18); see [docs/testing.md](docs/testing.md)
 - AI service: 4 passed, 0 failed (Pytest, 2026-12-18)
 - Frontend (2026-12-18): lint 0 problems, `tsc` 0 errors, `next build` succeeded
 
@@ -61,7 +61,10 @@ One monorepo: Next.js frontend, Express API, FastAPI AI service, PostgreSQL + Po
 
 ## Still to verify
 
-- The website in Safari and Firefox: the end-to-end tests use Chromium only
+- The website on a real iPhone and in Firefox: the end-to-end tests use Chromium and
+  WebKit (the engine of Safari) on a computer
+- Set `metadataBase` in `frontend/src/app/layout.tsx` once the web address is known, so
+  link previews find their image
 
 ## Database migrations
 
@@ -123,6 +126,5 @@ Hosting accounts (Vercel, Render or alternatives) — to be decided with cost ch
 
 ## Next step
 
-**Rest of Phase 5:** complete the design system and final branding. After
-that, only email verification and password reset are left in Version 1. They need
-an email service.
+**End of Version 1:** email verification and password reset. They need an email
+service.

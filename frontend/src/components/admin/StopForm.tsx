@@ -151,7 +151,7 @@ export function StopForm({ stop, onSaved, onReload }: Props) {
         event.preventDefault();
         void save(false);
       }}
-      className="space-y-5 rounded-2xl border border-border bg-surface p-4 shadow-sm sm:p-6"
+      className="space-y-5 card"
     >
       <div className="grid gap-5 sm:grid-cols-2">
         <TextField label="Name" error={errors.name} {...textField("name")} />
@@ -168,7 +168,7 @@ export function StopForm({ stop, onSaved, onReload }: Props) {
             href={`https://www.openstreetmap.org/?mlat=${location.latitude}&mlon=${location.longitude}#map=18/${location.latitude}/${location.longitude}`}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex min-h-11 items-center rounded text-sm font-semibold text-primary underline focus-visible:outline-2 focus-visible:outline-primary"
+            className="inline-flex min-h-11 items-center text-sm link"
           >
             Check this place on a map (new tab)
           </a>

@@ -9,7 +9,7 @@ import { emptyFields, returnFieldsOf, RouteForm } from "./RouteForm";
 import { RouteLoadState } from "./RouteLoadState";
 import { useAdminRoute } from "./useAdminRoute";
 
-const linkStyle = "font-semibold text-primary underline";
+const linkStyle = "link";
 
 /**
  * /admin/routes/new is an empty form. With ?return=ID it starts as the way

@@ -7,7 +7,7 @@ export default function HomePage() {
   return (
     <div className="space-y-8">
       <div className="max-w-xl space-y-3">
-        <h1 className="font-heading text-3xl font-bold tracking-tight text-text sm:text-5xl">
+        <h1 className="page-title sm:text-5xl">
           Your smarter way around Kathmandu.
         </h1>
         <p className="text-base leading-relaxed text-muted sm:text-lg">

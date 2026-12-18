@@ -53,7 +53,7 @@ function List() {
         id="saved-journeys"
         ref={heading}
         tabIndex={-1}
-        className="font-heading text-xl font-semibold text-text focus:outline-none"
+        className="section-title focus:outline-none"
       >
         Saved journeys
       </h2>
@@ -87,7 +87,7 @@ function List() {
                 type="button"
                 aria-label={`Remove ${journey.from.name} to ${journey.to.name}`}
                 onClick={() => remove(journey)}
-                className="h-11 w-11 shrink-0 cursor-pointer rounded-lg text-lg text-primary hover:bg-mint focus-visible:outline-2 focus-visible:outline-primary"
+                className="h-11 w-11 shrink-0 cursor-pointer rounded-lg text-lg text-primary hover:bg-mint"
               >
                 ×
               </button>

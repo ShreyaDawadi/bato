@@ -121,7 +121,7 @@ export function SuggestionForm({ initialType, initialRouteId, onSent }: Props) {
     <form
       noValidate
       onSubmit={handleSubmit}
-      className="space-y-5 rounded-2xl border border-border bg-surface p-4 shadow-sm sm:p-6"
+      className="space-y-5 card"
     >
       {failure && <Notice kind="error">{failure}</Notice>}
 

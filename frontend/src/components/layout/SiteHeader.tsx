@@ -12,7 +12,7 @@ function NavLink({ href, label, active }: { href: string; label: string; active:
       <Link
         href={href}
         aria-current={active ? "page" : undefined}
-        className="flex min-h-11 items-center rounded-lg px-2 text-sm font-medium text-muted sm:px-3 hover:bg-mint hover:text-primary focus-visible:outline-2 focus-visible:outline-primary aria-[current=page]:text-primary aria-[current=page]:underline aria-[current=page]:decoration-accent aria-[current=page]:decoration-2 aria-[current=page]:underline-offset-8"
+        className="flex min-h-11 items-center rounded-lg px-2 text-sm font-medium text-muted sm:px-3 hover:bg-mint hover:text-primary aria-[current=page]:text-primary aria-[current=page]:underline aria-[current=page]:decoration-accent aria-[current=page]:decoration-2 aria-[current=page]:underline-offset-8"
       >
         {label}
       </Link>
@@ -44,8 +44,9 @@ export function SiteHeader() {
   return (
     <header className="border-b border-border bg-surface">
       <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-6">
-        <Link href="/" aria-label="Bato home" className="rounded-lg focus-visible:outline-2 focus-visible:outline-primary">
+        <Link href="/" className="inline-flex min-h-11 items-center rounded-lg">
           <BatoLogo size={36} />
+          <span className="sr-only">, home</span>
         </Link>
         <nav aria-label="Main">
           {/* A route's address (/routes/5) is unknown when its page is built, so

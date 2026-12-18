@@ -48,7 +48,7 @@ export function AdminList<T extends Item>(props: Props<T>) {
     <div className="space-y-6">
       <Link
         href={`${path}/new`}
-        className="inline-flex min-h-11 items-center rounded-xl bg-primary px-5 font-semibold text-white hover:bg-primary-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        className="inline-flex min-h-11 items-center rounded-xl bg-primary px-5 font-semibold text-white hover:bg-primary-deep"
       >
         Add a {noun[0]}
       </Link>
@@ -167,7 +167,7 @@ function Matches<T extends Item>({
           <li key={item.id}>
             <Link
               href={`${path}/${item.id}`}
-              className="block rounded-2xl border border-border bg-surface p-4 shadow-sm hover:border-primary focus-visible:outline-2 focus-visible:outline-primary"
+              className="block rounded-2xl border border-border bg-surface p-4 shadow-sm hover:border-primary"
             >
               <span className="flex flex-wrap items-center gap-x-2 gap-y-1 font-semibold text-text">
                 {renderName(item)}

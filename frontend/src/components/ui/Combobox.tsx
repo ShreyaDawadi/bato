@@ -6,6 +6,7 @@
  * through the list, Enter chooses, Escape closes.
  */
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { controlStyle } from "./Field";
 
 /** What is typed, and the item it stands for once one is chosen from the list. */
 export type Choice<T> = { text: string; item: T | null };
@@ -136,7 +137,7 @@ export function Combobox<T extends { id: string }, Found extends T>({
           cancelSearch();
           setOpen(false);
         }}
-        className="h-12 w-full rounded-xl border border-border bg-background px-4 text-base text-text placeholder:text-muted focus:outline-2 focus:outline-primary aria-invalid:border-error"
+        className={`h-12 ${controlStyle}`}
       />
       {error && (
         <p id={`${id}-error`} className="mt-1.5 text-sm text-error">
@@ -148,7 +149,7 @@ export function Combobox<T extends { id: string }, Found extends T>({
         hidden={!open}
         // Keep focus in the field when the list is pressed or scrolled.
         onMouseDown={(event) => event.preventDefault()}
-        className="absolute inset-x-0 top-full z-10 mt-1 max-h-80 overflow-y-auto rounded-xl border border-border bg-surface shadow-lg"
+        className="absolute inset-x-0 top-full z-10 mt-1 overflow-hidden rounded-xl border border-border bg-surface shadow-lg"
       >
         {message && (
           // The box can cover the search button, so a click puts it away.
@@ -156,7 +157,12 @@ export function Combobox<T extends { id: string }, Found extends T>({
             {message}
           </p>
         )}
-        <ul id={`${id}-list`} role="listbox" aria-label={`${label} suggestions`}>
+        <ul
+          id={`${id}-list`}
+          role="listbox"
+          aria-label={`${label} suggestions`}
+          className="max-h-80 overflow-y-auto"
+        >
           {items.map((item, index) => (
             <li
               key={item.id}

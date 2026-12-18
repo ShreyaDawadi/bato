@@ -12,7 +12,7 @@ import { ApiError, fetchRoute, type RouteDetails } from "@/lib/api";
 
 const dateFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" });
 const linkStyle =
-  "inline-flex min-h-11 items-center rounded font-semibold text-primary underline focus-visible:outline-2 focus-visible:outline-primary";
+  "inline-flex min-h-11 items-center link";
 
 export function RouteLoading() {
   return (
@@ -52,7 +52,7 @@ function Route({ id }: { id: string }) {
   if (state.kind !== "loaded") {
     return (
       <div className="space-y-4">
-        <h1 className="font-heading text-3xl font-bold tracking-tight text-text">
+        <h1 className="page-title">
           {state.kind === "missing" ? "Route not found" : "Route"}
         </h1>
         {state.kind === "missing" ? (
@@ -79,7 +79,7 @@ function Route({ id }: { id: string }) {
   return (
     <div className="space-y-6">
       <div className="space-y-2">
-        <h1 className="font-heading text-3xl font-bold tracking-tight break-words text-text">{route.routeName}</h1>
+        <h1 className="page-title">{route.routeName}</h1>
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-muted">
           {[route.routeCode, route.vehicleType.nameEn, `Direction: ${route.directionLabel}`].filter(Boolean).join(" · ")}
           <VerificationBadge status={route.verificationStatus} />
@@ -95,7 +95,7 @@ function Route({ id }: { id: string }) {
 
       <section
         aria-labelledby="route-stops"
-        className="rounded-2xl border border-border bg-surface p-4 shadow-sm sm:p-6"
+        className="card"
       >
         <h2 id="route-stops" className="mb-4 font-heading text-lg font-semibold text-text">
           Stops in travel order

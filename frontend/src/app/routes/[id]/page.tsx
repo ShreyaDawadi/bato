@@ -10,7 +10,7 @@ export default function RoutePage() {
     <div className="space-y-4">
       <Link
         href="/routes"
-        className="inline-flex min-h-11 items-center rounded text-sm text-muted underline hover:text-primary focus-visible:outline-2 focus-visible:outline-primary"
+        className="inline-flex min-h-11 items-center rounded text-sm text-muted underline hover:text-primary"
       >
         All routes
       </Link>

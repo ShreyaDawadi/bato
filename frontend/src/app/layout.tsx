@@ -12,7 +12,7 @@ import { SiteHeader } from "@/components/layout/SiteHeader";
 export const metadata: Metadata = {
   title: { default: "Bato — Your smarter way around Kathmandu", template: "%s · Bato" },
   description: "Find local bus journeys across Kathmandu, Lalitpur and Bhaktapur.",
-  icons: { icon: "/icons/bato-mark.svg" },
+  openGraph: { siteName: "Bato", type: "website", locale: "en" },
 };
 
 export const viewport: Viewport = { themeColor: "#105C4B" };
@@ -29,12 +29,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </a>
         <SessionProvider>
           <SiteHeader />
-          <main id="content" className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:px-6 sm:py-12">
+          <main id="content" tabIndex={-1} className="outline-none mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:px-6 sm:py-12">
             {children}
           </main>
         </SessionProvider>
         <footer className="border-t border-border px-4 py-6 text-center text-sm text-muted">
-          <p>Bato is in development. Do not use it for real travel yet.</p>
+          <p className="text-balance">Bato is in development. Do not use it for real travel yet.</p>
           {[
             { href: "/suggestions", label: "Suggest a correction" },
             { href: "/status", label: "System status" },
@@ -42,7 +42,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <Link
               key={href}
               href={href}
-              className="inline-flex min-h-11 items-center rounded px-3 underline hover:text-primary focus-visible:outline-2 focus-visible:outline-primary"
+              className="inline-flex min-h-11 items-center rounded px-3 underline hover:text-primary"
             >
               {label}
             </Link>

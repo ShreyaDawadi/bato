@@ -18,7 +18,7 @@ export function SaveJourney({ from, to }: Props) {
     return (
       <Link
         href={`/login?${new URLSearchParams({ next: journeyPath(from, to) })}`}
-        className="inline-flex min-h-11 items-center rounded font-semibold text-primary underline focus-visible:outline-2 focus-visible:outline-primary"
+        className="inline-flex min-h-11 items-center link"
       >
         Log in to save this journey
       </Link>

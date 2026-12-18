@@ -1,0 +1,55 @@
+# Design system
+
+The colors, fonts and shared styles are in `frontend/src/app/globals.css`, the
+shared components in `frontend/src/components/ui`.
+
+## Logo
+
+A road from an orange bus stop to a location pin: "from here to there".
+
+- `frontend/src/app/icon.svg` is the original. `BatoLogo.tsx` is the same drawing
+  with the colors of the theme, for the header. Change both together.
+- The PNG icons and the link preview image are drawn from it: `cd e2e && npm run icons`.
+- Write the name as **Bato**, or बाटो in Nepali.
+
+## Colors
+
+| Name | Use |
+|---|---|
+| `primary`, `primary-deep` | Main buttons, links, start and end of a journey |
+| `mint` | Selected or pointed at, friendly messages |
+| `accent` (orange) | Small marks only: the current page, a change of bus. Too light for text |
+| `text`, `muted` | Text, and text that matters less |
+| `border` | Edges of cards and lines, for decoration |
+| `control` | Edges of form fields, dark enough to see where to type |
+| `success`, `warning`, `error` | Dots, edges and tints. Message text stays in `text` |
+
+Use the names (`bg-primary`), never a color code. Color never says something
+alone: a badge has a word, an error has a sentence. The dark theme values are
+prepared but not switched on.
+
+## Shared styles
+
+| Class | Use |
+|---|---|
+| `page-title` | The one `h1` of a page |
+| `section-title` | An `h2` |
+| `card` | A white box with one thing in it |
+| `link` | A link, or a button that looks like one |
+
+Components: `Button` (`primary` once per form, `quiet` for the rest), `TextField`,
+`Field` with `controlStyle` for other controls, `Combobox`, `Notice`,
+`VerificationBadge`, `TrustNotice`, `StopName`.
+
+## Rules
+
+- Everything to tap is at least 44 px high (`min-h-11`). Links inside a sentence
+  are the exception.
+- The ring around the focused element comes from `globals.css`. Do not remove it
+  or add another.
+- Pages work at 320 px wide without scrolling sideways.
+- Nepali text gets `lang="ne"`, so it has the right font and line height.
+- Short sentences and everyday words. An error says what to do next.
+
+`e2e/tests/accessibility.spec.ts` checks contrast, names and tap sizes on every
+page. Add new pages to its lists.

@@ -120,7 +120,7 @@ export function AccountForm({ mode }: { mode: Mode }) {
     return (
       <Notice kind="info">
         You are logged in as <strong>{user.displayName}</strong>.{" "}
-        <Link href="/account" className="font-semibold text-primary underline">
+        <Link href="/account" className="link">
           Go to your account
         </Link>
       </Notice>
@@ -132,7 +132,7 @@ export function AccountForm({ mode }: { mode: Mode }) {
       method="post"
       noValidate
       onSubmit={handleSubmit}
-      className="space-y-5 rounded-2xl border border-border bg-surface p-4 shadow-sm sm:p-6"
+      className="space-y-5 card"
     >
       {message && <Notice kind="error">{message}</Notice>}
       {mode === "register" && <TextField label="Name" autoComplete="name" {...fieldProps("displayName")} />}
@@ -156,7 +156,7 @@ export function AccountForm({ mode }: { mode: Mode }) {
             type="button"
             aria-pressed={showPassword}
             onClick={() => setShowPassword(!showPassword)}
-            className="cursor-pointer rounded px-2 py-1 text-sm font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-primary"
+            className="-mb-2 min-h-11 cursor-pointer px-1 text-sm link"
           >
             Show password
           </button>
@@ -170,7 +170,7 @@ export function AccountForm({ mode }: { mode: Mode }) {
         {mode === "login" ? "No account yet? " : "Already have an account? "}
         <Link
           href={`${mode === "login" ? "/register" : "/login"}${next ? `?${new URLSearchParams({ next })}` : ""}`}
-          className="inline-block rounded py-2 font-semibold text-primary underline focus-visible:outline-2 focus-visible:outline-primary"
+          className="inline-block py-2 link"
         >
           {mode === "login" ? "Create one" : "Log in"}
         </Link>

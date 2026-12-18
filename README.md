@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="frontend/public/icons/bato-mark.svg" width="72" alt="Bato logo" />
+  <img src="frontend/src/app/icon.svg" width="72" alt="Bato logo" />
 </p>
 
 <h1 align="center">Bato · बाटो</h1>

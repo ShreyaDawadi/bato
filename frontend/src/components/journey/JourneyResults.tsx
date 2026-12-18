@@ -103,7 +103,7 @@ function Results({ from, to }: { from: string; to: string }) {
       <JourneySearch initialFrom={result.from} initialTo={result.to} />
       <section aria-labelledby="results-heading" className="space-y-4">
         <div>
-          <h2 id="results-heading" className="font-heading text-xl font-semibold text-text">
+          <h2 id="results-heading" className="section-title">
             {result.from.name} to {result.to.name}
           </h2>
           <p role="status" className="text-sm text-muted">

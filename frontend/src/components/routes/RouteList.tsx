@@ -149,7 +149,7 @@ function Matches({ q, vehicleType }: { q: string; vehicleType: string }) {
           <li key={route.id}>
             <Link
               href={`/routes/${route.id}`}
-              className="block rounded-2xl border border-border bg-surface p-4 shadow-sm hover:border-primary focus-visible:outline-2 focus-visible:outline-primary"
+              className="block rounded-2xl border border-border bg-surface p-4 shadow-sm hover:border-primary"
             >
               <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <span className="font-semibold text-primary">{route.routeName}</span>

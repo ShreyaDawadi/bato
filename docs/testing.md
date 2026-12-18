@@ -12,13 +12,15 @@ GitHub Actions runs all of them (`.github/workflows/ci.yml`).
 
 `npm run test:e2e` builds the four Docker images, starts them, runs the tests in
 [Playwright](https://playwright.dev) and removes the containers again. It needs
-Docker and a browser. Either download Playwright's own browser once:
+Docker and two browsers: Chromium, and WebKit, the engine of Safari. Download them
+once:
 
 ```bash
-cd e2e && npm ci && npx playwright install chromium
+cd e2e && npm ci && npx playwright install chromium webkit
 ```
 
-or use an installed one: `E2E_CHANNEL=msedge npm run test:e2e` (or `chrome`).
+`E2E_CHANNEL=msedge` (or `chrome`) uses an installed browser instead of Chromium.
+To skip WebKit: `npm run test:e2e -- --project=chromium`.
 
 The tests never touch your development data. They use their own containers
 (`bato-e2e`), website port 3100 and database port 5434, and the database is
