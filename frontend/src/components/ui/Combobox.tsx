@@ -5,7 +5,7 @@
  * Follows the ARIA combobox pattern: focus stays in the field, arrow keys move
  * through the list, Enter chooses, Escape closes.
  */
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { controlStyle } from "./Field";
 
 /** What is typed, and the item it stands for once one is chosen from the list. */
@@ -46,6 +46,7 @@ export function Combobox<T extends { id: string }, Found extends T>({
   const [active, setActive] = useState(0);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const request = useRef<AbortController>(undefined);
+  const input = useRef<HTMLInputElement>(null);
 
   function cancelSearch() {
     clearTimeout(timer.current);
@@ -71,6 +72,16 @@ export function Combobox<T extends { id: string }, Found extends T>({
         });
     }, delay);
   }
+
+  // On a slow connection people type before this code has arrived. React does
+  // not report that text, so pick it up as soon as we can.
+  const takeEarlyText = useEffectEvent(() => {
+    const text = input.current?.value ?? "";
+    if (text === field.text) return;
+    onChange({ text, item: null });
+    if (document.activeElement === input.current) startSearch(text, 0);
+  });
+  useEffect(() => takeEarlyText(), []);
 
   function choose(item: Found) {
     cancelSearch();
@@ -114,6 +125,7 @@ export function Combobox<T extends { id: string }, Found extends T>({
         {label}
       </label>
       <input
+        ref={input}
         id={id}
         type="text"
         role="combobox"

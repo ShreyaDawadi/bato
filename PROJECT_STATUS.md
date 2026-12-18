@@ -46,7 +46,7 @@ One monorepo: Next.js frontend, Express API, FastAPI AI service, PostgreSQL + Po
 ## Test results
 
 - Backend: 190 passed, 0 failed (Vitest, 2026-12-18)
-- End to end: 88 passed, 1 skipped, 0 failed (45 in Chromium, 43 in WebKit, all four containers, 2026-12-18); see [docs/testing.md](docs/testing.md)
+- End to end: 89 passed, 1 skipped, 0 failed (45 in Chromium, 44 in WebKit, all four containers, 2026-12-18); see [docs/testing.md](docs/testing.md)
 - AI service: 4 passed, 0 failed (Pytest, 2026-12-18)
 - Frontend (2026-12-18): lint 0 problems, `tsc` 0 errors, `next build` succeeded
 
