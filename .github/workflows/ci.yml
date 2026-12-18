@@ -3,6 +3,7 @@ name: CI
 on:
   push: # every branch, so work is tested before it reaches main
   pull_request:
+  workflow_dispatch: # adds a "Run workflow" button on GitHub
 
 jobs:
   backend:
