@@ -46,11 +46,12 @@ One monorepo: Next.js frontend, Express API, FastAPI AI service, PostgreSQL + Po
 | 500 stops and 6 routes from OpenStreetMap, with 4 guessed return trips (`npm run db:import:osm`), marked "Not verified", with the credit on every page | 6 integration tests with the real files (order, return link, repeated import, names); not checked on the road |
 | Limits per visitor behind the website (`frontend/src/proxy.ts`, `visitorAddress.ts`) | 4 HTTP tests (separate visitors, invented addresses, IPv6) and a browser-stack test through the website; not yet tried on a real host |
 | Ready for hosting: `render.yaml`, `/health/live`, `npm run db:backup` and `db:restore`, [docs/deployment.md](docs/deployment.md) | HTTP tests; a real backup restored into an empty database and compared; not yet tried on the real services |
+| Stops near you on the homepage, and `POST /api/v1/stops/nearby` | 4 HTTP tests, and browser tests with a simulated location, at 320 px, without permission and with a failed request; not tried on a real phone |
 
 ## Test results
 
-- Backend: 214 passed, 0 failed (Vitest, 2026-12-18)
-- End to end: 101 passed, 1 skipped, 0 failed (51 in Chromium, 50 in WebKit, all four containers, 2026-12-18); see [docs/testing.md](docs/testing.md)
+- Backend: 218 passed, 0 failed (Vitest, 2026-12-18)
+- End to end: 107 passed, 1 skipped, 0 failed (54 in Chromium, 53 in WebKit, all four containers, 2026-12-18); see [docs/testing.md](docs/testing.md)
 - AI service: 4 passed, 0 failed (Pytest, 2026-12-18)
 - Frontend (2026-12-18): lint 0 problems, `tsc` 0 errors, `next build` succeeded
 
@@ -86,7 +87,7 @@ One monorepo: Next.js frontend, Express API, FastAPI AI service, PostgreSQL + Po
 
 ## API endpoints available
 
-- `GET /api/v1/health`, `GET /api/v1/health/live`, `GET /api/v1/stops`, `GET /api/v1/journeys`, `GET /api/v1/routes`, `GET /api/v1/routes/:id` (Express)
+- `GET /api/v1/health`, `GET /api/v1/health/live`, `GET /api/v1/stops`, `POST /api/v1/stops/nearby`, `GET /api/v1/journeys`, `GET /api/v1/routes`, `GET /api/v1/routes/:id` (Express)
 - `POST /api/v1/auth/register`, `/login`, `/logout`, `/verify-email`, `/verify-email/resend`, `/forgot-password`, `/reset-password`, `GET /api/v1/auth/me` (Express)
 - `GET /api/v1/suggestions`, `POST /api/v1/suggestions` (Express, login needed)
 - `GET /api/v1/saved-journeys`, `PUT` and `DELETE /api/v1/saved-journeys/:fromStopId/:toStopId` (Express, login needed)

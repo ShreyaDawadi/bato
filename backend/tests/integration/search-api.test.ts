@@ -165,3 +165,52 @@ describe("GET /api/v1/journeys", () => {
     expect(res.body.error.code).toBe("VALIDATION_ERROR");
   });
 });
+
+describe("POST /api/v1/stops/nearby", () => {
+  const nearby = (body: object) => request(app).post("/api/v1/stops/nearby").send(body);
+  const found = async (latitude: number, longitude: number) =>
+    (await nearby({ latitude, longitude })).body.stops.map((s: { name: string }) => s.name);
+
+  it("returns the nearest stops with their distance", async () => {
+    const res = await nearby({ latitude: 27.7005, longitude: 85.32 });
+    expect(res.status).toBe(200);
+    expect(res.headers["cache-control"]).toBe("no-store");
+    expect(res.body.stops[0]).toEqual({
+      id: ids.C, name: "Demo Stop C", nameNe: "डेमो स्टप C", area: "Demo Area",
+      municipality: null, landmark: null, verificationStatus: "demo", distanceMeters: 55,
+    });
+    const distances = res.body.stops.map((s: { distanceMeters: number }) => s.distanceMeters);
+    expect(distances).toHaveLength(5);
+    expect(distances).toEqual([...distances].sort((a, b) => a - b));
+  });
+
+  it("leaves out stops without a bus, but finds others near them", async () => {
+    // Between Demo Stop H, which no route serves, and E.
+    const names = await found(27.715, 85.35);
+    expect(names).toContain("Demo Stop E");
+    expect(names).not.toContain("Demo Stop H");
+  });
+
+  it("leaves out hidden stops, and stops where every bus ends", async () => {
+    // G is the last stop of line 2, but the circular line goes on from there.
+    expect(await found(27.69, 85.32)).toContain("Demo Stop G");
+    await pool.query("UPDATE routes SET is_active = false WHERE route_code = 'DEMO-3' AND verification_status = 'demo'");
+    await pool.query("UPDATE stops SET is_active = false WHERE id = $1", [ids.C]);
+    try {
+      const names = await found(27.69, 85.32);
+      expect(names).not.toContain("Demo Stop G");
+      expect(names).not.toContain("Demo Stop C");
+      expect(names).toContain("Demo Stop B");
+    } finally {
+      await pool.query("UPDATE routes SET is_active = true WHERE route_code = 'DEMO-3' AND verification_status = 'demo'");
+      await pool.query("UPDATE stops SET is_active = true WHERE id = $1", [ids.C]);
+    }
+  });
+
+  it("finds nothing far away and refuses impossible positions", async () => {
+    expect(await found(28.2096, 83.9856)).toEqual([]);
+    for (const body of [{}, { latitude: 91, longitude: 85 }, { latitude: "27.7", longitude: 85.3 }, { latitude: 27.7 }]) {
+      expect((await nearby(body)).status).toBe(400);
+    }
+  });
+});

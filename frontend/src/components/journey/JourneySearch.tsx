@@ -5,6 +5,7 @@ import { useId, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import type { Stop } from "@/lib/api";
 import { journeyPath } from "./JourneyLink";
+import { NearbyStops } from "./NearbyStops";
 import { StopPicker, type StopChoice } from "./StopPicker";
 
 type Errors = { from?: string; to?: string };
@@ -63,6 +64,13 @@ export function JourneySearch({ initialFrom, initialTo }: { initialFrom?: Stop; 
           }}
         />
       </div>
+      <NearbyStops
+        onChoose={(stop) => {
+          setFrom(toField(stop));
+          setErrors({ ...errors, from: undefined });
+          document.getElementById(`${id}-to`)?.focus();
+        }}
+      />
       <div className="flex flex-col gap-3 sm:flex-row-reverse">
         <Button type="submit" className="sm:flex-1">
           Find journeys

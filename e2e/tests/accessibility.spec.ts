@@ -66,6 +66,12 @@ test("pages for everyone", async ({ ui, page }) => {
   await ui.button("Find journeys").click();
   await expect(ui.text("Choose a start stop")).toBeVisible();
   await expectAccessible(ui, "errors in the search form");
+  await page.context().grantPermissions(["geolocation"]);
+  await page.context().setGeolocation({ latitude: 27.702, longitude: 85.3201 });
+  await ui.button("Find stops near me").click();
+  await expect(ui.text("Choose where to start")).toBeVisible();
+  await expectAccessible(ui, "stops near you");
+  await expectEasyToTap(ui, "stops near you");
   await page.route("**/api/v1/health", (request) => request.abort());
   await page.goto("/status");
   await expect(ui.text("cannot be reached")).toBeVisible();

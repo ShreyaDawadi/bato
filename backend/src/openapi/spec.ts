@@ -77,6 +77,7 @@ const schemas: Record<string, Json> = {
   },
   VehicleType: object({ code: text, nameEn: text, nameNe: text }),
   Stop: object(stopFields),
+  NearbyStop: object({ ...stopFields, distanceMeters: { type: "integer", description: "In a straight line" } }),
   StopMatch: object({
     ...stopFields,
     matchedAlias: { ...textOrNull, description: "Set when the stop was found by another name." },
@@ -345,6 +346,25 @@ export const openApiSpec = {
         ],
         responses: {
           200: json("Matching stops, best match first", object({ stops: list(ref("StopMatch")) })),
+          ...errors({ 400: INVALID }),
+        },
+      },
+    },
+    "/stops/nearby": {
+      post: {
+        tags: ["Search"],
+        operationId: "findNearbyStops",
+        summary: "The 5 nearest stops where a bus can be boarded, at most 3 km away",
+        description: "Saves nothing. The position is in the body so that it does not end up in server logs.",
+        requestBody: body(
+          object({
+            latitude: { type: "number", minimum: -90, maximum: 90 },
+            longitude: { type: "number", minimum: -180, maximum: 180 },
+          }),
+          { latitude: 27.7041, longitude: 85.3152 },
+        ),
+        responses: {
+          200: json("Nearest first", object({ stops: list(ref("NearbyStop")) })),
           ...errors({ 400: INVALID }),
         },
       },

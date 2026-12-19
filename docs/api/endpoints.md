@@ -40,6 +40,15 @@ labeled in the interface.
 - Different stops may share a name. Show `area` or `landmark` to tell them apart.
 - Spelling mistakes are not corrected yet.
 
+## `POST /stops/nearby`: stops near a position
+
+Body: `{ "latitude": 27.7041, "longitude": 85.3152 }`. Answers with up to 5 stops,
+nearest first, with the fields of a stop and `distanceMeters` (a straight line).
+
+- Only stops within 3 km where a bus on an active route can be boarded.
+- Nothing is saved. It is a `POST` so that the position is not in a web address,
+  which servers write to their logs.
+
 ## `GET /journeys`: journey search
 
 | Parameter | Rules |

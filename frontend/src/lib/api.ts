@@ -101,6 +101,23 @@ export async function searchStops(q: string, signal?: AbortSignal): Promise<Stop
   return (await getJson<{ stops: StopMatch[] }>("/stops", { q }, signal)).stops;
 }
 
+export type NearbyStop = Stop & { distanceMeters: number };
+
+/** The nearest stops with a bus. Four decimals are about 10 m: no more is needed. */
+export async function findNearbyStops(
+  { latitude, longitude }: { latitude: number; longitude: number },
+  signal?: AbortSignal,
+): Promise<NearbyStop[]> {
+  const round = (degrees: number) => Number(degrees.toFixed(4));
+  const { stops } = await requestJson<{ stops: NearbyStop[] }>("/stops/nearby", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ latitude: round(latitude), longitude: round(longitude) }),
+    signal,
+  });
+  return stops;
+}
+
 export function findJourneys(from: string, to: string, signal?: AbortSignal): Promise<JourneySearchResult> {
   return getJson("/journeys", { from, to }, signal);
 }

@@ -111,6 +111,9 @@ describe("real answers match the description", () => {
     await check("get", "/stops", "/stops?q=demo", 200);
     await check("get", "/stops", "/stops?q=chowk", 200);
     await check("get", "/stops", "/stops", 400);
+    const near = await check("post", "/stops/nearby", "/stops/nearby", 200, { latitude: 27.7, longitude: 85.32 });
+    expect(near.body.stops.length).toBeGreaterThan(0);
+    await check("post", "/stops/nearby", "/stops/nearby", 400, {});
     const found = await check("get", "/journeys", `/journeys?from=${ids.a}&to=${ids.g}`, 200);
     expect(found.body.journeys).toHaveLength(2);
     await check("get", "/journeys", `/journeys?from=${ids.a}&to=${ids.h}`, 200);
@@ -249,7 +252,7 @@ describe("real answers match the description", () => {
     const withBody = Object.entries(paths).flatMap(([path, ops]) =>
       Object.entries(ops).filter(([, op]) => op.requestBody).map(([method, op]) => ({ path, method, op })),
     );
-    expect(withBody).toHaveLength(11);
+    expect(withBody).toHaveLength(12);
     for (const { path, method, op } of withBody) {
       const { example } = (op.requestBody as { content: Record<string, { example: unknown }> }).content[
         "application/json"

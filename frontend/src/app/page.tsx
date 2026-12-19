@@ -20,8 +20,8 @@ export default function HomePage() {
       <RecentSearches />
 
       <Notice kind="info">
-        <strong>Only invented demo stops exist so far.</strong> Try Demo Stop B to Demo Stop G, or type a
-        Nepali name such as <span lang="ne" className="font-nepali">डेमो चोक</span>.
+        <strong>Bato knows only a few routes so far,</strong> and nobody has checked them on the road yet.
+        Ask the driver or conductor before you get on.
       </Notice>
     </div>
   );
