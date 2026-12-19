@@ -3,7 +3,7 @@
  * The AI service is not running during these tests, which lets us verify
  * that Bato degrades gracefully instead of failing.
  */
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
 import request from "supertest";
 import { createApp } from "../../src/app.js";
 import { pool } from "../../src/config/database.js";
@@ -57,6 +57,19 @@ describe("GET /api/v1/health", () => {
     const res = await request(app).get("/api/v1/health");
     expect(res.headers["x-content-type-options"]).toBe("nosniff");
     expect(res.headers["x-powered-by"]).toBeUndefined();
+  });
+});
+
+describe("GET /api/v1/health/live", () => {
+  it("answers without asking the database, so that it can sleep", async () => {
+    const query = vi.spyOn(pool, "query");
+    const connect = vi.spyOn(pool, "connect");
+    const res = await request(app).get("/api/v1/health/live");
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ status: "ok" });
+    expect(query).not.toHaveBeenCalled();
+    expect(connect).not.toHaveBeenCalled();
+    vi.restoreAllMocks();
   });
 });
 

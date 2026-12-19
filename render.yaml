@@ -1,0 +1,29 @@
+# Settings for running the API on Render. Steps: docs/deployment.md
+# Values marked "sync: false" are asked for once, on Render's website.
+services:
+  - type: web
+    name: bato-api
+    runtime: docker
+    region: singapore # the nearest region to Nepal; cannot be changed later
+    plan: 0.5c-512mb # $7 a month in December 2026. "free" sleeps after 15 quiet minutes
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: .
+    # Never /api/v1/health: it would keep the database awake all month.
+    healthCheckPath: /api/v1/health/live
+    autoDeployTrigger: checksPass # only after GitHub's tests
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: APP_URL
+        sync: false
+      - key: CORS_ORIGINS # the same address as APP_URL
+        sync: false
+      - key: SMTP_URL
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      - key: PROXY_SECRET # the same value as on Vercel
+        sync: false
+      # The AI service is not online yet, but the API needs a key to start.
+      - key: AI_SERVICE_API_KEY
+        generateValue: true

@@ -275,6 +275,11 @@ Works like `/admin/stops`: `GET` (list, with the same filters), `GET /:id`,
 
 Status of the API, PostgreSQL, PostGIS and the AI service.
 
+## `GET /health/live`
+
+`{ "status": "ok" }` while the API runs. It does not ask the database, so the host can
+call it every few seconds.
+
 ## Errors
 
 Every error has the shape `{ "error": { "code", "message", "details"? } }`.

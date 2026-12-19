@@ -832,6 +832,22 @@ export const openApiSpec = {
         },
       },
     },
+    "/health/live": {
+      get: {
+        tags: ["System"],
+        operationId: "getLiveness",
+        summary: "Whether the API is running, without asking the database",
+        responses: {
+          200: json("The API is running", {
+            type: "object",
+            additionalProperties: false,
+            required: ["status"],
+            properties: { status: { const: "ok" } },
+          }),
+          ...errors(),
+        },
+      },
+    },
   },
   components: {
     schemas,

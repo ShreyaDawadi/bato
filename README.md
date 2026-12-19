@@ -151,6 +151,10 @@ green dot.
 
 **Alternative:** run everything in containers with `docker compose up --build`.
 
+## Putting it online
+
+See [docs/deployment.md](docs/deployment.md).
+
 ## Testing
 
 From the repository root:

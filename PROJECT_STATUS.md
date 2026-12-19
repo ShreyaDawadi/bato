@@ -45,10 +45,11 @@ One monorepo: Next.js frontend, Express API, FastAPI AI service, PostgreSQL + Po
 | Email confirmation and password reset, with pages and emails | 13 HTTP tests (links work once and expire, two requests at once, limits, nothing revealed), and browser tests that open the links from real emails in a local mailbox |
 | 500 stops and 6 routes from OpenStreetMap, with 4 guessed return trips (`npm run db:import:osm`), marked "Not verified", with the credit on every page | 6 integration tests with the real files (order, return link, repeated import, names); not checked on the road |
 | Limits per visitor behind the website (`frontend/src/proxy.ts`, `visitorAddress.ts`) | 4 HTTP tests (separate visitors, invented addresses, IPv6) and a browser-stack test through the website; not yet tried on a real host |
+| Ready for hosting: `render.yaml`, `/health/live`, `npm run db:backup` and `db:restore`, [docs/deployment.md](docs/deployment.md) | HTTP tests; a real backup restored into an empty database and compared; not yet tried on the real services |
 
 ## Test results
 
-- Backend: 213 passed, 0 failed (Vitest, 2026-12-18)
+- Backend: 214 passed, 0 failed (Vitest, 2026-12-18)
 - End to end: 101 passed, 1 skipped, 0 failed (51 in Chromium, 50 in WebKit, all four containers, 2026-12-18); see [docs/testing.md](docs/testing.md)
 - AI service: 4 passed, 0 failed (Pytest, 2026-12-18)
 - Frontend (2026-12-18): lint 0 problems, `tsc` 0 errors, `next build` succeeded
@@ -66,8 +67,8 @@ One monorepo: Next.js frontend, Express API, FastAPI AI service, PostgreSQL + Po
 
 - The website on a real iPhone and in Firefox: the end-to-end tests use Chromium and
   WebKit (the engine of Safari) on a computer
-- Set `metadataBase` in `frontend/src/app/layout.tsx` once the web address is known, so
-  link previews find their image
+- That link previews find their image once online: Next.js takes the address from Vercel,
+  but another host needs `metadataBase` in `frontend/src/app/layout.tsx`
 
 ## Database migrations
 
@@ -85,7 +86,7 @@ One monorepo: Next.js frontend, Express API, FastAPI AI service, PostgreSQL + Po
 
 ## API endpoints available
 
-- `GET /api/v1/health`, `GET /api/v1/stops`, `GET /api/v1/journeys`, `GET /api/v1/routes`, `GET /api/v1/routes/:id` (Express)
+- `GET /api/v1/health`, `GET /api/v1/health/live`, `GET /api/v1/stops`, `GET /api/v1/journeys`, `GET /api/v1/routes`, `GET /api/v1/routes/:id` (Express)
 - `POST /api/v1/auth/register`, `/login`, `/logout`, `/verify-email`, `/verify-email/resend`, `/forgot-password`, `/reset-password`, `GET /api/v1/auth/me` (Express)
 - `GET /api/v1/suggestions`, `POST /api/v1/suggestions` (Express, login needed)
 - `GET /api/v1/saved-journeys`, `PUT` and `DELETE /api/v1/saved-journeys/:fromStopId/:toStopId` (Express, login needed)
@@ -128,12 +129,12 @@ AI service: fastapi 0.168.1, uvicorn 0.58, pydantic 2.14, pydantic-settings 2.16
 The stops and routes from OpenStreetMap have not been checked on the road. The
 invented ones are marked `demo`.
 
-## Required external services (later)
+## Required external services
 
 An email service that offers SMTP, with a domain of our own. Set `SMTP_URL`, `EMAIL_FROM`,
 `APP_URL` and `PROXY_SECRET` (see `backend/.env.example`); in production the API does not start without them.
 
-Hosting accounts (Vercel, Render or alternatives) — to be decided with cost check in Phase 15.
+Accounts at Vercel, Render, Neon and Resend, and a domain: see [docs/deployment.md](docs/deployment.md).
 
 ## Next step
 

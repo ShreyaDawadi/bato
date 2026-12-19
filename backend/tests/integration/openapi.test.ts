@@ -122,6 +122,7 @@ describe("real answers match the description", () => {
     await check("get", "/routes/{id}", "/routes/abc", 400);
     await check("get", "/routes/{id}", "/routes/999999999", 404);
     await check("get", "/health", "/health", 200);
+    await check("get", "/health/live", "/health/live", 200);
   });
 
   it("accounts and suggestions", async () => {
