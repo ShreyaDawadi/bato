@@ -67,7 +67,7 @@ Items are ticked only after they are implemented **and** verified.
 **Milestone: V1 complete**
 
 ## Version 2 — Advanced transportation system
-- [ ] Phase 7 — Maps, walking connections (done: nearby stops with PostGIS and geolocation)
+- [ ] Phase 7 — Maps (done: nearby stops with PostGIS and geolocation, walking connections)
 - [ ] Phase 8 — Graph routing (Dijkstra), multi-transfer, fares
 - [ ] Phase 9 — Accounts, dashboard, favorites, preferences, English/Nepali, dark mode, PWA, offline saved journeys
 

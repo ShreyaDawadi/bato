@@ -6,14 +6,12 @@ import { Notice } from "@/components/ui/Notice";
 import { StopName } from "@/components/ui/StopName";
 import { VerificationBadge } from "@/components/ui/VerificationBadge";
 import { findNearbyStops, type NearbyStop, type Stop } from "@/lib/api";
+import { distanceText } from "@/lib/distance";
 
 type State =
   | { kind: "idle" | "searching" }
   | { kind: "failed"; message: string }
   | { kind: "found"; stops: NearbyStop[]; rough: boolean };
-
-const distance = (meters: number) =>
-  meters < 1000 ? `${Math.max(10, Math.round(meters / 10) * 10)} m` : `${(meters / 1000).toFixed(1)} km`;
 
 const getPosition = () =>
   new Promise<GeolocationPosition>((resolve, reject) =>
@@ -86,7 +84,7 @@ export function NearbyStops({ onChoose }: { onChoose: (stop: Stop) => void }) {
                       <StopName stop={stop} />
                     </span>
                     <span className="block text-sm text-muted">
-                      {[`${distance(stop.distanceMeters)} away`, stop.landmark].filter(Boolean).join(" · ")}
+                      {[`${distanceText(stop.distanceMeters)} away`, stop.landmark].filter(Boolean).join(" · ")}
                     </span>
                   </span>
                   <VerificationBadge status={stop.verificationStatus} />

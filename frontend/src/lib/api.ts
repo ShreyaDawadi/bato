@@ -83,6 +83,8 @@ export type StopMatch = Stop & { matchedAlias: string | null };
 export type JourneyStop = Pick<Stop, "id" | "name" | "nameNe" | "verificationStatus">;
 
 export type JourneyLeg = {
+  /** On foot to the first stop of this bus, in a straight line; 0 = already there. */
+  walkMeters: number;
   routeId: string;
   routeName: string;
   routeCode: string | null;
@@ -93,7 +95,14 @@ export type JourneyLeg = {
   stops: JourneyStop[];
 };
 
-export type Journey = { transfers: number; stopCount: number; legs: JourneyLeg[] };
+export type Journey = {
+  transfers: number;
+  stopCount: number;
+  /** Empty when the two stops are so close that you can walk. */
+  legs: JourneyLeg[];
+  /** On foot from the last bus to the destination, or the whole way without a bus. */
+  walkToEndMeters: number;
+};
 
 export type JourneySearchResult = { from: Stop; to: Stop; journeys: Journey[] };
 

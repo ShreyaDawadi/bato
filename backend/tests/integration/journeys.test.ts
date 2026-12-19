@@ -144,6 +144,75 @@ describe("what must not be suggested", () => {
   });
 });
 
+describe("short walks", () => {
+  /** Moves a stop to so many metres east of another one. */
+  const place = (letter: string, metersEast: number, of: string) =>
+    client.query(
+      "UPDATE stops SET location = ST_Project((SELECT location FROM stops WHERE id = $2), $3::float8, radians(90)) WHERE id = $1",
+      [ids[letter], ids[of], metersEast],
+    );
+  const walks = (j: Journey) => [...j.legs.map((l) => l.walkMeters), j.walkToEndMeters];
+  const withWalks = async (from: string, to: string) =>
+    (await search(from, to)).map((j) => `${describeJourney(j)} ${walks(j).join("-")}`);
+
+  it("to the first bus and from the last one", async () => {
+    await place("H", 300, "B"); // no bus stops at H
+    expect(await withWalks("H", "D")).toEqual(["DEMO-1:BCD 300-0"]);
+    expect(await withWalks("D", "H")).toEqual(["DEMO-1:DCB 0-300"]);
+  });
+
+  it("between two buses", async () => {
+    await addRoute("NORTH", "HF");
+    await client.query("DELETE FROM routes WHERE route_code IN ('DEMO-2', 'DEMO-3')");
+    expect(await search("A", "F")).toEqual([]);
+    await place("H", 400, "D");
+    expect(await withWalks("A", "F")).toEqual(["DEMO-1:ABCD + NORTH:HF 0-400-0"]);
+  });
+
+  it("only up to 500 m, and never to a hidden stop", async () => {
+    await addRoute("LAST", "FD");
+    await client.query("UPDATE stops SET location = NULL WHERE id <> ALL ($1)", [[ids.F, ids.H]]);
+    await place("H", 499, "F");
+    expect(await withWalks("H", "D")).toContain("LAST:FD 499-0");
+    await client.query("UPDATE stops SET is_active = false WHERE id = $1", [ids.F]);
+    expect(await search("H", "D")).toEqual([]);
+    await client.query("UPDATE stops SET is_active = true WHERE id = $1", [ids.F]);
+    await place("H", 502, "F");
+    expect(await search("H", "D")).toEqual([]);
+  });
+
+  it("not when the same bus stops where you are", async () => {
+    await place("B", 200, "A");
+    expect((await withWalks("A", "E"))[0]).toBe("DEMO-1:ABCDE 0-0");
+    expect((await withWalks("E", "A"))[0]).toBe("DEMO-1:EDCBA 0-0");
+  });
+
+  it("the whole way when the stops are close, without a longer walk to a bus", async () => {
+    await place("H", 300, "B");
+    const [first, ...others] = await search("H", "B");
+    expect(first).toEqual({ transfers: 0, stopCount: 0, legs: [], walkToEndMeters: 300 });
+    for (const journey of others) expect(walks(journey).reduce((a, b) => a + b)).toBeLessThan(300);
+  });
+
+  it("do not hide a journey with a change but without walking", async () => {
+    // G is now close to B, where DEMO-1 stops, but DEMO-2 goes to G itself.
+    await place("G", 450, "B");
+    expect(await withWalks("A", "G")).toContain("DEMO-1:ABC + DEMO-2:CG 0-0-0");
+  });
+
+  it("come after the same number of stops without walking", async () => {
+    await place("H", 300, "B");
+    await addRoute("DOOR", "HGE");
+    expect(await withWalks("H", "E")).toEqual(["DOOR:HGE 0-0", "DEMO-1:BCDE 300-0"]);
+  });
+
+  it("work without a position of the destination", async () => {
+    await place("H", 300, "B");
+    await client.query("UPDATE stops SET location = NULL WHERE id = $1", [ids.E]);
+    expect(await withWalks("H", "E")).toEqual(["DEMO-1:BCDE 300-0"]);
+  });
+});
+
 describe("result details", () => {
   it("respects the limit", async () => {
     expect(await summary("A", "G", 1)).toEqual(["DEMO-3:AFG"]);
@@ -154,7 +223,9 @@ describe("result details", () => {
     expect(journey).toEqual({
       transfers: 0,
       stopCount: 1,
+      walkToEndMeters: 0,
       legs: [{
+        walkMeters: 0,
         routeId: expect.any(String),
         routeName: "Demo Line 1",
         routeCode: "DEMO-1",

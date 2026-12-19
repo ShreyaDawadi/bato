@@ -7,15 +7,17 @@
  * Usage (from backend/):  npm run db:explain
  */
 import { pool } from "../src/config/database.js";
-import { DIRECT_SQL, ONE_TRANSFER_SQL } from "../src/services/journeyService.js";
+import { DIRECT_SQL, MAX_WALK_METERS, ONE_TRANSFER_SQL, searchParams, WALKING_SQL } from "../src/services/journeyService.js";
 
 const client = await pool.connect();
 try {
   await client.query("BEGIN");
   await client.query("SELECT setseed(0.42)"); // same "random" network every time
   await client.query(`
-    INSERT INTO stops (name, verification_status)
-    SELECT 'Bench Stop ' || n, 'demo' FROM generate_series(1, 2000) n`);
+    INSERT INTO stops (name, location, verification_status)
+    SELECT 'Bench Stop ' || n,
+           ST_SetSRID(ST_MakePoint(85.22 + random() * 0.2, 27.62 + random() * 0.17), 4326)::geography, 'demo'
+    FROM generate_series(1, 2000) n`);
   await client.query(`
     INSERT INTO routes (route_name, route_code, vehicle_type_id, direction_label, verification_status)
     SELECT 'Bench Route ' || n, 'BENCH', (SELECT min(id) FROM vehicle_types), 'Bench', 'demo'
@@ -40,11 +42,18 @@ try {
            (array_agg(stop_id ORDER BY stop_order DESC))[1] AS b
     FROM route_stops
     WHERE route_id = (SELECT min(id) FROM routes WHERE route_code = 'BENCH')`);
-  const params = [rows[0].a, rows[0].b, 5];
+  const ends = [rows[0].a, rows[0].b, MAX_WALK_METERS];
+  const reachable = await client.query(WALKING_SQL, ends);
+  const { params } = searchParams(reachable.rows, rows[0].b, 5);
+  console.log(`${reachable.rowCount} stops within a walk of the start or the destination`);
 
-  for (const [title, sql] of [["Direct", DIRECT_SQL], ["One transfer", ONE_TRANSFER_SQL]] as const) {
-    const found = await client.query(sql, params); // also warms the cache
-    const plan = await client.query(`EXPLAIN (ANALYZE, BUFFERS) ${sql}`, params);
+  for (const [title, sql, values] of [
+    ["Walking", WALKING_SQL, ends],
+    ["Direct", DIRECT_SQL, params],
+    ["One transfer", ONE_TRANSFER_SQL, [...params, MAX_WALK_METERS]],
+  ] as const) {
+    const found = await client.query(sql, [...values]); // also warms the cache
+    const plan = await client.query(`EXPLAIN (ANALYZE, BUFFERS) ${sql}`, [...values]);
     console.log(`\n=== ${title} (${found.rowCount} results) ===`);
     for (const row of plan.rows) console.log(row["QUERY PLAN"]);
   }

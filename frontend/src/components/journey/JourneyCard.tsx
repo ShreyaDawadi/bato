@@ -3,6 +3,7 @@ import { Fragment, type ReactNode } from "react";
 import { StopName } from "@/components/ui/StopName";
 import { VerificationBadge } from "@/components/ui/VerificationBadge";
 import type { Journey, JourneyLeg, JourneyStop } from "@/lib/api";
+import { distanceText } from "@/lib/distance";
 
 const stopsText = (count: number) => `${count} ${count === 1 ? "stop" : "stops"}`;
 
@@ -77,26 +78,62 @@ function RideRow({ leg }: { leg: JourneyLeg }) {
   );
 }
 
-export function JourneyCard({ journey }: { journey: Journey }) {
-  const lastLeg = journey.legs[journey.legs.length - 1]!;
+function WalkRow({ meters }: { meters: number }) {
+  return (
+    <Row marker={<span className="h-full border-l-4 border-dotted border-muted" />}>
+      <p className="my-3 text-sm text-text">
+        Walk {distanceText(meters)} <span className="text-muted">in a straight line</span>
+      </p>
+    </Row>
+  );
+}
+
+const END = "border-primary";
+const CHANGE = "border-accent";
+
+export function JourneyCard({ journey, from, to }: { journey: Journey; from: JourneyStop; to: JourneyStop }) {
+  const { legs, walkToEndMeters } = journey;
+  const walking = legs.reduce((sum, leg) => sum + leg.walkMeters, walkToEndMeters);
+  const lastStop = legs.at(-1)?.stops.at(-1);
+  const title =
+    legs.length === 0
+      ? "Walk"
+      : journey.transfers === 0
+        ? "Direct"
+        : `${journey.transfers} ${journey.transfers === 1 ? "change" : "changes"}`;
+  const details = [legs.length > 0 && stopsText(journey.stopCount), walking > 0 && `${distanceText(walking)} on foot`];
   return (
     <article className="card">
       <h3 className="mb-4 flex flex-wrap items-baseline gap-x-3 font-heading text-lg font-semibold text-text">
-        {journey.transfers === 0 ? "Direct" : `${journey.transfers} ${journey.transfers === 1 ? "change" : "changes"}`}
-        <span className="font-sans text-sm font-normal text-muted">{stopsText(journey.stopCount)}</span>
+        {title}
+        <span className="font-sans text-sm font-normal text-muted">{details.filter(Boolean).join(" · ")}</span>
       </h3>
       <ol>
-        {journey.legs.map((leg, index) => (
-          <Fragment key={leg.routeId}>
-            <StopRow
-              action={index === 0 ? "Get on at" : "Change buses at"}
-              stop={leg.stops[0]!}
-              color={index === 0 ? "border-primary" : "border-accent"}
-            />
-            <RideRow leg={leg} />
-          </Fragment>
-        ))}
-        <StopRow action="Get off at" stop={lastLeg.stops[lastLeg.stops.length - 1]!} color="border-primary" />
+        {(legs.length === 0 || legs[0]!.walkMeters > 0) && <StopRow action="Start at" stop={from} color={END} />}
+        {legs.map((leg, index) => {
+          const walk = leg.walkMeters > 0;
+          return (
+            <Fragment key={leg.routeId}>
+              {walk && index > 0 && (
+                <StopRow action="Get off at" stop={legs[index - 1]!.stops.at(-1)!} color={CHANGE} />
+              )}
+              {walk && <WalkRow meters={leg.walkMeters} />}
+              <StopRow
+                action={index === 0 ? "Get on at" : walk ? "Get on the next bus at" : "Change buses at"}
+                stop={leg.stops[0]!}
+                color={index === 0 ? END : CHANGE}
+              />
+              <RideRow leg={leg} />
+            </Fragment>
+          );
+        })}
+        {lastStop && <StopRow action="Get off at" stop={lastStop} color={END} />}
+        {walkToEndMeters > 0 && (
+          <>
+            <WalkRow meters={walkToEndMeters} />
+            <StopRow action="Arrive at" stop={to} color={END} />
+          </>
+        )}
       </ol>
     </article>
   );

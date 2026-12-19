@@ -89,6 +89,7 @@ const schemas: Record<string, Json> = {
     verificationStatus: ref("VerificationStatus"),
   }),
   JourneyLeg: object({
+    walkMeters: { ...count, description: "On foot to the first stop of this bus, in a straight line. 0: already there." },
     routeId: id,
     routeName: text,
     routeCode: textOrNull,
@@ -103,7 +104,11 @@ const schemas: Record<string, Json> = {
   Journey: object({
     transfers: count,
     stopCount: { ...count, description: "Stops travelled, not counting the one where you first board." },
-    legs: list(ref("JourneyLeg")),
+    legs: { ...list(ref("JourneyLeg")), description: "Empty when the stops are so close that you can walk." },
+    walkToEndMeters: {
+      ...count,
+      description: "On foot from the last bus to the destination, or the whole way without a bus. A straight line.",
+    },
   }),
   RouteSummary: object({
     ...routeFields,
@@ -375,7 +380,8 @@ export const openApiSpec = {
         operationId: "findJourneys",
         summary: "Journeys between two stops",
         description:
-          "Direct journeys first, then journeys with one change; fewest stops first. " +
+          "Direct journeys first, then journeys with one change; few stops and little walking first. " +
+          "Includes walks of up to 500 m to, between and from the buses. " +
           "No journey is a normal answer with an empty list.",
         parameters: [
           query("from", id, "Id of the start stop", true),

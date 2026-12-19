@@ -114,19 +114,23 @@ function Results({ from, to }: { from: string; to: string }) {
         <TrustNotice statuses={statusesIn(result)} />
         {count === 0 ? (
           <p className="rounded-2xl border border-border bg-surface p-6 text-text">
-            Bato knows no direct bus and no journey with one change between these stops. Longer journeys are
-            not supported yet. A nearby stop may work.
+            Bato knows no direct bus and no journey with one change between these stops, even with a short walk.
+            Longer journeys are not supported yet.
           </p>
         ) : (
           <>
             <ul className="space-y-4">
               {result.journeys.map((journey) => (
                 <li key={journey.legs.map((leg) => leg.routeId).join("-")}>
-                  <JourneyCard journey={journey} />
+                  <JourneyCard journey={journey} from={result.from} to={result.to} />
                 </li>
               ))}
             </ul>
-            <p className="text-sm text-muted">Travel times and fares are not available yet.</p>
+            <p className="text-sm text-muted">
+              Travel times and fares are not available yet.
+              {result.journeys.some((journey) => journey.walkToEndMeters + journey.legs.reduce((sum, leg) => sum + leg.walkMeters, 0) > 0) &&
+                " Bato does not know the footpaths, so a walk can be longer than shown."}
+            </p>
           </>
         )}
       </section>

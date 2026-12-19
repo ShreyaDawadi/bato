@@ -47,11 +47,12 @@ One monorepo: Next.js frontend, Express API, FastAPI AI service, PostgreSQL + Po
 | Limits per visitor behind the website (`frontend/src/proxy.ts`, `visitorAddress.ts`) | 4 HTTP tests (separate visitors, invented addresses, IPv6) and a browser-stack test through the website; not yet tried on a real host |
 | Ready for hosting: `render.yaml`, `/health/live`, `npm run db:backup` and `db:restore`, [docs/deployment.md](docs/deployment.md) | HTTP tests; a real backup restored into an empty database and compared; not yet tried on the real services |
 | Stops near you on the homepage, and `POST /api/v1/stops/nearby` | 4 HTTP tests, and browser tests with a simulated location, at 320 px, without permission and with a failed request; not tried on a real phone |
+| Walks of up to 500 m to, between and from the buses in the journey search | 8 routing tests, and a browser test at 320 px; distances are straight lines, not checked on the ground |
 
 ## Test results
 
-- Backend: 218 passed, 0 failed (Vitest, 2026-12-18)
-- End to end: 107 passed, 1 skipped, 0 failed (54 in Chromium, 53 in WebKit, all four containers, 2026-12-18); see [docs/testing.md](docs/testing.md)
+- Backend: 226 passed, 0 failed (Vitest, 2026-12-19)
+- End to end: 109 passed, 1 skipped, 0 failed (55 in Chromium, 54 in WebKit, all four containers, 2026-12-19); see [docs/testing.md](docs/testing.md)
 - AI service: 4 passed, 0 failed (Pytest, 2026-12-18)
 - Frontend (2026-12-18): lint 0 problems, `tsc` 0 errors, `next build` succeeded
 

@@ -64,8 +64,10 @@ nearest first, with the fields of a stop and `distanceMeters` (a straight line).
     {
       "transfers": 0,
       "stopCount": 1,
+      "walkToEndMeters": 0,
       "legs": [
         {
+          "walkMeters": 0,
           "routeId": "11", "routeName": "Demo Line 1", "routeCode": "DEMO-1",
           "directionLabel": "A to E", "verificationStatus": "demo",
           "vehicleType": { "code": "bus", "nameEn": "Bus", "nameNe": "बस" },
@@ -79,6 +81,10 @@ nearest first, with the fields of a stop and `distanceMeters` (a straight line).
   ]
 }
 ```
+
+`walkMeters` is the walk to the first stop of a bus, `walkToEndMeters` the walk from the
+last bus to the destination, both in a straight line. When the stops are so close that you
+can walk, the first journey has no `legs`.
 
 `from` and `to` are shortened here; they have the same fields as a stop in
 `GET /stops`, without `matchedAlias`. No journey found is `200` with an empty
