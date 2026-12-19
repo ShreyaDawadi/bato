@@ -15,13 +15,15 @@ import { env } from "./config/env.js";
 import { apiRouter } from "./routes/index.js";
 import { csrfProtection } from "./middleware/csrfProtection.js";
 import { notFound } from "./middleware/notFound.js";
+import { visitorAddress, warnAboutProxySecret } from "./middleware/visitorAddress.js";
 import { errorHandler } from "./middleware/errorHandler.js";
 
 export function createApp() {
   const app = express();
 
   app.disable("x-powered-by");
-  // Render and Vercel sit behind one proxy; trust it so rate limiting sees real client IPs.
+  // For requests that do not come through the website: the address the host's own proxy saw.
+  // The visitors of the website are told apart in visitorAddress.ts.
   if (env.NODE_ENV === "production") app.set("trust proxy", 1);
 
   app.use(helmet());
@@ -35,9 +37,11 @@ export function createApp() {
       credentials: true,
     }),
   );
+  app.use("/api", warnAboutProxySecret);
   app.use(
     "/api",
     rateLimit({
+      keyGenerator: visitorAddress,
       windowMs: 60_000,
       limit: env.NODE_ENV === "test" ? 1_000 : 120,
       standardHeaders: "draft-8",

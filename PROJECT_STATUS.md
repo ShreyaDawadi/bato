@@ -44,11 +44,12 @@ One monorepo: Next.js frontend, Express API, FastAPI AI service, PostgreSQL + Po
 | Saved journeys (`/api/v1/saved-journeys`, homepage and results) and recent searches | 5 HTTP tests (users kept apart, limit, hidden stops), and checked in Microsoft Edge with a script against the production image |
 | Email confirmation and password reset, with pages and emails | 13 HTTP tests (links work once and expire, two requests at once, limits, nothing revealed), and browser tests that open the links from real emails in a local mailbox |
 | 500 stops and 6 routes from OpenStreetMap, with 4 guessed return trips (`npm run db:import:osm`), marked "Not verified", with the credit on every page | 6 integration tests with the real files (order, return link, repeated import, names); not checked on the road |
+| Limits per visitor behind the website (`frontend/src/proxy.ts`, `visitorAddress.ts`) | 4 HTTP tests (separate visitors, invented addresses, IPv6) and a browser-stack test through the website; not yet tried on a real host |
 
 ## Test results
 
-- Backend: 209 passed, 0 failed (Vitest, 2026-12-18)
-- End to end: 99 passed, 1 skipped, 0 failed (50 in Chromium, 49 in WebKit, all four containers, 2026-12-18); see [docs/testing.md](docs/testing.md)
+- Backend: 213 passed, 0 failed (Vitest, 2026-12-18)
+- End to end: 101 passed, 1 skipped, 0 failed (51 in Chromium, 50 in WebKit, all four containers, 2026-12-18); see [docs/testing.md](docs/testing.md)
 - AI service: 4 passed, 0 failed (Pytest, 2026-12-18)
 - Frontend (2026-12-18): lint 0 problems, `tsc` 0 errors, `next build` succeeded
 
@@ -110,9 +111,10 @@ AI service: fastapi 0.168.1, uvicorn 0.58, pydantic 2.14, pydantic-settings 2.16
 
 ## Known issues
 
-- **Must fix before deployment (Phase 15):** behind Vercel and Render, Express
-  will probably see Vercel's address instead of the visitor's, so all visitors
-  would share the rate limits. The real address has to be passed on safely.
+- The limits per visitor need `PROXY_SECRET` on both servers, and a host that sets
+  `x-forwarded-for` itself (Vercel does). Check both with two connections after going online.
+- The counters of the limits are in memory: a restart clears them, and several copies of
+  the API would each count on their own.
 - Sign-up reveals whether an email already has an account ("Forgot password" does not).
   Fixing that means not logging in directly after sign-up.
 - Emails are sent straight away and not tried again: if the mail server is down, the
@@ -123,13 +125,13 @@ AI service: fastapi 0.168.1, uvicorn 0.58, pydantic 2.14, pydantic-settings 2.16
 
 ## Data limitations
 
-No real transportation data exists yet. The only stops and routes are invented
-ones marked `demo`.
+The stops and routes from OpenStreetMap have not been checked on the road. The
+invented ones are marked `demo`.
 
 ## Required external services (later)
 
-An email service that offers SMTP, with a domain of our own. Set `SMTP_URL`, `EMAIL_FROM`
-and `APP_URL` (see `backend/.env.example`); in production the API does not start without them.
+An email service that offers SMTP, with a domain of our own. Set `SMTP_URL`, `EMAIL_FROM`,
+`APP_URL` and `PROXY_SECRET` (see `backend/.env.example`); in production the API does not start without them.
 
 Hosting accounts (Vercel, Render or alternatives) — to be decided with cost check in Phase 15.
 

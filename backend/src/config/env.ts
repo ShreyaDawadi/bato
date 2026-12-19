@@ -32,13 +32,14 @@ const envSchema = z
     AI_SERVICE_URL: z.string().url().default("http://localhost:8000"),
     AI_SERVICE_API_KEY: z.string().min(16, "AI_SERVICE_API_KEY must be at least 16 characters"),
     AI_SERVICE_TIMEOUT_MS: z.coerce.number().int().positive().default(3000),
+    PROXY_SECRET: z.string().min(32, "PROXY_SECRET must be at least 32 characters").optional(),
     APP_URL: z.url().optional(),
     SMTP_URL: z.url({ protocol: /^smtps?$/ }).optional(),
     EMAIL_FROM: z.string().min(3).optional(),
   })
   .superRefine((settings, context) => {
     if (settings.NODE_ENV !== "production") return;
-    for (const name of ["APP_URL", "SMTP_URL", "EMAIL_FROM"] as const) {
+    for (const name of ["APP_URL", "SMTP_URL", "EMAIL_FROM", "PROXY_SECRET"] as const) {
       if (!settings[name]) context.addIssue({ code: "custom", path: [name], message: "is needed in production" });
     }
   })

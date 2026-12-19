@@ -45,6 +45,7 @@ services:
       DATABASE_URL: postgresql://bato:bato_dev_password@db:5432/bato_dev
       CORS_ORIGINS: http://localhost:3000
       SMTP_URL: smtp://mailbox:1025
+      PROXY_SECRET: ${PROXY_SECRET:-local-dev-proxy-secret-change-me-please}
       AI_SERVICE_URL: http://ai-service:8000
       AI_SERVICE_API_KEY: ${AI_SERVICE_API_KEY:-local-dev-internal-key-change-me}
     ports:
@@ -62,6 +63,8 @@ services:
       context: ./frontend
       args:
         BACKEND_INTERNAL_URL: http://backend:4000
+    environment:
+      PROXY_SECRET: ${PROXY_SECRET:-local-dev-proxy-secret-change-me-please}
     ports:
       - "3000:3000"
     depends_on:

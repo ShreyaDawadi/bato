@@ -3,8 +3,9 @@
  * Counters live in memory: they reset on restart and are per server process.
  */
 import type { Request } from "express";
-import { ipKeyGenerator, rateLimit } from "express-rate-limit";
+import { rateLimit } from "express-rate-limit";
 import { currentUser } from "./requireAuth.js";
+import { visitorAddress } from "./visitorAddress.js";
 
 const shared = {
   windowMs: 15 * 60_000,
@@ -13,12 +14,11 @@ const shared = {
   message: { error: { code: "RATE_LIMITED", message: "Too many attempts, please try again later" } },
 } as const;
 
-const address = (req: Request) => ipKeyGenerator(req.ip ?? "unknown");
 const emailIn = (req: Request) => {
   const email: unknown = req.body?.email;
   return typeof email === "string" ? email.trim().toLowerCase() : "";
 };
-const accountKey = (req: Request, email: string) => `${address(req)}|${email}`;
+const accountKey = (req: Request, email: string) => `${visitorAddress(req)}|${email}`;
 
 /** 10 wrong passwords per account from one address. Successful logins do not count. */
 export const loginAccountLimit = rateLimit({
@@ -37,14 +37,14 @@ export const loginAddressLimit = rateLimit({
   ...shared,
   limit: 100,
   skipSuccessfulRequests: true,
-  keyGenerator: address,
+  keyGenerator: visitorAddress,
 });
 
 /** 30 sign-up attempts from one address. */
-export const registerLimit = rateLimit({ ...shared, limit: 30, keyGenerator: address });
+export const registerLimit = rateLimit({ ...shared, limit: 30, keyGenerator: visitorAddress });
 
 /** 30 uses of links from emails, or requests for one, from one address. */
-export const linkLimit = rateLimit({ ...shared, limit: 30, keyGenerator: address });
+export const linkLimit = rateLimit({ ...shared, limit: 30, keyGenerator: visitorAddress });
 
 /** 5 emails an hour to one address, so nobody can use Bato to flood a mailbox. */
 export const resetEmailLimit = rateLimit({ ...shared, windowMs: 60 * 60_000, limit: 5, keyGenerator: emailIn });
