@@ -50,7 +50,7 @@ export function RouteStopsField({ rows, search, error, onChange, onSearch }: Pro
   }
 
   const buttonStyle =
-    "h-11 w-11 shrink-0 cursor-pointer rounded-lg text-lg text-primary hover:bg-mint aria-disabled:cursor-default aria-disabled:text-border aria-disabled:hover:bg-transparent";
+    "h-11 w-11 shrink-0 cursor-pointer rounded-lg text-lg text-primary hover:bg-lilac aria-disabled:cursor-default aria-disabled:text-border aria-disabled:hover:bg-transparent";
   return (
     <fieldset className="space-y-4">
       <legend className="text-sm font-semibold text-text">Stops in travel order</legend>

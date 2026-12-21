@@ -4,7 +4,7 @@ import { routeText, typeLabels } from "./suggestionTypes";
 
 const statuses: Record<Suggestion["status"], { label: string; style: string }> = {
   pending: { label: "Waiting for review", style: "bg-warning/15" },
-  approved: { label: "Accepted", style: "bg-mint" },
+  approved: { label: "Accepted", style: "bg-lilac" },
   rejected: { label: "Not accepted", style: "bg-border" },
 };
 

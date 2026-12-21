@@ -1,8 +1,8 @@
 import type { ComponentProps } from "react";
 
 const styles = {
-  primary: "bg-primary text-white hover:bg-primary-deep",
-  quiet: "border border-border bg-surface text-primary hover:bg-mint",
+  primary: "bg-brand text-primary-deep hover:bg-brand-strong",
+  quiet: "border border-border bg-surface text-primary hover:bg-lilac",
 };
 
 type Props = ComponentProps<"button"> & { variant?: keyof typeof styles };

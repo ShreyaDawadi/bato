@@ -87,7 +87,7 @@ function List() {
                 type="button"
                 aria-label={`Remove ${journey.from.name} to ${journey.to.name}`}
                 onClick={() => remove(journey)}
-                className="h-11 w-11 shrink-0 cursor-pointer rounded-lg text-lg text-primary hover:bg-mint"
+                className="h-11 w-11 shrink-0 cursor-pointer rounded-lg text-lg text-primary hover:bg-lilac"
               >
                 ×
               </button>

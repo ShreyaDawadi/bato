@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 const styles = {
-  info: "border-secondary/30 bg-mint",
+  info: "border-secondary/30 bg-lilac",
   warning: "border-warning/50 bg-warning/10",
   error: "border-error/40 bg-error/10",
 };

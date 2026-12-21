@@ -30,17 +30,17 @@ await draw("src/app/apple-icon.png", 180, 180, square);
 // Android may cut off everything outside the middle 80 %.
 await draw(
   "public/icons/icon-maskable-512.png", 512, 512,
-  `<div style="background:#105C4B;height:512px;display:grid;place-items:center"><div style="width:410px">${square}</div></div>`,
+  `<div style="background:#CDB8F2;height:512px;display:grid;place-items:center"><div style="width:410px">${square}</div></div>`,
 );
 await draw(
   "src/app/opengraph-image.png", 1200, 630,
   `<style>
      @font-face { font-family: Heading; font-weight: 200 800; src: url(${await font("plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2")}) }
      @font-face { font-family: Nepali; font-weight: 100 900; src: url(${await font("noto-sans-devanagari/files/noto-sans-devanagari-devanagari-wght-normal.woff2")}) }
-     main { box-sizing: border-box; height: 630px; padding: 90px; background: #f7f9f8; color: #17211e;
-            display: flex; flex-direction: column; justify-content: space-between; border-bottom: 24px solid #105c4b }
-     header { display: flex; align-items: center; gap: 36px; font: 700 92px Heading; color: #092e27 }
-     header div { width: 150px } small { font: 500 64px Nepali; color: #52635b }
+     main { box-sizing: border-box; height: 630px; padding: 90px; background: #fbf6ea; color: #261f33;
+            display: flex; flex-direction: column; justify-content: space-between; border-bottom: 24px solid #cdb8f2 }
+     header { display: flex; align-items: center; gap: 36px; font: 700 92px Heading; color: #3b2a5c }
+     header div { width: 150px } small { font: 500 64px Nepali; color: #5f566e }
      h1 { margin: 0; font: 700 76px/1.15 Heading; letter-spacing: -0.02em }
    </style>
    <main><header><div>${logo}</div>Bato <small>बाटो</small></header><h1>Your smarter way<br>around Kathmandu.</h1></main>`,

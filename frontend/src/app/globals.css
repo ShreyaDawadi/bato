@@ -7,34 +7,38 @@
  * Dark theme values are prepared now and switched on in Phase 9.
  */
 :root {
-  --primary: #105c4b;
-  --primary-deep: #092e27;
-  --secondary: #247b65;
-  --mint: #dff5ec;
+  --primary: #6a4c9c;
+  --primary-deep: #3b2a5c;
+  --secondary: #8466b8;
+  --brand: #cdb8f2;
+  --brand-strong: #bca2ea;
+  --lilac: #eee6fb;
   --accent: #ff914d;
-  --background: #f7f9f8;
-  --surface: #ffffff;
-  --text: #17211e;
-  --muted: #52635b;
-  --border: #e2e8e5;
-  --control: #7b8c84;
+  --background: #fbf6ea;
+  --surface: #fffefa;
+  --text: #261f33;
+  --muted: #5f566e;
+  --border: #e8e0ea;
+  --control: #877b98;
   --success: #15803d;
   --warning: #d97706;
   --error: #dc2626;
 }
 
 [data-theme="dark"] {
-  --primary: #3fb393;
-  --primary-deep: #dff5ec;
-  --secondary: #2f9b7f;
-  --mint: #12352d;
+  --primary: #c4adf0;
+  --primary-deep: #eee6fb;
+  --secondary: #a88bdc;
+  --brand: #57408a;
+  --brand-strong: #6a50a3;
+  --lilac: #33274d;
   --accent: #ff9f63;
-  --background: #0b1513;
-  --surface: #12201d;
-  --text: #e8f0ed;
-  --muted: #9db0a8;
-  --border: #23352f;
-  --control: #6f857c;
+  --background: #14101c;
+  --surface: #1e1829;
+  --text: #f0ebf5;
+  --muted: #b0a5bf;
+  --border: #352b45;
+  --control: #85789a;
   --success: #4ade80;
   --warning: #fbbf24;
   --error: #f87171;
@@ -44,7 +48,9 @@
   --color-primary: var(--primary);
   --color-primary-deep: var(--primary-deep);
   --color-secondary: var(--secondary);
-  --color-mint: var(--mint);
+  --color-brand: var(--brand);
+  --color-brand-strong: var(--brand-strong);
+  --color-lilac: var(--lilac);
   --color-accent: var(--accent);
   --color-background: var(--background);
   --color-surface: var(--surface);
@@ -103,7 +109,7 @@ body {
 /* The browser's own arrow sits against the edge, so draw one with some space. */
 select {
   appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%2352635b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%235f566e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
   background-position: right 1rem center;
   background-repeat: no-repeat;
   background-size: 1rem;
