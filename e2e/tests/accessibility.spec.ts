@@ -26,8 +26,12 @@ async function expectEasyToTap(ui: Ui, name: string) {
   expect.soft(small, name).toEqual([]);
 }
 
+test.beforeEach(({ page }) => page.setViewportSize({ width: 375, height: 740 }));
+
+const demoRoute = () =>
+  value("SELECT id FROM routes WHERE direction_label = 'A to E' AND verification_status = 'demo'");
+
 async function check(ui: Ui, pages: [path: string, shows: string | RegExp][]) {
-  await ui.page.setViewportSize({ width: 375, height: 740 });
   for (const [path, shows] of pages) {
     await ui.page.goto(path);
     await expect(ui.main.getByText(shows).filter({ visible: true }).first(), path).toBeVisible();
@@ -36,9 +40,9 @@ async function check(ui: Ui, pages: [path: string, shows: string | RegExp][]) {
   }
 }
 
-test("pages for everyone", async ({ ui, page }) => {
+test("pages for everyone", async ({ ui }) => {
   const [a, b, g, h] = [await stopId("Demo Stop A"), await stopId("Demo Stop B"), await stopId("Demo Stop G"), await stopId("Demo Stop H")];
-  const route = await value("SELECT id FROM routes WHERE direction_label = 'A to E' AND verification_status = 'demo'");
+  const route = await demoRoute();
   await check(ui, [
     ["/", "Your smarter way"],
     [`/journeys?from=${b}&to=${g}`, "Get off at"],
@@ -56,7 +60,10 @@ test("pages for everyone", async ({ ui, page }) => {
     ["/status", "Running"],
     ["/nothing-here", "Page not found"],
   ]);
+});
 
+test("maps", async ({ ui, page }) => {
+  const [b, g, route] = [await stopId("Demo Stop B"), await stopId("Demo Stop G"), await demoRoute()];
   for (const [path, button] of [[`/routes/${route}`], [`/journeys?from=${b}&to=${g}`, "Show on a map"]] as const) {
     await page.goto(path);
     if (button) await ui.button(button).click();
@@ -64,8 +71,10 @@ test("pages for everyone", async ({ ui, page }) => {
     await expectAccessible(ui, `map on ${path}`);
     await expectEasyToTap(ui, `map on ${path}`);
   }
+});
 
-  // Open lists and messages have colors and names of their own.
+// These have colors and names of their own.
+test("open lists and messages", async ({ ui, page }) => {
   await page.goto("/");
   await ui.field("From").fill("demo");
   await expect(ui.option()).toBeVisible();
@@ -125,6 +134,7 @@ test("pages for users and admins", async ({ ui, signIn }) => {
 
 test("the keyboard shows where you are and can skip the menu", async ({ page, ui, browserName }) => {
   test.skip(browserName === "webkit", "Safari reaches links with Tab only when a setting is on");
+  await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto("/");
   await expect(ui.nav("Log in")).toBeVisible();
   await page.keyboard.press("Tab");
