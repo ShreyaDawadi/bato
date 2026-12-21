@@ -233,8 +233,8 @@ describe("result details", () => {
         verificationStatus: "demo",
         vehicleType: { code: "bus", nameEn: "Bus", nameNe: "बस" },
         stops: [
-          { id: ids.A, name: "Demo Stop A", nameNe: "डेमो स्टप A", verificationStatus: "demo" },
-          { id: ids.B, name: "Demo Stop B", nameNe: "डेमो स्टप B", verificationStatus: "demo" },
+          { id: ids.A, name: "Demo Stop A", nameNe: "डेमो स्टप A", verificationStatus: "demo", location: { latitude: 27.7, longitude: 85.3 } },
+          { id: ids.B, name: "Demo Stop B", nameNe: "डेमो स्टप B", verificationStatus: "demo", location: { latitude: 27.7, longitude: 85.31 } },
         ],
       }],
     });

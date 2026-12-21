@@ -4,6 +4,7 @@ import { StopName } from "@/components/ui/StopName";
 import { VerificationBadge } from "@/components/ui/VerificationBadge";
 import type { Journey, JourneyLeg, JourneyStop } from "@/lib/api";
 import { distanceText } from "@/lib/distance";
+import { JourneyMap } from "./JourneyMap";
 
 const stopsText = (count: number) => `${count} ${count === 1 ? "stop" : "stops"}`;
 
@@ -135,6 +136,7 @@ export function JourneyCard({ journey, from, to }: { journey: Journey; from: Jou
           </>
         )}
       </ol>
+      <JourneyMap journey={journey} from={from} to={to} />
     </article>
   );
 }

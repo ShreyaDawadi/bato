@@ -87,6 +87,19 @@ body {
   @apply rounded font-semibold text-primary underline underline-offset-4 hover:decoration-2;
 }
 
+/* Leaflet's maps: our font, and buttons that are easy to tap. */
+.leaflet-container.leaflet-container {
+  font: inherit;
+}
+.leaflet-container .leaflet-control-zoom.leaflet-bar a {
+  width: 44px;
+  height: 44px;
+  line-height: 44px;
+}
+.map-label {
+  @apply absolute bottom-3 left-0 -translate-x-1/2 rounded-full bg-primary px-2.5 py-0.5 text-sm font-semibold whitespace-nowrap text-surface;
+}
+
 /* The browser's own arrow sits against the edge, so draw one with some space. */
 select {
   appearance: none;

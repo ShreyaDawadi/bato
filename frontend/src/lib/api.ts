@@ -78,9 +78,12 @@ export type Stop = {
   verificationStatus: VerificationStatus;
 };
 
+/** The position of some stops is not known. */
+export type StopOnMap = Stop & { location: { latitude: number; longitude: number } | null };
+
 export type StopMatch = Stop & { matchedAlias: string | null };
 
-export type JourneyStop = Pick<Stop, "id" | "name" | "nameNe" | "verificationStatus">;
+export type JourneyStop = Pick<StopOnMap, "id" | "name" | "nameNe" | "verificationStatus" | "location">;
 
 export type JourneyLeg = {
   /** On foot to the first stop of this bus, in a straight line; 0 = already there. */
@@ -104,7 +107,7 @@ export type Journey = {
   walkToEndMeters: number;
 };
 
-export type JourneySearchResult = { from: Stop; to: Stop; journeys: Journey[] };
+export type JourneySearchResult = { from: StopOnMap; to: StopOnMap; journeys: Journey[] };
 
 export async function searchStops(q: string, signal?: AbortSignal): Promise<StopMatch[]> {
   return (await getJson<{ stops: StopMatch[] }>("/stops", { q }, signal)).stops;
@@ -201,7 +204,7 @@ export type RouteDetails = RouteSummary & {
   lastVerifiedAt: string | null;
   reverseRouteId: string | null;
   /** In travel order. A circular route repeats a stop. */
-  stops: Stop[];
+  stops: StopOnMap[];
 };
 
 /** Empty filters are left out. */

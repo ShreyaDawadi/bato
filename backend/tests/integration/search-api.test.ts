@@ -121,7 +121,7 @@ describe("GET /api/v1/journeys", () => {
   it("returns both stops and the journeys between them", async () => {
     const res = await journeys({ from: ids.B, to: ids.G });
     expect(res.status).toBe(200);
-    expect(res.body.from).toMatchObject({ id: ids.B, name: "Demo Stop B" });
+    expect(res.body.from).toMatchObject({ id: ids.B, name: "Demo Stop B", location: { latitude: 27.7, longitude: 85.31 } });
     expect(res.body.to).toMatchObject({ id: ids.G, name: "Demo Stop G" });
     expect(res.body.journeys[0]).toMatchObject({
       transfers: 1,

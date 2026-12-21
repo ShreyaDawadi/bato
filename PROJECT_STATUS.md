@@ -1,6 +1,6 @@
 # Project Status
 
-_Last updated: 2026-12-18_
+_Last updated: 2026-12-21_
 
 ## Overview
 
@@ -48,13 +48,14 @@ One monorepo: Next.js frontend, Express API, FastAPI AI service, PostgreSQL + Po
 | Ready for hosting: `render.yaml`, `/health/live`, `npm run db:backup` and `db:restore`, [docs/deployment.md](docs/deployment.md) | HTTP tests; a real backup restored into an empty database and compared; not yet tried on the real services |
 | Stops near you on the homepage, and `POST /api/v1/stops/nearby` | 4 HTTP tests, and browser tests with a simulated location, at 320 px, without permission and with a failed request; not tried on a real phone |
 | Walks of up to 500 m to, between and from the buses in the journey search | 8 routing tests, and a browser test at 320 px; distances are straight lines, not checked on the ground |
+| Map on each route page, and "Show on a map" for each journey (Leaflet, OpenStreetMap) | 3 browser tests (direction, change of bus, 320 px, unknown positions, names with HTML) and the accessibility checks; lines are straight, not along the road; not tried on a real phone |
 
 ## Test results
 
-- Backend: 226 passed, 0 failed (Vitest, 2026-12-19)
-- End to end: 109 passed, 1 skipped, 0 failed (55 in Chromium, 54 in WebKit, all four containers, 2026-12-19); see [docs/testing.md](docs/testing.md)
+- Backend: 227 passed, 0 failed (Vitest, 2026-12-21)
+- End to end: 115 passed, 1 skipped, 0 failed (58 in Microsoft Edge, 57 in WebKit, 2026-12-21; the website ran outside Docker); see [docs/testing.md](docs/testing.md)
 - AI service: 4 passed, 0 failed (Pytest, 2026-12-18)
-- Frontend (2026-12-18): lint 0 problems, `tsc` 0 errors, `next build` succeeded
+- Frontend (2026-12-21): lint 0 problems, `tsc` 0 errors, `next build` succeeded
 
 ## Verified on Shreya's Mac (2026-12-18)
 
@@ -71,6 +72,8 @@ One monorepo: Next.js frontend, Express API, FastAPI AI service, PostgreSQL + Po
   WebKit (the engine of Safari) on a computer
 - That link previews find their image once online: Next.js takes the address from Vercel,
   but another host needs `metadataBase` in `frontend/src/app/layout.tsx`
+
+- The frontend Docker image with Leaflet: the build stopped at a very slow download on 2026-12-21
 
 ## Database migrations
 
@@ -125,6 +128,9 @@ AI service: fastapi 0.168.1, uvicorn 0.58, pydantic 2.14, pydantic-settings 2.16
 - The `postgis/postgis` image is Intel-only, so it runs under emulation on Apple Silicon (works, slightly slower).
 - Pytest shows a Starlette deprecation warning about `httpx` in the test client; harmless, to tidy later.
 - Next.js 16 template enables `cacheComponents`; data fetching patterns must respect it.
+
+- Map pictures come from OpenStreetMap's own servers. They are free but only meant for
+  light use: choose a map provider before many people use Bato.
 
 ## Data limitations
 

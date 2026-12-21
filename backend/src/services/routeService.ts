@@ -2,7 +2,7 @@
 import { pool } from "../config/database.js";
 import { loadSql } from "../db/loadSql.js";
 import { escapeLike, normalizeSearchText } from "../utils/searchText.js";
-import type { Stop, VerificationStatus } from "./stopService.js";
+import type { StopOnMap, VerificationStatus } from "./stopService.js";
 
 const LIST_SQL = loadSql("list_routes.sql");
 const DETAILS_SQL = loadSql("route_details.sql");
@@ -26,7 +26,7 @@ export type RouteSummary = RouteBase & {
 export type RouteDetails = RouteBase & {
   lastVerifiedAt: Date | null;
   reverseRouteId: string | null;
-  stops: Stop[];
+  stops: StopOnMap[];
 };
 
 export type RouteFilter = { q?: string; vehicleType?: string; limit: number; offset: number };

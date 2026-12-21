@@ -20,6 +20,9 @@ export type Stop = {
   verificationStatus: VerificationStatus;
 };
 
+/** A stop to draw on a map. The position of some stops is not known. */
+export type StopOnMap = Stop & { location: { latitude: number; longitude: number } | null };
+
 /** matchedAlias is set when the stop was found by another name, not its own. */
 export type StopMatch = Stop & { matchedAlias: string | null };
 
@@ -41,10 +44,12 @@ export async function findNearbyStops(
 }
 
 /** Returns null when the stop does not exist or is not active. */
-export async function getActiveStop(id: string): Promise<Stop | null> {
-  const { rows } = await pool.query<Stop>(
+export async function getActiveStop(id: string): Promise<StopOnMap | null> {
+  const { rows } = await pool.query<StopOnMap>(
     `SELECT id, name, name_ne AS "nameNe", area, municipality, landmark,
-            verification_status AS "verificationStatus"
+            verification_status AS "verificationStatus",
+            CASE WHEN location IS NOT NULL THEN json_build_object(
+              'latitude', ST_Y(location::geometry), 'longitude', ST_X(location::geometry)) END AS location
      FROM stops WHERE id = $1 AND is_active`,
     [id],
   );

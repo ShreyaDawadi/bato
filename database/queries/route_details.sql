@@ -16,7 +16,9 @@ CROSS JOIN LATERAL (
   SELECT json_agg(json_build_object(
            'id', s.id::text, 'name', s.name, 'nameNe', s.name_ne,
            'area', s.area, 'municipality', s.municipality, 'landmark', s.landmark,
-           'verificationStatus', s.verification_status
+           'verificationStatus', s.verification_status,
+           'location', CASE WHEN s.location IS NOT NULL THEN json_build_object(
+             'latitude', ST_Y(s.location::geometry), 'longitude', ST_X(s.location::geometry)) END
          ) ORDER BY rs.stop_order) AS stops
   FROM route_stops rs
   JOIN stops s ON s.id = rs.stop_id AND s.is_active

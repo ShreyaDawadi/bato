@@ -68,6 +68,7 @@ const location = object({
   latitude: { type: "number", minimum: 27.5, maximum: 27.9 },
   longitude: { type: "number", minimum: 85.1, maximum: 85.6 },
 });
+const stopLocation: Json = { ...orNull(location), description: "`null` when the position is not known." };
 
 const schemas: Record<string, Json> = {
   VerificationStatus: {
@@ -77,6 +78,7 @@ const schemas: Record<string, Json> = {
   },
   VehicleType: object({ code: text, nameEn: text, nameNe: text }),
   Stop: object(stopFields),
+  StopOnMap: object({ ...stopFields, location: stopLocation }),
   NearbyStop: object({ ...stopFields, distanceMeters: { type: "integer", description: "In a straight line" } }),
   StopMatch: object({
     ...stopFields,
@@ -87,6 +89,7 @@ const schemas: Record<string, Json> = {
     name: text,
     nameNe: textOrNull,
     verificationStatus: ref("VerificationStatus"),
+    location: stopLocation,
   }),
   JourneyLeg: object({
     walkMeters: { ...count, description: "On foot to the first stop of this bus, in a straight line. 0: already there." },
@@ -120,7 +123,7 @@ const schemas: Record<string, Json> = {
     ...routeFields,
     lastVerifiedAt: orNull(dateTime),
     reverseRouteId: { ...orNull(id), description: "The return route, if there is one." },
-    stops: { ...list(ref("Stop")), description: "In travel order. A circular route repeats a stop." },
+    stops: { ...list(ref("StopOnMap")), description: "In travel order. A circular route repeats a stop." },
   }),
   User: object({
     id,
@@ -391,7 +394,7 @@ export const openApiSpec = {
         responses: {
           200: json(
             "Both stops and the journeys between them",
-            object({ from: ref("Stop"), to: ref("Stop"), journeys: list(ref("Journey")) }),
+            object({ from: ref("StopOnMap"), to: ref("StopOnMap"), journeys: list(ref("Journey")) }),
           ),
           ...errors({
             400: `${INVALID}, or \`SAME_STOP\``,

@@ -1,7 +1,7 @@
-import type { JourneyStop } from "@/lib/api";
+import type { Stop } from "@/lib/api";
 
 /** A stop's name, with the Nepali name after it when there is one. */
-export function StopName({ stop }: { stop: JourneyStop }) {
+export function StopName({ stop }: { stop: Pick<Stop, "name" | "nameNe" | "verificationStatus"> }) {
   return (
     <>
       {stop.name}

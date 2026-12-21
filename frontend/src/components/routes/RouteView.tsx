@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { StopMap } from "@/components/map/StopMap";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { StopName } from "@/components/ui/StopName";
@@ -92,6 +93,15 @@ function Route({ id }: { id: string }) {
       </div>
 
       <TrustNotice statuses={[route.verificationStatus, ...route.stops.map((stop) => stop.verificationStatus)]} />
+
+      {route.stops.length > 0 && (
+        <section aria-labelledby="route-map" className="card">
+          <h2 id="route-map" className="mb-4 font-heading text-lg font-semibold text-text">
+            Map
+          </h2>
+          <StopMap label={`Map of ${route.routeName}`} lines={[{ kind: "ride", stops: route.stops }]} />
+        </section>
+      )}
 
       <section
         aria-labelledby="route-stops"
