@@ -41,6 +41,13 @@ Components: `Button` (`primary` once per form, `quiet` for the rest), `TextField
 `Field` with `controlStyle` for other controls, `Combobox`, `Notice`,
 `VerificationBadge`, `TrustNotice`, `StopName`.
 
+## Maps
+
+`StopMap` draws rides and walks on OpenStreetMap with Leaflet. Everything it shows must
+also be in the text next to it: the map cannot be used with a screen reader. The credit
+below the map has to stay. Give Leaflet names as elements, never as strings: it reads
+strings as HTML.
+
 ## Rules
 
 - Everything to tap is at least 44 px high (`min-h-11`). Links inside a sentence

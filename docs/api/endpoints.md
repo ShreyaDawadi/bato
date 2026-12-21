@@ -72,8 +72,10 @@ nearest first, with the fields of a stop and `distanceMeters` (a straight line).
           "directionLabel": "A to E", "verificationStatus": "demo",
           "vehicleType": { "code": "bus", "nameEn": "Bus", "nameNe": "बस" },
           "stops": [
-            { "id": "18", "name": "Demo Stop B", "nameNe": "डेमो स्टप B", "verificationStatus": "demo" },
-            { "id": "19", "name": "Demo Stop C", "nameNe": "डेमो स्टप C", "verificationStatus": "demo" }
+            { "id": "18", "name": "Demo Stop B", "nameNe": "डेमो स्टप B", "verificationStatus": "demo",
+              "location": { "latitude": 27.7, "longitude": 85.31 } },
+            { "id": "19", "name": "Demo Stop C", "nameNe": "डेमो स्टप C", "verificationStatus": "demo",
+              "location": { "latitude": 27.7, "longitude": 85.32 } }
           ]
         }
       ]
@@ -87,7 +89,8 @@ last bus to the destination, both in a straight line. When the stops are so clos
 can walk, the first journey has no `legs`.
 
 `from` and `to` are shortened here; they have the same fields as a stop in
-`GET /stops`, without `matchedAlias`. No journey found is `200` with an empty
+`GET /stops`, without `matchedAlias` and with `location`. A `location` is `null` when
+the position is not known. No journey found is `200` with an empty
 `journeys` list. Search rules: [routing.md](../architecture/routing.md).
 
 ## `GET /routes`: route list

@@ -96,7 +96,13 @@ describe("GET /api/v1/routes/:id", () => {
       verificationStatus: "demo",
     });
     expect(res.body.route.stops.map((s: { name: string }) => s.name.slice(-1)).join("")).toBe("EDCBA");
-    expect(res.body.route.stops[0]).toMatchObject({ nameNe: "डेमो स्टप E", area: "Demo Area" });
+    expect(res.body.route.stops[0]).toMatchObject({ nameNe: "डेमो स्टप E", area: "Demo Area", location: { latitude: 27.7, longitude: 85.34 } });
+  });
+
+  it("says when the position of a stop is not known", async () => {
+    await pool.query("UPDATE stops SET location = NULL WHERE name = 'Demo Stop B'");
+    const { route } = (await details(ids["DEMO-1 A to E"])).body;
+    expect(route.stops.map((s: { location: unknown }) => s.location === null)).toEqual([false, true, false, false, false]);
   });
 
   it("shows a stop twice on a circular route", async () => {

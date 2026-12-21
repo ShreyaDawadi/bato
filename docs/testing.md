@@ -43,4 +43,5 @@ npm run stack:down
 - Every test also fails when the browser console shows an error or warning.
 - Files run at the same time, so give your stops and routes their own names
   starting with `E2E`, and do not count data that other tests may add.
+- Map pictures are replaced by empty ones, so tests never use OpenStreetMap's servers.
 - Check what people see. Look in the database only for what a page cannot show.

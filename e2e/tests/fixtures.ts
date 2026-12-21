@@ -77,6 +77,10 @@ export const test = base.extend<Fixtures>({
       }
     });
     page.on("pageerror", (error) => problems.push(String(error)));
+    // Tests must not load pictures from the servers of OpenStreetMap.
+    await page.route("https://tile.openstreetmap.org/**", (route) =>
+      route.fulfill({ contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"/>' }),
+    );
     await use(page);
     expect(problems, "problems in the browser console").toEqual([]);
   },

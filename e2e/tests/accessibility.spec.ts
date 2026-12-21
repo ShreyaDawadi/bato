@@ -57,6 +57,14 @@ test("pages for everyone", async ({ ui, page }) => {
     ["/nothing-here", "Page not found"],
   ]);
 
+  for (const [path, button] of [[`/routes/${route}`], [`/journeys?from=${b}&to=${g}`, "Show on a map"]] as const) {
+    await page.goto(path);
+    if (button) await ui.button(button).click();
+    await expect(ui.all(".map-label")).toHaveCount(2);
+    await expectAccessible(ui, `map on ${path}`);
+    await expectEasyToTap(ui, `map on ${path}`);
+  }
+
   // Open lists and messages have colors and names of their own.
   await page.goto("/");
   await ui.field("From").fill("demo");

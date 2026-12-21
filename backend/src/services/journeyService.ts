@@ -10,7 +10,7 @@
  */
 import type { Pool, PoolClient } from "pg";
 import { pool } from "../config/database.js";
-import type { VerificationStatus } from "./stopService.js";
+import type { StopOnMap } from "./stopService.js";
 import { loadSql } from "../db/loadSql.js";
 import { HttpError } from "../utils/httpError.js";
 
@@ -22,12 +22,7 @@ const LEG_DETAILS_SQL = loadSql("leg_details.sql");
 /** The longest single walk, in a straight line. */
 export const MAX_WALK_METERS = 500;
 
-export type JourneyStop = {
-  id: string;
-  name: string;
-  nameNe: string | null;
-  verificationStatus: VerificationStatus;
-};
+export type JourneyStop = Pick<StopOnMap, "id" | "name" | "nameNe" | "verificationStatus" | "location">;
 
 export type JourneyLeg = {
   /** On foot to the first stop of this bus, in a straight line; 0 = you are already there. */
@@ -36,7 +31,7 @@ export type JourneyLeg = {
   routeName: string;
   routeCode: string | null;
   directionLabel: string;
-  verificationStatus: VerificationStatus;
+  verificationStatus: StopOnMap["verificationStatus"];
   vehicleType: { code: string; nameEn: string; nameNe: string };
   /** From the boarding stop to the alighting stop, both included. */
   stops: JourneyStop[];
