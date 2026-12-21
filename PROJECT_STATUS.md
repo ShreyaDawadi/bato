@@ -53,7 +53,7 @@ One monorepo: Next.js frontend, Express API, FastAPI AI service, PostgreSQL + Po
 ## Test results
 
 - Backend: 227 passed, 0 failed (Vitest, 2026-12-21)
-- End to end: 115 passed, 1 skipped, 0 failed (58 in Microsoft Edge, 57 in WebKit, 2026-12-21; the website ran outside Docker); see [docs/testing.md](docs/testing.md)
+- End to end: 115 passed, 1 skipped, 0 failed (58 in Microsoft Edge, 57 in WebKit, 2026-12-21); see [docs/testing.md](docs/testing.md)
 - AI service: 4 passed, 0 failed (Pytest, 2026-12-18)
 - Frontend (2026-12-21): lint 0 problems, `tsc` 0 errors, `next build` succeeded
 
@@ -72,8 +72,6 @@ One monorepo: Next.js frontend, Express API, FastAPI AI service, PostgreSQL + Po
   WebKit (the engine of Safari) on a computer
 - That link previews find their image once online: Next.js takes the address from Vercel,
   but another host needs `metadataBase` in `frontend/src/app/layout.tsx`
-
-- The frontend Docker image with Leaflet: the build stopped at a very slow download on 2026-12-21
 
 ## Database migrations
 
