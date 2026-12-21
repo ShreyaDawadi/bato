@@ -1,6 +1,5 @@
 "use client";
 
-import "leaflet/dist/leaflet.css";
 import { useEffect, useRef, useState } from "react";
 import type { StopOnMap } from "@/lib/api";
 
@@ -94,8 +93,9 @@ export function StopMap({ label, lines }: { label: string; lines: MapLine[] }) {
     let map: ReturnType<typeof draw> | undefined;
     let closed = false;
     // Loaded here because Leaflet needs a browser, and most pages have no map.
-    import("leaflet")
-      .then((module) => {
+    // An import of the styles at the top would load them on every page with a link to a map.
+    Promise.all([import("leaflet"), import("leaflet/dist/leaflet.css")])
+      .then(([module]) => {
         if (!closed) map = draw(module.default, container.current!, JSON.parse(content) as MapLine[]);
       })
       .catch(() => {
