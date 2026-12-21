@@ -12,7 +12,7 @@ function NavLink({ href, label, active }: { href: string; label: string; active:
       <Link
         href={href}
         aria-current={active ? "page" : undefined}
-        className="flex min-h-11 items-center rounded-lg px-2 text-sm font-medium text-muted sm:px-3 hover:bg-mint hover:text-primary aria-[current=page]:text-primary aria-[current=page]:underline aria-[current=page]:decoration-accent aria-[current=page]:decoration-2 aria-[current=page]:underline-offset-8"
+        className="flex min-h-11 items-center rounded-lg px-2 text-sm font-medium text-muted sm:px-3 hover:bg-lilac hover:text-primary aria-[current=page]:text-primary aria-[current=page]:underline aria-[current=page]:decoration-accent aria-[current=page]:decoration-2 aria-[current=page]:underline-offset-8"
       >
         {label}
       </Link>

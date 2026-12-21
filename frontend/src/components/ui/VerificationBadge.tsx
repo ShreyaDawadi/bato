@@ -4,7 +4,7 @@ const badges: Record<VerificationStatus, { label: string; style: string }> = {
   demo: { label: "Demo", style: "bg-accent/20" },
   unverified: { label: "Not verified", style: "bg-warning/15" },
   community: { label: "Reported by users", style: "bg-warning/15" },
-  verified: { label: "Verified", style: "bg-mint" },
+  verified: { label: "Verified", style: "bg-lilac" },
 };
 
 /** Says how far a stop or route can be trusted. Always text, never color alone. */

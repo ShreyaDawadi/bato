@@ -186,7 +186,7 @@ export function Combobox<T extends { id: string }, Found extends T>({
               }}
               onMouseMove={() => setActive(index)}
               onClick={() => choose(item)}
-              className="flex cursor-pointer items-center justify-between gap-3 px-4 py-2.5 aria-selected:bg-mint"
+              className="flex cursor-pointer items-center justify-between gap-3 px-4 py-2.5 aria-selected:bg-lilac"
             >
               {renderOption(item)}
             </li>

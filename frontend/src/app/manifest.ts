@@ -8,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Find local bus journeys across Kathmandu, Lalitpur and Bhaktapur.",
     start_url: "/",
     display: "browser",
-    background_color: "#f7f9f8",
-    theme_color: "#105c4b",
+    background_color: "#fbf6ea",
+    theme_color: "#cdb8f2",
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
       { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },

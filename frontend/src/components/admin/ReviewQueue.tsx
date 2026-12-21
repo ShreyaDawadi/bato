@@ -27,7 +27,7 @@ export function ReviewQueue() {
             type="button"
             aria-pressed={filter.status === status}
             onClick={() => setStatus(filter.status)}
-            className="min-h-11 cursor-pointer rounded-xl border border-border bg-surface px-4 text-sm font-medium text-text hover:bg-mint aria-pressed:border-primary aria-pressed:bg-mint aria-pressed:text-primary"
+            className="min-h-11 cursor-pointer rounded-xl border border-border bg-surface px-4 text-sm font-medium text-text hover:bg-lilac aria-pressed:border-primary aria-pressed:bg-lilac aria-pressed:text-primary"
           >
             {filter.label}
           </button>

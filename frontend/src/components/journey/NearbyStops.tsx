@@ -77,7 +77,7 @@ export function NearbyStops({ onChoose }: { onChoose: (stop: Stop) => void }) {
                     setState({ kind: "idle" });
                     onChoose(stop);
                   }}
-                  className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 px-4 py-2.5 text-left hover:bg-mint"
+                  className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 px-4 py-2.5 text-left hover:bg-lilac"
                 >
                   <span className="min-w-0">
                     <span className="block font-medium text-text">

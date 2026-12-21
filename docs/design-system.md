@@ -16,15 +16,17 @@ A road from an orange bus stop to a location pin: "from here to there".
 
 | Name | Use |
 |---|---|
-| `primary`, `primary-deep` | Main buttons, links, start and end of a journey |
-| `mint` | Selected or pointed at, friendly messages |
+| `brand`, `brand-strong` (pastel purple) | Main buttons and the logo, with `primary-deep` text. Too light for text |
+| `primary`, `primary-deep` (deep purple) | Links, the name in the header, start and end of a journey |
+| `background`, `surface` (ivory) | The page, and the cards on it |
+| `lilac` | Selected or pointed at, friendly messages |
 | `accent` (orange) | Small marks only: the current page, a change of bus. Too light for text |
 | `text`, `muted` | Text, and text that matters less |
 | `border` | Edges of cards and lines, for decoration |
 | `control` | Edges of form fields, dark enough to see where to type |
 | `success`, `warning`, `error` | Dots, edges and tints. Message text stays in `text` |
 
-Use the names (`bg-primary`), never a color code. Color never says something
+Use the names (`bg-brand`), never a color code. Color never says something
 alone: a badge has a word, an error has a sentence. The dark theme values are
 prepared but not switched on.
 
@@ -34,7 +36,7 @@ prepared but not switched on.
 |---|---|
 | `page-title` | The one `h1` of a page |
 | `section-title` | An `h2` |
-| `card` | A white box with one thing in it |
+| `card` | An ivory box with one thing in it |
 | `link` | A link, or a button that looks like one |
 
 Components: `Button` (`primary` once per form, `quiet` for the rest), `TextField`,

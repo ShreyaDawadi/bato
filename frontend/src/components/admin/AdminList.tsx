@@ -48,7 +48,7 @@ export function AdminList<T extends Item>(props: Props<T>) {
     <div className="space-y-6">
       <Link
         href={`${path}/new`}
-        className="inline-flex min-h-11 items-center rounded-xl bg-primary px-5 font-semibold text-white hover:bg-primary-deep"
+        className="inline-flex min-h-11 items-center rounded-xl bg-brand px-5 font-semibold text-primary-deep hover:bg-brand-strong"
       >
         Add a {noun[0]}
       </Link>
