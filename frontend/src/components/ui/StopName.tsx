@@ -7,7 +7,7 @@ import type { Stop } from "@/lib/api";
  * A stop's name, with the name in the other language after it when there is one:
  * on English pages the English name first, on Nepali pages the Nepali one.
  */
-export function StopName({ stop }: { stop: Pick<Stop, "name" | "nameNe" | "verificationStatus"> }) {
+export function StopName({ stop }: { stop: Pick<Stop, "name" | "nameNe"> }) {
   const language = useLanguage();
   if (language === "ne" && stop.nameNe) {
     return (

@@ -142,6 +142,13 @@ const schemas: Record<string, Json> = {
     isAvailable: { type: "boolean", description: "False while one of the stops is hidden." },
     createdAt: dateTime,
   }),
+  Place: object({
+    stop: ref("Stop"),
+    kind: { type: "string", enum: ["home", "work", "other"] },
+    label: { ...textOrNull, description: "The name the user chose; null for home and work." },
+    isAvailable: { type: "boolean", description: "False while the stop is hidden." },
+    createdAt: dateTime,
+  }),
   AdminStop: object({
     ...stopFields,
     location: orNull(location),
@@ -321,6 +328,13 @@ const savedJourneyParams = ["fromStopId", "toStopId"].map((name) => ({
   required: true,
   schema: id,
 }));
+const stopIdInPath = { name: "stopId", in: "path", required: true, schema: id };
+const placeInput: Json = {
+  oneOf: [
+    object({ kind: { type: "string", enum: ["home", "work"] } }),
+    object({ kind: { const: "other" }, label: { type: "string", minLength: 1, maxLength: 40 } }),
+  ],
+};
 const loginNeeded = [{ session: [] }];
 const userAnswer = object({ user: ref("User") });
 
@@ -340,6 +354,7 @@ export const openApiSpec = {
     { name: "Accounts", description: "Login is kept in an HttpOnly cookie for 30 days." },
     { name: "Suggestions", description: "Reports that wait for review. They never change data by themselves." },
     { name: "Saved journeys", description: "Login needed. Everyone sees only their own." },
+    { name: "Places", description: "Stops a user often travels from or to. Login needed; only their own." },
     { name: "Admin", description: "Only for accounts with the role `admin`." },
     { name: "System" },
   ],
@@ -654,6 +669,51 @@ export const openApiSpec = {
         parameters: savedJourneyParams,
         responses: {
           204: { description: "It is not saved any more" },
+          ...errors({ 400: INVALID, 401: LOGIN, 403: CSRF }),
+        },
+      },
+    },
+    "/places": {
+      get: {
+        tags: ["Places"],
+        operationId: "listPlaces",
+        summary: "Your places: home, work, then the others by name",
+        security: loginNeeded,
+        responses: {
+          200: json("All of them, at most 20", object({ places: list(ref("Place")) })),
+          ...errors({ 401: LOGIN }),
+        },
+      },
+    },
+    "/places/{stopId}": {
+      put: {
+        tags: ["Places"],
+        operationId: "savePlace",
+        summary: "Save a stop as a place, or change one",
+        description: "A new home or work replaces the old one. Saving the same stop again changes its kind or name.",
+        security: loginNeeded,
+        parameters: [stopIdInPath],
+        requestBody: body(placeInput, { kind: "other", label: "Grandmother" }),
+        responses: {
+          200: json("The place", object({ place: ref("Place") })),
+          ...errors({
+            400: INVALID,
+            401: LOGIN,
+            403: CSRF,
+            404: "`STOP_NOT_FOUND`",
+            409: "`TOO_MANY_PLACES`: 20 places are saved already",
+          }),
+        },
+      },
+      delete: {
+        tags: ["Places"],
+        operationId: "removePlace",
+        summary: "Remove a place",
+        description: "Also succeeds when the stop was not a place.",
+        security: loginNeeded,
+        parameters: [stopIdInPath],
+        responses: {
+          204: { description: "It is not a place any more" },
           ...errors({ 400: INVALID, 401: LOGIN, 403: CSRF }),
         },
       },

@@ -184,6 +184,15 @@ describe("real answers match the description", () => {
     await check("delete", savedPath, saved, 204);
     await check("delete", savedPath, "/saved-journeys/a/b", 400);
 
+    const placePath = "/places/{stopId}";
+    await check("put", placePath, `/places/${ids.a}`, 200, { kind: "home" });
+    await check("put", placePath, `/places/${ids.g}`, 200, { kind: "other", label: "Grandmother" });
+    await check("put", placePath, `/places/${ids.a}`, 400, { kind: "home", label: "No" });
+    await check("put", placePath, "/places/999999999", 404, { kind: "work" });
+    await check("get", "/places", "/places", 200);
+    await check("delete", placePath, `/places/${ids.a}`, 204);
+    await check("delete", placePath, "/places/a", 400);
+
     const review = `/admin/suggestions/${mine.body.suggestions.find((s: { type: string }) => s.type === "other").id}/review`;
     const reviewPath = "/admin/suggestions/{id}/review";
     await check("get", "/admin/suggestions", "/admin/suggestions", 403);
@@ -252,7 +261,7 @@ describe("real answers match the description", () => {
     const withBody = Object.entries(paths).flatMap(([path, ops]) =>
       Object.entries(ops).filter(([, op]) => op.requestBody).map(([method, op]) => ({ path, method, op })),
     );
-    expect(withBody).toHaveLength(12);
+    expect(withBody).toHaveLength(13);
     for (const { path, method, op } of withBody) {
       const { example } = (op.requestBody as { content: Record<string, { example: unknown }> }).content[
         "application/json"

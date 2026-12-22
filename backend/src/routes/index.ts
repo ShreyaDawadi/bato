@@ -10,6 +10,7 @@ import { authRouter } from "./authRoutes.js";
 import { docsRouter } from "./docsRoutes.js";
 import { healthRouter } from "./healthRoutes.js";
 import { journeyRouter } from "./journeyRoutes.js";
+import { placeRouter } from "./placeRoutes.js";
 import { routeRouter } from "./routeRoutes.js";
 import { savedJourneyRouter } from "./savedJourneyRoutes.js";
 import { stopRouter } from "./stopRoutes.js";
@@ -23,6 +24,7 @@ export const featureRouters: Record<string, Router> = {
   "/routes": routeRouter,
   "/journeys": journeyRouter,
   "/saved-journeys": savedJourneyRouter,
+  "/places": placeRouter,
   "/suggestions": suggestionRouter,
   "/admin": adminRouter,
 };

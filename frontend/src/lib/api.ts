@@ -405,3 +405,28 @@ export function saveJourney(from: string, to: string): Promise<unknown> {
 export function unsaveJourney(from: string, to: string): Promise<void> {
   return requestJson(`/saved-journeys/${from}/${to}`, { method: "DELETE" });
 }
+
+export type PlaceKind = "home" | "work" | "other";
+export type Place = {
+  stop: Stop;
+  kind: PlaceKind;
+  /** Only for "other"; the website names home and work in the language of the page. */
+  label: string | null;
+  /** False while the stop is hidden. */
+  isAvailable: boolean;
+};
+export type PlaceInput = { kind: "home" | "work" } | { kind: "other"; label: string };
+
+/** The logged-in user's places: home, work, then the others by name. */
+export async function fetchPlaces(signal?: AbortSignal): Promise<Place[]> {
+  return (await requestJson<{ places: Place[] }>("/places", { signal, cache: "no-store" })).places;
+}
+
+/** Saves a stop as a place, or changes one. A new home or work replaces the old one. */
+export async function savePlace(stopId: string, input: PlaceInput): Promise<Place> {
+  return (await postJson<{ place: Place }>(`/places/${stopId}`, input, "PUT")).place;
+}
+
+export function removePlace(stopId: string): Promise<void> {
+  return requestJson(`/places/${stopId}`, { method: "DELETE" });
+}
