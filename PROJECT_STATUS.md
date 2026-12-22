@@ -49,13 +49,14 @@ One monorepo: Next.js frontend, Express API, FastAPI AI service, PostgreSQL + Po
 | Stops near you on the homepage, and `POST /api/v1/stops/nearby` | 4 HTTP tests, and browser tests with a simulated location, at 320 px, without permission and with a failed request; not tried on a real phone |
 | Journeys with two or three changes (`routingGraph.ts`), only when shorter than all with fewer changes | 6 routing tests (chains, walks between buses, inactive stops and routes, no route twice, no pointless change) and a browser test; 75 ms in the worst case on a generated network of 2,000 stops and 400 routes |
 | Dark colors that follow the device, and a "Colors" choice in the footer | 2 browser tests (choice kept after reload and applied before the page is drawn; contrast of 5 pages in dark colors); checked that the early script causes no React warning |
+| Installable app, and saved or opened journeys without a connection (`public/sw.js`) | A browser test in Edge and WebKit: offline reload, saved journey opened offline, offline page, copies deleted at logout; not tried on a real phone or after installing |
 | Walks of up to 500 m to, between and from the buses in the journey search | 8 routing tests, and a browser test at 320 px; distances are straight lines, not checked on the ground |
 | Map on each route page, and "Show on a map" for each journey (Leaflet, OpenStreetMap) | 3 browser tests (direction, change of bus, 320 px, unknown positions, names with HTML) and the accessibility checks; lines are straight, not along the road; not tried on a real phone |
 
 ## Test results
 
 - Backend: 233 passed, 0 failed (Vitest, 2026-12-22)
-- End to end: 125 passed, 1 skipped, 0 failed (63 in Microsoft Edge, 62 in WebKit, 2026-12-22); see [docs/testing.md](docs/testing.md)
+- End to end: 127 passed, 1 skipped, 0 failed (64 in Microsoft Edge, 63 in WebKit, 2026-12-22); see [docs/testing.md](docs/testing.md)
 - AI service: 4 passed, 0 failed (Pytest, 2026-12-18)
 - Frontend (2026-12-21): lint 0 problems, `tsc` 0 errors, `next build` succeeded
 

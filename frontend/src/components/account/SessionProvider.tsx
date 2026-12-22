@@ -5,8 +5,10 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import { fetchCurrentUser, type User } from "@/lib/api";
 
 type Session = {
-  /** undefined: not known yet. null: a guest. */
+  /** undefined: not known yet, or no connection. null: a guest. */
   user: User | null | undefined;
+  /** No connection when the site opened: saved journeys may be on this device. */
+  offline: boolean;
   setUser: (user: User | null) => void;
 };
 
@@ -14,6 +16,7 @@ const SessionContext = createContext<Session | null>(null);
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null | undefined>(undefined);
+  const [offline, setOffline] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -22,14 +25,17 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setUser((current) => (current === undefined ? found : current));
     fetchCurrentUser(controller.signal)
       .then(setIfUnknown)
-      .catch(() => {
-        // Searching works without an account, so a failure here just means "guest".
-        if (!controller.signal.aborted) setIfUnknown(null);
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) return;
+        // The device has no connection: who it is stays unknown.
+        if (error instanceof TypeError && !navigator.onLine) setOffline(true);
+        // Searching works without an account, so any other failure just means "guest".
+        else setIfUnknown(null);
       });
     return () => controller.abort();
   }, []);
 
-  return <SessionContext value={{ user, setUser }}>{children}</SessionContext>;
+  return <SessionContext value={{ user, setUser, offline }}>{children}</SessionContext>;
 }
 
 export function useSession(): Session {

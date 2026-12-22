@@ -2,21 +2,34 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useSession } from "@/components/account/SessionProvider";
+import { savedText } from "@/components/layout/Offline";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
-import { fetchSavedJourneys, unsaveJourney, type SavedJourney } from "@/lib/api";
+import { API_BASE, fetchSavedJourneys, journeysPath, unsaveJourney, type SavedJourney } from "@/lib/api";
 import { JourneyLink } from "./JourneyLink";
 
-/** Nothing for guests. The key starts again when someone else logs in. */
+/** Nothing for guests. The key starts again when someone else logs in. Without a
+ * connection, the list saved on this device is shown, if there is one. */
 export function SavedJourneys() {
-  const { user } = useSession();
-  return user ? <List key={user.id} /> : null;
+  const { user, offline } = useSession();
+  if (user) return <List key={user.id} />;
+  return offline ? <List key="offline" offline /> : null;
+}
+
+/** While online, asks for the results of each saved journey, so that the service
+ * worker has them when there is no connection (see public/sw.js). */
+function keepForOffline(journeys: SavedJourney[]) {
+  if (!navigator.serviceWorker?.controller) return;
+  for (const { from, to, isAvailable } of journeys.slice(0, 10)) {
+    if (isAvailable) fetch(`${API_BASE}${journeysPath(from.id, to.id)}`).catch(() => {});
+  }
 }
 
 const keyOf = ({ from, to }: SavedJourney) => `${from.id}-${to.id}`;
 
-function List() {
+function List({ offline = false }: { offline?: boolean }) {
   const [journeys, setJourneys] = useState<SavedJourney[]>();
+  const [savedAt, setSavedAt] = useState<string | null>(null);
   const [failure, setFailure] = useState<"load" | "remove">();
   // Changing this number loads the list again.
   const [attempt, setAttempt] = useState(0);
@@ -26,14 +39,19 @@ function List() {
     const controller = new AbortController();
     fetchSavedJourneys(controller.signal)
       .then((found) => {
-        setJourneys(found);
+        setJourneys(found.journeys);
+        setSavedAt(found.savedAt);
         setFailure(undefined);
+        if (!found.savedAt) keepForOffline(found.journeys);
       })
       .catch(() => {
         if (!controller.signal.aborted) setFailure("load");
       });
     return () => controller.abort();
   }, [attempt]);
+
+  // Offline and nothing on this device: say nothing, as for a guest.
+  if (offline && failure === "load") return null;
 
   async function remove(journey: SavedJourney) {
     setFailure(undefined);
@@ -66,6 +84,7 @@ function List() {
         </>
       )}
       {failure === "remove" && <Notice kind="error">The journey could not be removed. Please try again.</Notice>}
+      {savedAt && <p className="text-sm text-muted">{savedText(savedAt)}</p>}
       {journeys?.length === 0 && (
         <p className="text-muted">None yet. Search for a journey, then choose “Save journey”.</p>
       )}

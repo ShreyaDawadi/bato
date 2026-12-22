@@ -51,6 +51,16 @@ Components: `Button` (`primary` once per form, `quiet` for the rest), `TextField
 `Field` with `controlStyle` for other controls, `Combobox`, `Notice`,
 `VerificationBadge`, `TrustNotice`, `StopName`.
 
+## Offline and installing
+
+Bato can be added to a phone's home screen and opens in its own window
+(`app/manifest.ts`). The service worker `public/sw.js` keeps the pages, and the
+answers for journeys, saved journeys and routes, so they work without a connection.
+An answer from the device says how old it is ("Offline copy from …"). Pages with a
+login form or a private link, and anything about logging in, are never kept; logging
+out deletes the kept answers. The service worker only runs in a built website, not in
+`npm run dev`.
+
 ## Maps
 
 `StopMap` draws rides and walks on OpenStreetMap with Leaflet. Everything it shows must

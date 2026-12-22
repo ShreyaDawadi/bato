@@ -8,12 +8,15 @@ import "./globals.css";
 import Link from "next/link";
 import { SessionProvider } from "@/components/account/SessionProvider";
 import { SiteHeader } from "@/components/layout/SiteHeader";
+import { OfflineNotice, RegisterServiceWorker } from "@/components/layout/Offline";
 import { ThemeChoice, ThemeScript } from "@/components/layout/ThemeChoice";
 
 export const metadata: Metadata = {
   title: { default: "Bato — Your smarter way around Kathmandu", template: "%s · Bato" },
   description: "Find local bus journeys across Kathmandu, Lalitpur and Bhaktapur.",
   openGraph: { siteName: "Bato", type: "website", locale: "en" },
+  // On an iPhone, "Add to Home Screen" opens Bato in its own window.
+  appleWebApp: { capable: true, title: "Bato", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {
@@ -39,6 +42,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </a>
         <SessionProvider>
           <SiteHeader />
+          <OfflineNotice />
+          <RegisterServiceWorker />
           <main id="content" tabIndex={-1} className="outline-none mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:px-6 sm:py-12">
             {children}
           </main>

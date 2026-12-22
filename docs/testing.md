@@ -41,6 +41,9 @@ npm run stack:down
 - Start from `ui`, `page` and `signIn` in `e2e/tests/fixtures.ts`. `signIn()`
   creates an account without the login form; `signIn("admin")` makes an admin.
 - Every test also fails when the browser console shows an error or warning.
+  A test that expects a message names it with `test.use({ expectedConsole: /…/ })`.
+- Service workers are blocked, because requests they answer cannot be intercepted with
+  `page.route()`. Only `tests/offline.spec.ts` allows them.
 - Files run at the same time, so give your stops and routes their own names
   starting with `E2E`, and do not count data that other tests may add.
 - Map pictures are replaced by empty ones, so tests never use OpenStreetMap's servers.

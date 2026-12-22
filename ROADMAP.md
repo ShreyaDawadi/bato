@@ -69,7 +69,7 @@ Items are ticked only after they are implemented **and** verified.
 ## Version 2 — Advanced transportation system
 - [ ] Phase 7 — Maps (done: nearby stops with PostGIS and geolocation, walking connections, routes and journeys on a map)
 - [ ] Phase 8 — Graph routing (Dijkstra), multi-transfer, fares (done: journeys with up to three changes, found in rounds like RAPTOR; fares need real fare data first)
-- [ ] Phase 9 — Accounts, dashboard, favorites, preferences, English/Nepali, dark mode, PWA, offline saved journeys (done: dark mode)
+- [ ] Phase 9 — Accounts, dashboard, favorites, preferences, English/Nepali, dark mode, PWA, offline saved journeys (done: dark mode, installable app, offline saved journeys)
 
 **Milestone: V2 complete**
 
