@@ -214,6 +214,8 @@ export type RouteListItem = RouteSummary & {
   totalStops: number;
   firstStop: string | null;
   lastStop: string | null;
+  firstStopNe: string | null;
+  lastStopNe: string | null;
 };
 
 export type RouteDetails = RouteSummary & {

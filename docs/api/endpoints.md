@@ -115,13 +115,15 @@ the position is not known. No journey found is `200` with an empty
       "id": "9", "routeName": "Demo Line 2", "routeCode": "DEMO-2",
       "directionLabel": "F to G", "verificationStatus": "demo",
       "vehicleType": { "code": "microbus", "nameEn": "Microbus", "nameNe": "माइक्रोबस" },
-      "totalStops": 3, "firstStop": "Demo Stop F", "lastStop": "Demo Stop G"
+      "totalStops": 3, "firstStop": "Demo Stop F", "lastStop": "Demo Stop G",
+      "firstStopNe": "डेमो स्टप F", "lastStopNe": "डेमो स्टप G"
     }
   ]
 }
 ```
 
 - Each direction is its own route, so a two-way line appears twice.
+- `firstStopNe` and `lastStopNe` are the Nepali names of the same stops, or `null`.
 - `total` counts every match, not only this page.
 - `totalStops` counts all stops on the route, including the first. (`stopCount`
   in a journey does not count the stop where you board.)

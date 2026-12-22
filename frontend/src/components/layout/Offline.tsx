@@ -41,8 +41,7 @@ export function OfflineNotice() {
 
 /** "Offline copy from 22 Dec, 10:30" for an answer the service worker kept. */
 export function savedText(text: Text, savedAt: string) {
-  const when = new Date(savedAt).toLocaleString(text.locale, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-  return text.offline.copyFrom(when);
+  return text.offline.copyFrom(text.dateTime(new Date(savedAt)));
 }
 
 /** Forgets the stored answers, for example after logging out. */

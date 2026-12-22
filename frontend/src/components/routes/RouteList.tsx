@@ -166,7 +166,11 @@ function Matches({ q, vehicleType }: { q: string; vehicleType: string }) {
               <span className="block text-sm text-muted">
                 {route.firstStop === null
                   ? text.routes.noStops
-                  : text.routes.firstToLast(route.firstStop, route.lastStop!, route.totalStops)}
+                  : text.routes.firstToLast(
+                      names.stop({ name: route.firstStop, nameNe: route.firstStopNe }),
+                      names.stop({ name: route.lastStop!, nameNe: route.lastStopNe }),
+                      route.totalStops,
+                    )}
               </span>
             </Link>
           </li>

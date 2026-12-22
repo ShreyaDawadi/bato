@@ -118,6 +118,8 @@ const schemas: Record<string, Json> = {
     totalStops: { ...count, description: "All stops on the route, including the first." },
     firstStop: textOrNull,
     lastStop: textOrNull,
+    firstStopNe: { ...textOrNull, description: "The Nepali name of the first stop, if it has one." },
+    lastStopNe: { ...textOrNull, description: "The Nepali name of the last stop, if it has one." },
   }),
   RouteDetails: object({
     ...routeFields,

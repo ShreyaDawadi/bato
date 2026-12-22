@@ -1,6 +1,6 @@
 /** Every page except admin also exists in Nepali, at the same address under /ne. */
 import AxeBuilder from "@axe-core/playwright";
-import { stopId, value } from "./database.js";
+import { query, stopId, value } from "./database.js";
 import { expect, test } from "./fixtures.js";
 
 const demoRoute = () =>
@@ -53,6 +53,23 @@ test("a journey is described in Nepali, with Nepali stop names first", async ({ 
   await expect(ui.link("डेमो स्टप B देखि डेमो स्टप G सम्म")).toBeVisible();
   await page.goto("/");
   await expect(ui.link("Demo Stop B to Demo Stop G")).toBeVisible();
+});
+
+test("route lists and dates are in Nepali too", async ({ page, ui, signIn }) => {
+  await page.goto("/ne/routes?q=demo");
+  await expect(ui.main.getByText(/^डेमो स्टप A देखि डेमो स्टप E सम्म · [०-९]+ स्टप$/).first()).toBeVisible();
+
+  // Midday, so the date is the same in every time zone.
+  const { id } = await signIn();
+  await query(
+    `INSERT INTO suggestions (user_id, type, message, created_at)
+     VALUES ($1, 'other', 'A suggestion with a known date', '2026-03-05T12:00:00Z')`,
+    [id],
+  );
+  await page.goto("/ne/suggestions");
+  await expect(ui.main.locator("time")).toHaveText("५ मार्च २०२६");
+  await page.goto("/suggestions");
+  await expect(ui.main.locator("time")).toHaveText("5 Mar 2026");
 });
 
 test("forms explain mistakes in Nepali", async ({ page, ui }) => {

@@ -9,10 +9,14 @@ import type { Text } from "./en";
 const DIGITS = "०१२३४५६७८९";
 const devanagari = (text: string) => text.replace(/[0-9]/g, (digit) => DIGITS[Number(digit)]!);
 const number = (value: number) => devanagari(String(value));
+const MONTHS = ["जनवरी", "फेब्रुअरी", "मार्च", "अप्रिल", "मे", "जुन", "जुलाई", "अगस्ट", "सेप्टेम्बर", "अक्टोबर", "नोभेम्बर", "डिसेम्बर"];
+const dayAndMonth = (date: Date) => `${number(date.getDate())} ${MONTHS[date.getMonth()]}`;
+const twoDigits = (value: number) => devanagari(String(value).padStart(2, "0"));
 
 export const ne: Text = {
-  locale: "ne-NP",
   number,
+  date: (date: Date) => `${dayAndMonth(date)} ${number(date.getFullYear())}`,
+  dateTime: (date: Date) => `${dayAndMonth(date)}, ${twoDigits(date.getHours())}:${twoDigits(date.getMinutes())}`,
   distance: (meters: number) =>
     meters < 995
       ? `${number(Math.max(10, Math.round(meters / 10) * 10))} मिटर`

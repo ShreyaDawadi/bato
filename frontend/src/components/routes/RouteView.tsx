@@ -91,7 +91,7 @@ function Route({ id }: { id: string }) {
           <p className="text-sm text-muted">
             {text.route.lastChecked}{" "}
             <time dateTime={route.lastVerifiedAt}>
-              {new Intl.DateTimeFormat(text.locale, { dateStyle: "medium" }).format(new Date(route.lastVerifiedAt))}
+              {text.date(new Date(route.lastVerifiedAt))}
             </time>
           </p>
         )}

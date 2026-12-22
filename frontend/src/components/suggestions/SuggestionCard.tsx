@@ -42,7 +42,7 @@ export function SuggestionCard({ suggestion, senderName, children }: Props) {
       <p className="mt-2 text-sm break-words text-muted">
         {words.sent} {senderName && words.sentBy(senderName)}
         <time dateTime={suggestion.createdAt}>
-          {new Intl.DateTimeFormat(text.locale, { dateStyle: "medium" }).format(new Date(suggestion.createdAt))}
+          {text.date(new Date(suggestion.createdAt))}
         </time>
       </p>
       {children}
