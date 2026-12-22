@@ -5,14 +5,17 @@
  * shapes the result:
  *   1. find the stops within a short walk of the start and the destination,
  *   2. find direct and one-transfer journeys between them (route ids and positions only),
- *   3. put them in order: fewest changes first, then fewest stops and least walking,
- *   4. load names and stop lists for the journeys that are returned.
+ *   3. if there are not enough, look for journeys with more changes in the graph
+ *      (routingGraph.ts), but only ones with fewer stops than all of the above,
+ *   4. put them in order: fewest changes first, then fewest stops and least walking,
+ *   5. load names and stop lists for the journeys that are returned.
  */
 import type { Pool, PoolClient } from "pg";
 import { pool } from "../config/database.js";
 import type { StopOnMap } from "./stopService.js";
 import { loadSql } from "../db/loadSql.js";
 import { HttpError } from "../utils/httpError.js";
+import { findMoreChanges } from "./routingGraph.js";
 
 export const DIRECT_SQL = loadSql("direct_journeys.sql");
 export const ONE_TRANSFER_SQL = loadSql("one_transfer_journeys.sql");
@@ -47,8 +50,8 @@ export type Journey = {
   walkToEndMeters: number;
 };
 
-type Ride = { walkMeters: number; routeId: string; boardOrder: number; alightOrder: number };
-type Candidate = { stopCount: number; rides: Ride[]; walkToEndMeters: number };
+export type Ride = { walkMeters: number; routeId: string; boardOrder: number; alightOrder: number };
+export type Candidate = { stopCount: number; rides: Ride[]; walkToEndMeters: number };
 type Reachable = { side: "start" | "end"; id: string; meters: number };
 
 type DirectRow = {
@@ -88,10 +91,14 @@ export function searchParams(reachable: Reachable[], toStopId: string, limit: nu
     onFoot ?? 3 * MAX_WALK_METERS + 1,
     limit,
   ];
-  return { onFoot, params };
+  return { onFoot, params, start, end, walkLimit: params[4] as number };
 }
 
-/** Returns an empty list when no direct or one-transfer journey exists. */
+/** The measure all journeys are sorted by: stops, and 100 m on foot like one stop. */
+const cost = ({ stopCount, rides, walkToEndMeters }: Candidate) =>
+  stopCount + rides.reduce((sum, r) => sum + r.walkMeters, walkToEndMeters) / 100;
+
+/** Returns an empty list when no journey with at most MAX_TRANSFERS changes exists. */
 export async function findJourneys(
   fromStopId: string,
   toStopId: string,
@@ -101,12 +108,12 @@ export async function findJourneys(
     throw new HttpError(400, "SAME_STOP", "Start and destination must be different stops");
   }
   const { rows: reachable } = await db.query<Reachable>(WALKING_SQL, [fromStopId, toStopId, MAX_WALK_METERS]);
-  const { onFoot, params } = searchParams(reachable, toStopId, limit);
+  const { onFoot, params, start, end, walkLimit } = searchParams(reachable, toStopId, limit);
   const direct = await db.query<DirectRow>(DIRECT_SQL, params);
   const transfer = await db.query<TransferRow>(ONE_TRANSFER_SQL, [...params, MAX_WALK_METERS]);
 
-  // Each query is already sorted, so walking-direct-transfer is the final order.
-  const candidates: Candidate[] = [
+  // Each query is already sorted, so walking-direct-transfer-more is the final order.
+  const found: Candidate[] = [
     ...(onFoot === undefined ? [] : [{ stopCount: 0, rides: [], walkToEndMeters: onFoot }]),
     ...direct.rows.map((r) => ({
       stopCount: r.stop_count,
@@ -133,7 +140,12 @@ export async function findJourneys(
       ],
       walkToEndMeters: r.walk_after,
     })),
-  ].slice(0, limit);
+  ];
+  if (found.length < limit) {
+    const beat = Math.min(...found.map(cost));
+    found.push(...(await findMoreChanges(db, { start, end, maxWalkMeters: MAX_WALK_METERS, walkLimit, beat })));
+  }
+  const candidates = found.slice(0, limit);
   if (candidates.length === 0) return [];
 
   const rides = candidates.flatMap((c) => c.rides);

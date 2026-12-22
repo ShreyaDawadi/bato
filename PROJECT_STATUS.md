@@ -47,13 +47,14 @@ One monorepo: Next.js frontend, Express API, FastAPI AI service, PostgreSQL + Po
 | Limits per visitor behind the website (`frontend/src/proxy.ts`, `visitorAddress.ts`) | 4 HTTP tests (separate visitors, invented addresses, IPv6) and a browser-stack test through the website; not yet tried on a real host |
 | Ready for hosting: `render.yaml`, `/health/live`, `npm run db:backup` and `db:restore`, [docs/deployment.md](docs/deployment.md) | HTTP tests; a real backup restored into an empty database and compared; not yet tried on the real services |
 | Stops near you on the homepage, and `POST /api/v1/stops/nearby` | 4 HTTP tests, and browser tests with a simulated location, at 320 px, without permission and with a failed request; not tried on a real phone |
+| Journeys with two or three changes (`routingGraph.ts`), only when shorter than all with fewer changes | 6 routing tests (chains, walks between buses, inactive stops and routes, no route twice, no pointless change) and a browser test; 75 ms in the worst case on a generated network of 2,000 stops and 400 routes |
 | Walks of up to 500 m to, between and from the buses in the journey search | 8 routing tests, and a browser test at 320 px; distances are straight lines, not checked on the ground |
 | Map on each route page, and "Show on a map" for each journey (Leaflet, OpenStreetMap) | 3 browser tests (direction, change of bus, 320 px, unknown positions, names with HTML) and the accessibility checks; lines are straight, not along the road; not tried on a real phone |
 
 ## Test results
 
-- Backend: 227 passed, 0 failed (Vitest, 2026-12-21)
-- End to end: 119 passed, 1 skipped, 0 failed (60 in Microsoft Edge, 59 in WebKit, 2026-12-21); see [docs/testing.md](docs/testing.md)
+- Backend: 233 passed, 0 failed (Vitest, 2026-12-22)
+- End to end: 121 passed, 1 skipped, 0 failed (61 in Microsoft Edge, 60 in WebKit, 2026-12-22); see [docs/testing.md](docs/testing.md)
 - AI service: 4 passed, 0 failed (Pytest, 2026-12-18)
 - Frontend (2026-12-21): lint 0 problems, `tsc` 0 errors, `next build` succeeded
 

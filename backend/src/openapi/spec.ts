@@ -383,7 +383,8 @@ export const openApiSpec = {
         operationId: "findJourneys",
         summary: "Journeys between two stops",
         description:
-          "Direct journeys first, then journeys with one change; few stops and little walking first. " +
+          "Fewest changes first, at most 3; few stops and little walking first. " +
+          "A journey with more changes is only listed when it has fewer stops than all with fewer changes. " +
           "Includes walks of up to 500 m to, between and from the buses. " +
           "No journey is a normal answer with an empty list.",
         parameters: [

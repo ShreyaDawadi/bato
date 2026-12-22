@@ -2,12 +2,14 @@
  * Measures the journey queries on a large generated network.
  *
  * Creates 2,000 stops and 400 routes of 30 stops, prints EXPLAIN ANALYZE for
- * both searches, then rolls everything back, so nothing is kept.
+ * both searches and times the graph search for more changes, then rolls
+ * everything back, so nothing is kept.
  *
  * Usage (from backend/):  npm run db:explain
  */
 import { pool } from "../src/config/database.js";
 import { DIRECT_SQL, MAX_WALK_METERS, ONE_TRANSFER_SQL, searchParams, WALKING_SQL } from "../src/services/journeyService.js";
+import { findMoreChanges } from "../src/services/routingGraph.js";
 
 const client = await pool.connect();
 try {
@@ -44,7 +46,7 @@ try {
     WHERE route_id = (SELECT min(id) FROM routes WHERE route_code = 'BENCH')`);
   const ends = [rows[0].a, rows[0].b, MAX_WALK_METERS];
   const reachable = await client.query(WALKING_SQL, ends);
-  const { params } = searchParams(reachable.rows, rows[0].b, 5);
+  const { params, start, end, walkLimit } = searchParams(reachable.rows, rows[0].b, 5);
   console.log(`${reachable.rowCount} stops within a walk of the start or the destination`);
 
   for (const [title, sql, values] of [
@@ -57,6 +59,18 @@ try {
     console.log(`\n=== ${title} (${found.rowCount} results) ===`);
     for (const row of plan.rows) console.log(row["QUERY PLAN"]);
   }
+
+  // The worst case: nothing to beat, so every round runs. Includes loading the network.
+  const times: number[] = [];
+  let found = 0;
+  for (let run = 0; run < 6; run++) {
+    const began = performance.now();
+    found = (await findMoreChanges(client, { start, end, maxWalkMeters: MAX_WALK_METERS, walkLimit, beat: Infinity })).length;
+    if (run > 0) times.push(performance.now() - began); // the first run warms the cache
+  }
+  times.sort((a, b) => a - b);
+  console.log(`\n=== More changes, graph search (${found} results) ===`);
+  console.log(`median of 5 runs: ${times[2]!.toFixed(1)} ms (fastest ${times[0]!.toFixed(1)}, slowest ${times[4]!.toFixed(1)})`);
 } finally {
   await client.query("ROLLBACK");
   client.release();
