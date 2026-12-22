@@ -1,12 +1,13 @@
-import type { Metadata } from "next";
+import { serverText, titleFrom } from "@/i18n/server";
 import { ResetPassword } from "@/components/account/ResetPassword";
 
-export const metadata: Metadata = { title: "Choose a new password" };
+export const generateMetadata = titleFrom((text) => text.reset.pageTitle);
 
-export default function ResetPasswordPage() {
+export default async function ResetPasswordPage() {
+  const text = await serverText();
   return (
     <div className="mx-auto max-w-md space-y-6">
-      <h1 className="page-title">Choose a new password</h1>
+      <h1 className="page-title">{text.reset.pageTitle}</h1>
       <ResetPassword />
     </div>
   );

@@ -5,6 +5,7 @@ import { useSession } from "@/components/account/SessionProvider";
 import { savedText } from "@/components/layout/Offline";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
+import { useNames, useText } from "@/i18n/navigation";
 import { API_BASE, fetchSavedJourneys, journeysPath, unsaveJourney, type SavedJourney } from "@/lib/api";
 import { JourneyLink } from "./JourneyLink";
 
@@ -28,6 +29,9 @@ function keepForOffline(journeys: SavedJourney[]) {
 const keyOf = ({ from, to }: SavedJourney) => `${from.id}-${to.id}`;
 
 function List({ offline = false }: { offline?: boolean }) {
+  const text = useText();
+  const { saved } = text;
+  const names = useNames();
   const [journeys, setJourneys] = useState<SavedJourney[]>();
   const [savedAt, setSavedAt] = useState<string | null>(null);
   const [failure, setFailure] = useState<"load" | "remove">();
@@ -73,20 +77,20 @@ function List({ offline = false }: { offline?: boolean }) {
         tabIndex={-1}
         className="section-title focus:outline-none"
       >
-        Saved journeys
+        {saved.heading}
       </h2>
       {failure === "load" && (
         <>
-          <Notice kind="error">Your saved journeys could not be loaded.</Notice>
+          <Notice kind="error">{saved.failed}</Notice>
           <Button variant="quiet" onClick={() => setAttempt(attempt + 1)}>
-            Try again
+            {text.common.tryAgain}
           </Button>
         </>
       )}
-      {failure === "remove" && <Notice kind="error">The journey could not be removed. Please try again.</Notice>}
-      {savedAt && <p className="text-sm text-muted">{savedText(savedAt)}</p>}
+      {failure === "remove" && <Notice kind="error">{saved.removeFailed}</Notice>}
+      {savedAt && <p className="text-sm text-muted">{savedText(text, savedAt)}</p>}
       {journeys?.length === 0 && (
-        <p className="text-muted">None yet. Search for a journey, then choose “Save journey”.</p>
+        <p className="text-muted">{saved.none}</p>
       )}
       {journeys && journeys.length > 0 && (
         <ul className="space-y-2">
@@ -97,14 +101,14 @@ function List({ offline = false }: { offline?: boolean }) {
                   <JourneyLink from={journey.from} to={journey.to} />
                 ) : (
                   <p className="rounded-xl border border-border px-4 py-2 break-words text-muted">
-                    {journey.from.name} to {journey.to.name}
-                    <span className="block text-sm">One of these stops is not available at the moment.</span>
+                    {text.between(names.stop(journey.from), names.stop(journey.to))}
+                    <span className="block text-sm">{saved.unavailable}</span>
                   </p>
                 )}
               </div>
               <button
                 type="button"
-                aria-label={`Remove ${journey.from.name} to ${journey.to.name}`}
+                aria-label={saved.remove(names.stop(journey.from), names.stop(journey.to))}
                 onClick={() => remove(journey)}
                 className="h-11 w-11 shrink-0 cursor-pointer rounded-lg text-lg text-primary hover:bg-lilac"
               >

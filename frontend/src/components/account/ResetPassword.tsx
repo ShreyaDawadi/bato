@@ -1,40 +1,36 @@
 "use client";
 
-import { Link } from "@/i18n/navigation";
+import { useText } from "@/i18n/navigation";
+import type { Text } from "@/i18n/text";
+import { LinkedText } from "@/components/ui/LinkedText";
 import { useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { ApiError, resetPassword } from "@/lib/api";
 import { newPasswordError, PasswordField } from "./PasswordField";
 import { useSession } from "./SessionProvider";
-import { INCOMPLETE_LINK, useLinkToken } from "./useLinkToken";
+import { useLinkToken } from "./useLinkToken";
 
 export function ResetPassword() {
   const token = useLinkToken();
+  const { verify } = useText();
   if (token === undefined) return null;
-  if (token === null) return <Notice kind="error">{INCOMPLETE_LINK}</Notice>;
+  if (token === null) return <Notice kind="error">{verify.incomplete}</Notice>;
   return <Form key={token} token={token} />;
 }
 
-function explain(error: unknown): ReactNode {
+function explain(text: Text, error: unknown): ReactNode {
   const code = error instanceof ApiError ? error.code : "";
   if (code === "LINK_INVALID") {
-    return (
-      <>
-        This link does not work any more. Links work once, for 1 hour.{" "}
-        <Link href="/forgot-password" className="link">
-          Ask for a new one
-        </Link>
-        .
-      </>
-    );
+    return <LinkedText parts={text.reset.invalid} href="/forgot-password" />;
   }
-  if (code === "RATE_LIMITED") return "Too many attempts. Please wait 15 minutes and try again.";
-  return "Something went wrong. Please try again.";
+  if (code === "RATE_LIMITED") return text.login.errors.rateLimited;
+  return text.login.errors.failed;
 }
 
 function Form({ token }: { token: string }) {
   const id = useId();
+  const text = useText();
   const { setUser } = useSession();
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string>();
@@ -46,7 +42,7 @@ function Form({ token }: { token: string }) {
     event.preventDefault();
     if (busy.current) return;
     setFailure(null);
-    const found = newPasswordError(password);
+    const found = newPasswordError(text, password);
     setError(found);
     if (found) {
       document.getElementById(id)?.focus();
@@ -59,7 +55,7 @@ function Form({ token }: { token: string }) {
       setUser(null); // every device is logged out, this one too
       setDone(true);
     } catch (problem) {
-      setFailure(explain(problem));
+      setFailure(explain(text, problem));
     } finally {
       busy.current = false;
     }
@@ -69,11 +65,7 @@ function Form({ token }: { token: string }) {
     return (
       <div role="status">
         <Notice kind="info">
-          <strong>Your password is changed.</strong> Every device was logged out.{" "}
-          <Link href="/login" className="link">
-            Log in with your new password
-          </Link>
-          .
+          <strong>{text.reset.doneLead}</strong> <LinkedText parts={text.reset.done} href="/login" />
         </Notice>
       </div>
     );
@@ -83,7 +75,7 @@ function Form({ token }: { token: string }) {
       {failure && <Notice kind="error">{failure}</Notice>}
       <PasswordField
         id={id}
-        label="New password"
+        label={text.reset.newPassword}
         isNew
         value={password}
         error={error}
@@ -93,7 +85,7 @@ function Form({ token }: { token: string }) {
         }}
       />
       <Button type="submit" className="w-full">
-        Save new password
+        {text.reset.save}
       </Button>
     </form>
   );

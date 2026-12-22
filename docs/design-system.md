@@ -61,6 +61,26 @@ login form or a private link, and anything about logging in, are never kept; log
 out deletes the kept answers. The service worker only runs in a built website, not in
 `npm run dev`.
 
+## English and Nepali
+
+Every page except admin is in both languages. English pages keep their plain
+addresses (`/routes`); Nepali pages are the same address under `/ne` (`/ne/routes`).
+`frontend/src/proxy.ts` sends plain addresses to `app/[lang]` as English, and an
+old `/en/...` address to the plain one. The footer links to the same page in the
+other language.
+
+- All words are in `frontend/src/i18n/en.ts` and `ne.ts`. TypeScript refuses `ne.ts`
+  when an entry is missing. Admin pages keep their English words in their own files.
+- Client components use `useText()`; server components and metadata use
+  `await serverText()` (`i18n/server.ts`).
+- Write links with `Link` and `useRouter` from `@/i18n/navigation`, never from Next.js
+  directly: they keep the language of the page.
+- On Nepali pages, stop and vehicle names show the Nepali name first (`useNames()`,
+  `StopName`), and numbers and dates use Devanagari digits.
+- A sentence with a link in the middle is `{ before, link, after }` in the dictionary,
+  shown with `LinkedText`, because the word order differs between the languages.
+- The Nepali text has not been read by a native speaker yet.
+
 ## Maps
 
 `StopMap` draws rides and walks on OpenStreetMap with Leaflet. Everything it shows must
@@ -75,7 +95,8 @@ strings as HTML.
 - The ring around the focused element comes from `globals.css`. Do not remove it
   or add another.
 - Pages work at 320 px wide without scrolling sideways.
-- Nepali text gets `lang="ne"`, so it has the right font and line height.
+- Text in the other language than the page gets its own `lang`, so it has the right
+  font and line height.
 - Short sentences and everyday words. An error says what to do next.
 
 `e2e/tests/accessibility.spec.ts` checks contrast, names and tap sizes on every

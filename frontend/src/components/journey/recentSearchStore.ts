@@ -7,7 +7,7 @@ import type { Stop } from "@/lib/api";
  * The last searches, kept only in this browser. They work without an account,
  * and Bato's server never stores where someone travels.
  */
-type StopName = Pick<Stop, "id" | "name">;
+type StopName = Pick<Stop, "id" | "name"> & { nameNe?: string | null };
 export type RecentSearch = { from: StopName; to: StopName };
 
 const STORAGE_KEY = "bato.recentSearches";
@@ -18,7 +18,8 @@ const isStopName = (value: unknown): value is StopName =>
   typeof value === "object" &&
   value !== null &&
   typeof (value as StopName).id === "string" &&
-  typeof (value as StopName).name === "string";
+  typeof (value as StopName).name === "string" &&
+  ((value as StopName).nameNe == null || typeof (value as StopName).nameNe === "string");
 
 /** Anything can be in browser storage, so check it. */
 function parse(text: string | null): RecentSearch[] {
@@ -75,7 +76,8 @@ export const useRecentSearches = () => useSyncExternalStore(subscribe, read, () 
 
 export function addRecentSearch(from: StopName, to: StopName) {
   const others = read().filter((search) => search.from.id !== from.id || search.to.id !== to.id);
-  const search = { from: { id: from.id, name: from.name }, to: { id: to.id, name: to.name } };
+  const keep = ({ id, name, nameNe }: StopName) => ({ id, name, nameNe: nameNe ?? null });
+  const search = { from: keep(from), to: keep(to) };
   write([search, ...others].slice(0, MAX_SEARCHES));
 }
 

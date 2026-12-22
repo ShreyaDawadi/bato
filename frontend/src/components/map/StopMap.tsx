@@ -1,9 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useLanguage } from "@/i18n/navigation";
+import { stopNameIn, TEXT } from "@/i18n/text";
+import type { Language } from "@/i18n/config";
 import type { StopOnMap } from "@/lib/api";
 
-type MapStop = Pick<StopOnMap, "id" | "name" | "location">;
+type MapStop = Pick<StopOnMap, "id" | "name" | "location"> & { nameNe?: string | null };
 /** Stops in travel order. Each line starts where the one before it ends. */
 export type MapLine = { kind: "ride" | "walk"; stops: MapStop[] };
 
@@ -21,7 +24,8 @@ function textElement(text: string, className = "") {
   return element;
 }
 
-function draw(L: Leaflet, container: HTMLElement, lines: MapLine[]) {
+function draw(L: Leaflet, container: HTMLElement, lines: MapLine[], language: Language) {
+  const words = TEXT[language].map;
   const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const map = L.map(container, {
     attributionControl: false, // the credit is in the text below the map
@@ -49,7 +53,7 @@ function draw(L: Leaflet, container: HTMLElement, lines: MapLine[]) {
 
   const mark = (stop: MapStop, className: string, radius: number) =>
     L.circleMarker(toPoint(stop), { className: `${className} fill-surface`, radius, weight: 4, fillOpacity: 1 })
-      .bindTooltip(textElement(stop.name), { direction: "bottom", offset: [0, 8] })
+      .bindTooltip(textElement(stopNameIn(language, stop)), { direction: "bottom", offset: [0, 8] })
       .addTo(map);
   for (const { stops } of placed) for (const stop of stops) mark(stop, "stroke-secondary", 5);
   // Where one line ends and the next begins, you change.
@@ -70,10 +74,10 @@ function draw(L: Leaflet, container: HTMLElement, lines: MapLine[]) {
   const first = lines[0]?.stops[0];
   const last = lines.at(-1)?.stops.at(-1);
   if (first && last && first.id === last.id) {
-    if (isPlaced(first)) label(first, all.length > 1 ? "Start and end" : "Start");
+    if (isPlaced(first)) label(first, all.length > 1 ? words.startAndEnd : words.start);
   } else {
-    if (last && isPlaced(last)) label(last, "End");
-    if (first && isPlaced(first)) label(first, "Start");
+    if (last && isPlaced(last)) label(last, words.end);
+    if (first && isPlaced(first)) label(first, words.start);
   }
   return map;
 }
@@ -81,6 +85,8 @@ function draw(L: Leaflet, container: HTMLElement, lines: MapLine[]) {
 /** Everything the map shows is also in the list of stops next to it. */
 export function StopMap({ label, lines }: { label: string; lines: MapLine[] }) {
   const container = useRef<HTMLDivElement>(null);
+  const language = useLanguage();
+  const { map: words } = TEXT[language];
   const [failed, setFailed] = useState(false);
   const stops = lines.flatMap((line) => line.stops);
   const missing = new Set(stops.filter((stop) => !isPlaced(stop)).map((stop) => stop.id)).size;
@@ -96,7 +102,7 @@ export function StopMap({ label, lines }: { label: string; lines: MapLine[] }) {
     // An import of the styles at the top would load them on every page with a link to a map.
     Promise.all([import("leaflet"), import("leaflet/dist/leaflet.css")])
       .then(([module]) => {
-        if (!closed) map = draw(module.default, container.current!, JSON.parse(content) as MapLine[]);
+        if (!closed) map = draw(module.default, container.current!, JSON.parse(content) as MapLine[], language);
       })
       .catch(() => {
         if (!closed) setFailed(true);
@@ -105,10 +111,10 @@ export function StopMap({ label, lines }: { label: string; lines: MapLine[] }) {
       closed = true;
       map?.remove();
     };
-  }, [content, hasMap]);
+  }, [content, hasMap, language]);
 
-  if (!hasMap) return <p className="text-muted">The positions of these stops are not known yet.</p>;
-  if (failed) return <p className="text-muted">The map could not be loaded. Reload the page to try again.</p>;
+  if (!hasMap) return <p className="text-muted">{words.unknown}</p>;
+  if (failed) return <p className="text-muted">{words.failed}</p>;
   return (
     <div className="space-y-2">
       {/* isolate: Leaflet's layers must not cover the menu or an open list. */}
@@ -119,13 +125,13 @@ export function StopMap({ label, lines }: { label: string; lines: MapLine[] }) {
         className="isolate h-72 rounded-xl border border-border bg-background sm:h-96"
       />
       <p className="text-sm text-muted">
-        <span className="hidden pointer-coarse:inline">Move the map with two fingers. </span>
-        The lines go straight from stop to stop, not along the road.
-        {lines.some(({ kind }) => kind === "walk") && " Dotted lines are walks."}
-        {missing > 0 && ` ${missing} ${missing === 1 ? "stop is" : "stops are"} missing: the position is not known yet.`}{" "}
-        Map ©{" "}
+        <span className="hidden pointer-coarse:inline">{words.twoFingers}</span>
+        {words.straight}
+        {lines.some(({ kind }) => kind === "walk") && words.walks}
+        {missing > 0 && words.missing(missing)}{" "}
+        {words.credit}{" "}
         <a href="https://www.openstreetmap.org/copyright" className="underline hover:text-primary">
-          OpenStreetMap contributors
+          {TEXT[language].site.osmContributors}
         </a>
       </p>
     </div>

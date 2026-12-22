@@ -1,6 +1,6 @@
 "use client";
 
-import { Link, usePathname } from "@/i18n/navigation";
+import { Link, usePathname, useText } from "@/i18n/navigation";
 import { Suspense } from "react";
 import { useSession } from "@/components/account/SessionProvider";
 import { BatoLogo } from "@/components/brand/BatoLogo";
@@ -21,16 +21,17 @@ function NavLink({ href, label, active }: { href: string; label: string; active:
 
 function NavLinks({ pathname }: { pathname: string }) {
   const { user } = useSession();
+  const { nav } = useText();
   return (
     <ul className="flex gap-1">
-      <NavLink href="/" label="Journeys" active={pathname === "/" || pathname === "/journeys"} />
-      <NavLink href="/routes" label="Routes" active={pathname.startsWith("/routes")} />
+      <NavLink href="/" label={nav.journeys} active={pathname === "/" || pathname === "/journeys"} />
+      <NavLink href="/routes" label={nav.routes} active={pathname.startsWith("/routes")} />
       {/* An empty space until we know, so "Log in" does not flash for someone who already is. */}
       {user === undefined && <li className="w-17 sm:w-19" aria-hidden />}
       {user === null && (
-        <NavLink href="/login" label="Log in" active={pathname === "/login" || pathname === "/register"} />
+        <NavLink href="/login" label={nav.logIn} active={pathname === "/login" || pathname === "/register"} />
       )}
-      {user && <NavLink href="/account" label="Account" active={pathname === "/account"} />}
+      {user && <NavLink href="/account" label={nav.account} active={pathname === "/account"} />}
     </ul>
   );
 }
@@ -40,14 +41,15 @@ function CurrentNavLinks() {
 }
 
 export function SiteHeader() {
+  const { site } = useText();
   return (
     <header className="border-b border-border bg-surface">
       <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-6">
         <Link href="/" className="inline-flex min-h-11 items-center rounded-lg">
           <BatoLogo size={36} />
-          <span className="sr-only">, home</span>
+          <span className="sr-only">{site.home}</span>
         </Link>
-        <nav aria-label="Main">
+        <nav aria-label={site.mainMenu}>
           {/* A route's address (/routes/5) is unknown when its page is built, so
               the links are built without a highlight and get it in the browser. */}
           <Suspense fallback={<NavLinks pathname="" />}>

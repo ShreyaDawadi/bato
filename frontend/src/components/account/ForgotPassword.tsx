@@ -5,10 +5,13 @@ import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { TextField } from "@/components/ui/TextField";
 import { ApiError, requestPasswordReset } from "@/lib/api";
-import { EMAIL_ERROR, looksLikeEmail } from "./PasswordField";
+import { useText } from "@/i18n/navigation";
+import { looksLikeEmail } from "./PasswordField";
 
 export function ForgotPassword() {
   const id = useId();
+  const text = useText();
+  const words = text.forgot;
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string>();
   const [message, setMessage] = useState<string>();
@@ -16,7 +19,7 @@ export function ForgotPassword() {
   const busy = useRef(false);
 
   function showError() {
-    setError(EMAIL_ERROR);
+    setError(text.login.errors.email);
     document.getElementById(id)?.focus();
   }
 
@@ -32,30 +35,31 @@ export function ForgotPassword() {
     } catch (failure) {
       const code = failure instanceof ApiError ? failure.code : "";
       if (code === "VALIDATION_ERROR") showError();
-      else if (code === "RATE_LIMITED") setMessage("Too many requests. Please try again in an hour.");
-      else setMessage("Something went wrong. Please try again.");
+      else if (code === "RATE_LIMITED") setMessage(words.rateLimited);
+      else setMessage(text.login.errors.failed);
     } finally {
       busy.current = false;
     }
   }
 
   if (sentTo) {
+    const sent = words.sent(sentTo);
     return (
       <div role="status">
         <Notice kind="info">
-          <strong>Look in your inbox.</strong> If <span className="break-words">{sentTo}</span> has an account, we
-          sent a link to it. The link works for 1 hour. If nothing arrives, look in your spam folder.
+          <strong>{words.sentLead}</strong> {sent.before} <span className="break-words">{sent.email}</span>{" "}
+          {sent.after}
         </Notice>
       </div>
     );
   }
   return (
     <form noValidate onSubmit={handleSubmit} className="space-y-5 card">
-      <p className="text-muted">We send you a link to choose a new password.</p>
+      <p className="text-muted">{words.intro}</p>
       {message && <Notice kind="error">{message}</Notice>}
       <TextField
         id={id}
-        label="Email"
+        label={text.login.email}
         type="email"
         autoComplete="username"
         value={email}
@@ -66,7 +70,7 @@ export function ForgotPassword() {
         }}
       />
       <Button type="submit" className="w-full">
-        Send the link
+        {words.send}
       </Button>
     </form>
   );

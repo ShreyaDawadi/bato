@@ -1,6 +1,8 @@
 "use client";
 
-import { Link } from "@/i18n/navigation";
+import { LinkedText } from "@/components/ui/LinkedText";
+import { useText } from "@/i18n/navigation";
+import type { Text } from "@/i18n/text";
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { StopPicker, type StopChoice } from "@/components/journey/StopPicker";
 import { Button } from "@/components/ui/Button";
@@ -15,34 +17,23 @@ import {
   type SuggestionType,
 } from "@/lib/api";
 import { RoutePicker } from "./RoutePicker";
-import { routeText, typeLabels } from "./suggestionTypes";
+import { routeText } from "./suggestionTypes";
 
 type Errors = { stop?: string; route?: string; message?: string };
 
 // The same limits as the API, which checks them again.
 const MESSAGE_MIN = 10;
 const MESSAGE_MAX = 2000;
-const MESSAGE_HINT = "English or Nepali. Say where it is and what is different.";
 
-function explain(error: unknown): ReactNode {
+function explain({ suggestions: { form } }: Text, error: unknown): ReactNode {
   const code = error instanceof ApiError ? error.code : "";
   if (code === "LOGIN_REQUIRED") {
-    return (
-      <>
-        Your login has ended. Copy your text, then{" "}
-        <Link href="/login?next=/suggestions" className="font-semibold underline">
-          log in again
-        </Link>
-        .
-      </>
-    );
+    return <LinkedText parts={form.loginEnded} href="/login?next=/suggestions" className="font-semibold underline" />;
   }
-  if (code === "RATE_LIMITED") return "You can send 10 suggestions a day. Please come back tomorrow.";
-  if (code === "EMAIL_NOT_VERIFIED") return "Please confirm your email address first. Your account page shows how.";
-  if (code === "STOP_NOT_FOUND" || code === "ROUTE_NOT_FOUND") {
-    return "That stop or route does not exist any more. Please choose another one.";
-  }
-  return "Your suggestion could not be sent. Please try again.";
+  if (code === "RATE_LIMITED") return form.rateLimited;
+  if (code === "EMAIL_NOT_VERIFIED") return form.notVerified;
+  if (code === "STOP_NOT_FOUND" || code === "ROUTE_NOT_FOUND") return form.gone;
+  return form.failed;
 }
 
 type Props = {
@@ -54,6 +45,8 @@ type Props = {
 
 export function SuggestionForm({ initialType, initialRouteId, onSent }: Props) {
   const id = useId();
+  const text = useText();
+  const { form, types } = text.suggestions;
   const [type, setType] = useState(initialType);
   const [stop, setStop] = useState<StopChoice>({ text: "", item: null });
   const [route, setRoute] = useState<Choice<RouteName>>({ text: "", item: null });
@@ -83,12 +76,12 @@ export function SuggestionForm({ initialType, initialRouteId, onSent }: Props) {
     setFailure(null);
     setSent(false);
 
-    const text = message.trim();
+    const trimmed = message.trim();
     const found: Errors = {};
-    if (type === "wrong_stop" && !stop.item) found.stop = "Choose a stop from the list.";
-    if (type === "wrong_route" && !route.item) found.route = "Choose a route from the list.";
-    if (text.length < MESSAGE_MIN) found.message = `Write at least ${MESSAGE_MIN} characters.`;
-    else if (text.length > MESSAGE_MAX) found.message = `Use at most ${MESSAGE_MAX} characters. You have ${text.length}.`;
+    if (type === "wrong_stop" && !stop.item) found.stop = form.chooseStop;
+    if (type === "wrong_route" && !route.item) found.route = form.chooseRoute;
+    if (trimmed.length < MESSAGE_MIN) found.message = form.tooShort(MESSAGE_MIN);
+    else if (trimmed.length > MESSAGE_MAX) found.message = form.tooLong(MESSAGE_MAX, trimmed.length);
     setErrors(found);
     const first = (["stop", "route", "message"] as const).find((name) => found[name]);
     if (first) {
@@ -101,7 +94,7 @@ export function SuggestionForm({ initialType, initialRouteId, onSent }: Props) {
     try {
       await sendSuggestion({
         type,
-        message: text,
+        message: trimmed,
         ...(type === "wrong_stop" && { stopId: stop.item!.id }),
         ...(type === "wrong_route" && { routeId: route.item!.id }),
       });
@@ -111,7 +104,7 @@ export function SuggestionForm({ initialType, initialRouteId, onSent }: Props) {
       setStop({ text: "", item: null });
       setRoute({ text: "", item: null });
     } catch (error) {
-      setFailure(explain(error)); // the text stays, so nothing has to be typed again
+      setFailure(explain(text, error)); // the text stays, so nothing has to be typed again
     } finally {
       busy.current = false;
       setSending(false);
@@ -126,7 +119,7 @@ export function SuggestionForm({ initialType, initialRouteId, onSent }: Props) {
     >
       {failure && <Notice kind="error">{failure}</Notice>}
 
-      <Field id={`${id}-type`} label="What is it about?">
+      <Field id={`${id}-type`} label={form.about}>
         <select
           id={`${id}-type`}
           value={type}
@@ -136,7 +129,7 @@ export function SuggestionForm({ initialType, initialRouteId, onSent }: Props) {
           }}
           className={`h-12 ${controlStyle}`}
         >
-          {Object.entries(typeLabels).map(([value, label]) => (
+          {Object.entries(types).map(([value, label]) => (
             <option key={value} value={value}>
               {label}
             </option>
@@ -147,7 +140,7 @@ export function SuggestionForm({ initialType, initialRouteId, onSent }: Props) {
       {type === "wrong_stop" && (
         <StopPicker
           id={`${id}-stop`}
-          label="Which stop?"
+          label={form.whichStop}
           field={stop}
           error={errors.stop}
           onChange={(field) => {
@@ -159,7 +152,7 @@ export function SuggestionForm({ initialType, initialRouteId, onSent }: Props) {
       {type === "wrong_route" && (
         <RoutePicker
           id={`${id}-route`}
-          label="Which route?"
+          label={form.whichRoute}
           field={route}
           error={errors.route}
           onChange={(field) => {
@@ -171,12 +164,12 @@ export function SuggestionForm({ initialType, initialRouteId, onSent }: Props) {
 
       <Field
         id={`${id}-message`}
-        label="What should we know?"
-        hint={MESSAGE_HINT}
+        label={form.message}
+        hint={form.hint}
         error={errors.message}
       >
         <textarea
-          {...describe({ id: `${id}-message`, hint: MESSAGE_HINT, error: errors.message })}
+          {...describe({ id: `${id}-message`, hint: form.hint, error: errors.message })}
           rows={5}
           value={message}
           onChange={(event) => {
@@ -189,10 +182,10 @@ export function SuggestionForm({ initialType, initialRouteId, onSent }: Props) {
 
       <div>
         <Button type="submit" className="w-full sm:w-auto">
-          {sending ? "Sending…" : "Send suggestion"}
+          {sending ? form.sending : form.send}
         </Button>
         <div role="status" className="not-empty:mt-4">
-          {sent && <Notice kind="info">Thank you. Your suggestion is waiting for review.</Notice>}
+          {sent && <Notice kind="info">{form.thanks}</Notice>}
         </div>
       </div>
     </form>

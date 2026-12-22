@@ -11,13 +11,22 @@ import { controlStyle } from "./Field";
 /** What is typed, and the item it stands for once one is chosen from the list. */
 export type Choice<T> = { text: string; item: T | null };
 
+/** The messages around the list, in the language of the page. */
+export type ComboboxText = {
+  placeholder: string;
+  searching: string;
+  failed: string;
+  none: string;
+  found: (count: number) => string;
+  suggestions: (label: string) => string;
+};
+
 type Results<T> = { kind: "loading" } | { kind: "error" } | { kind: "loaded"; items: T[] };
 
 type Props<T, Found extends T> = {
   id: string;
   label: string;
-  /** What the list contains, e.g. "stop" and "stops". */
-  noun: [one: string, many: string];
+  text: ComboboxText;
   field: Choice<T>;
   error?: string;
   onChange: (field: Choice<T>) => void;
@@ -33,7 +42,7 @@ const TYPING_PAUSE_MS = 250;
 export function Combobox<T extends { id: string }, Found extends T>({
   id,
   label,
-  noun: [one, many],
+  text,
   field,
   error,
   onChange,
@@ -112,11 +121,11 @@ export function Combobox<T extends { id: string }, Found extends T>({
 
   const message =
     results.kind === "loading"
-      ? "Searching…"
+      ? text.searching
       : results.kind === "error"
-        ? `The ${many} could not be loaded. Please try again.`
+        ? text.failed
         : results.items.length === 0
-          ? `No ${one} found. Check the spelling, or try part of the name.`
+          ? text.none
           : null;
 
   return (
@@ -137,7 +146,7 @@ export function Combobox<T extends { id: string }, Found extends T>({
         aria-describedby={error ? `${id}-error` : undefined}
         autoComplete="off"
         maxLength={100}
-        placeholder={`Type a ${one} name`}
+        placeholder={text.placeholder}
         value={field.text}
         onChange={(event) => {
           // Editing the text means the earlier choice no longer counts.
@@ -172,7 +181,7 @@ export function Combobox<T extends { id: string }, Found extends T>({
         <ul
           id={`${id}-list`}
           role="listbox"
-          aria-label={`${label} suggestions`}
+          aria-label={text.suggestions(label)}
           className="max-h-80 overflow-y-auto"
         >
           {items.map((item, index) => (
@@ -194,7 +203,7 @@ export function Combobox<T extends { id: string }, Found extends T>({
         </ul>
       </div>
       <p role="status" className="sr-only">
-        {open && (message ?? `${items.length} ${items.length === 1 ? one : many} found`)}
+        {open && (message ?? text.found(items.length))}
       </p>
     </div>
   );

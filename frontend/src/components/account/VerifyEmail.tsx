@@ -1,17 +1,19 @@
 "use client";
 
-import { Link } from "@/i18n/navigation";
+import { useText } from "@/i18n/navigation";
+import { LinkedText } from "@/components/ui/LinkedText";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { ApiError, fetchCurrentUser, verifyEmail } from "@/lib/api";
 import { useSession } from "./SessionProvider";
-import { INCOMPLETE_LINK, useLinkToken } from "./useLinkToken";
+import { useLinkToken } from "./useLinkToken";
 
 export function VerifyEmail() {
   const token = useLinkToken();
+  const { verify } = useText();
   if (token === undefined) return null;
-  if (token === null) return <Notice kind="error">{INCOMPLETE_LINK}</Notice>;
+  if (token === null) return <Notice kind="error">{verify.incomplete}</Notice>;
   return <Confirm key={token} token={token} />;
 }
 
@@ -21,6 +23,7 @@ export function VerifyEmail() {
  */
 function Confirm({ token }: { token: string }) {
   const { user, setUser } = useSession();
+  const { verify } = useText();
   const [result, setResult] = useState<"done" | "invalid" | "failed">();
   const busy = useRef(false);
 
@@ -47,11 +50,7 @@ function Confirm({ token }: { token: string }) {
     return (
       <div role="status">
         <Notice kind="info">
-          <strong>Thank you. Your email is confirmed.</strong> You can now{" "}
-          <Link href="/suggestions" className="link">
-            send suggestions
-          </Link>
-          .
+          <strong>{verify.doneLead}</strong> <LinkedText parts={verify.done} href="/suggestions" />
         </Notice>
       </div>
     );
@@ -59,27 +58,21 @@ function Confirm({ token }: { token: string }) {
   if (result === "invalid") {
     return (
       <Notice kind="error">
-        This link does not work any more. Links work once, for 24 hours.{" "}
+        {verify.invalid}{" "}
         {user?.emailVerified ? (
-          "Your email is confirmed already, so there is nothing to do."
+          verify.alreadyConfirmed
         ) : (
-          <>
-            You can ask for a new one on{" "}
-            <Link href={user ? "/account" : "/login?next=/account"} className="link">
-              your account page
-            </Link>
-            .
-          </>
+          <LinkedText parts={verify.askAgain} href={user ? "/account" : "/login?next=/account"} />
         )}
       </Notice>
     );
   }
   return (
     <div className="space-y-5 card">
-      <p className="text-text">Press the button to confirm that this email address is yours.</p>
-      {result === "failed" && <Notice kind="error">That did not work. Please try again.</Notice>}
+      <p className="text-text">{verify.press}</p>
+      {result === "failed" && <Notice kind="error">{verify.failed}</Notice>}
       <Button onClick={confirm} className="w-full">
-        Confirm my email
+        {verify.button}
       </Button>
     </div>
   );

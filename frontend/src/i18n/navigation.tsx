@@ -9,6 +9,7 @@ import NextLink from "next/link";
 import { usePathname as useNextPathname, useRouter as useNextRouter } from "next/navigation";
 import { createContext, useContext, useMemo, type ComponentProps, type ReactNode } from "react";
 import { DEFAULT_LANGUAGE, localPath, withoutLanguage, type Language } from "./config";
+import { stopNameIn, TEXT, vehicleNameIn } from "./text";
 
 const LanguageContext = createContext<Language>(DEFAULT_LANGUAGE);
 
@@ -17,6 +18,18 @@ export function LanguageProvider({ language, children }: { language: Language; c
 }
 
 export const useLanguage = () => useContext(LanguageContext);
+
+/** The words of the website in the language of the page. */
+export const useText = () => TEXT[useLanguage()];
+
+/** Names of stops and vehicles in the language of the page. */
+export function useNames() {
+  const language = useLanguage();
+  return {
+    stop: (stop: { name: string; nameNe?: string | null }) => stopNameIn(language, stop),
+    vehicle: (vehicle: { nameEn: string; nameNe: string }) => vehicleNameIn(language, vehicle),
+  };
+}
 
 /** Turns a path of this site into the address in the current language. */
 export function useLocalPath(): (path: string) => string {

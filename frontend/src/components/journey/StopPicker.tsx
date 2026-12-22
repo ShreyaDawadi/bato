@@ -1,3 +1,6 @@
+"use client";
+
+import { useNames, useText } from "@/i18n/navigation";
 import { Combobox, type Choice } from "@/components/ui/Combobox";
 import { StopName } from "@/components/ui/StopName";
 import { VerificationBadge } from "@/components/ui/VerificationBadge";
@@ -14,8 +17,9 @@ type Props = {
 };
 
 function StopOption({ stop }: { stop: StopMatch }) {
+  const { stopPicker } = useText();
   const place = [stop.landmark, stop.area, stop.municipality].filter(Boolean).join(", ");
-  const details = [stop.matchedAlias && `Also called ${stop.matchedAlias}`, place].filter(Boolean).join(" · ");
+  const details = [stop.matchedAlias && stopPicker.alsoCalled(stop.matchedAlias), place].filter(Boolean).join(" · ");
   return (
     <>
       <span className="min-w-0">
@@ -30,12 +34,14 @@ function StopOption({ stop }: { stop: StopMatch }) {
 }
 
 export function StopPicker(props: Props) {
+  const { stopPicker } = useText();
+  const names = useNames();
   return (
     <Combobox<Stop, StopMatch>
       {...props}
-      noun={["stop", "stops"]}
+      text={stopPicker}
       search={searchStops}
-      toText={(stop) => stop.name}
+      toText={names.stop}
       renderOption={(stop) => <StopOption stop={stop} />}
     />
   );
