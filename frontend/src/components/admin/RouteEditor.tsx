@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { useParams } from "next/navigation";
 import { Notice } from "@/components/ui/Notice";
 import { fieldsOf, RouteForm } from "./RouteForm";

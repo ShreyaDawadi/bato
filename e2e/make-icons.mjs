@@ -33,7 +33,7 @@ await draw(
   `<div style="background:#CDB8F2;height:512px;display:grid;place-items:center"><div style="width:410px">${square}</div></div>`,
 );
 await draw(
-  "src/app/opengraph-image.png", 1200, 630,
+  "public/opengraph-image.png", 1200, 630,
   `<style>
      @font-face { font-family: Heading; font-weight: 200 800; src: url(${await font("plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2")}) }
      @font-face { font-family: Nepali; font-weight: 100 900; src: url(${await font("noto-sans-devanagari/files/noto-sans-devanagari-devanagari-wght-normal.woff2")}) }

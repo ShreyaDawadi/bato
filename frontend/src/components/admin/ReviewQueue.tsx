@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { useEffect, useState } from "react";
 import { SuggestionCard } from "@/components/suggestions/SuggestionCard";
 import { Button } from "@/components/ui/Button";

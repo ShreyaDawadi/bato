@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import type { Stop } from "@/lib/api";
 
 type StopName = Pick<Stop, "id" | "name">;

@@ -9,15 +9,15 @@
  *
  * Change VERSION when this file changes in a way that needs fresh storage.
  */
-const VERSION = "1";
+const VERSION = "2";
 const PAGES = `bato-pages-${VERSION}`;
 const STATIC = `bato-static-${VERSION}`;
 const DATA = "bato-data";
 const KEEP = [PAGES, STATIC, DATA];
 /** Opened at once, so that the website works offline after the first visit. */
-const START_PAGES = ["/", "/journeys", "/routes", "/offline"];
+const START_PAGES = ["/", "/journeys", "/routes", "/offline", "/ne", "/ne/journeys", "/ne/routes", "/ne/offline"];
 /** Pages with a login form or a private link are never stored. */
-const PRIVATE_PAGES = /^\/(account|admin|login|register|forgot-password|reset-password|verify-email)(\/|$)/;
+const PRIVATE_PAGES = /^(\/ne)?\/(account|admin|login|register|forgot-password|reset-password|verify-email)(\/|$)/;
 /** API answers that are worth having offline. */
 const OFFLINE_DATA = /^\/api\/v1\/(journeys|saved-journeys|routes\/\d+)$/;
 const MAX_DATA = 40;
@@ -64,7 +64,8 @@ async function page(request, path) {
     return response;
   } catch {
     // A page is the same for every search (?from=…): the browser reads the address.
-    return (await caches.match(path, { cacheName: PAGES })) ?? (await caches.match("/offline", { cacheName: PAGES })) ?? Response.error();
+    const offline = /^\/ne(\/|$)/.test(path) ? "/ne/offline" : "/offline";
+    return (await caches.match(path, { cacheName: PAGES })) ?? (await caches.match(offline, { cacheName: PAGES })) ?? Response.error();
   }
 }
 

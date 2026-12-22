@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { StopPicker, type StopChoice } from "@/components/journey/StopPicker";
 import { Button } from "@/components/ui/Button";
