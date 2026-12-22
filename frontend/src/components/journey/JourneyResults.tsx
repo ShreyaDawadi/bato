@@ -114,8 +114,7 @@ function Results({ from, to }: { from: string; to: string }) {
         <TrustNotice statuses={statusesIn(result)} />
         {count === 0 ? (
           <p className="rounded-2xl border border-border bg-surface p-6 text-text">
-            Bato knows no direct bus and no journey with one change between these stops, even with a short walk.
-            Longer journeys are not supported yet.
+            Bato knows no journey between these stops with at most three changes of bus, even with a short walk.
           </p>
         ) : (
           <>

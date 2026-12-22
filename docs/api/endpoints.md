@@ -56,6 +56,11 @@ nearest first, with the fields of a stop and `distanceMeters` (a straight line).
 | `from`, `to` | required stop ids |
 | `limit` | 1–10, default 5 |
 
+Direct journeys come first, then those with one change, then two and three. A journey
+with more changes is only listed when it has fewer stops than every journey with fewer
+changes (100 m on foot count like one stop). An empty list means no journey with at most
+three changes exists.
+
 ```json
 {
   "from": { "id": "18", "name": "Demo Stop B" },

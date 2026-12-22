@@ -113,6 +113,70 @@ describe("one-transfer journeys", () => {
   });
 });
 
+describe("journeys with more changes", () => {
+  /** Only the routes of the test, so that the demo network does not offer shortcuts. */
+  const onlyNewRoutes = () => client.query("UPDATE routes SET is_active = false WHERE route_code LIKE 'DEMO-%'");
+
+  it("changes twice when nothing shorter exists", async () => {
+    await addRoute("LAST", "GH");
+    const [journey, ...others] = await search("B", "H");
+    expect(describeJourney(journey!)).toBe("DEMO-1:BC + DEMO-2:CG + LAST:GH");
+    expect(journey).toMatchObject({ transfers: 2, stopCount: 3 });
+    // Going back to A for the loop takes more stops with as many changes.
+    expect(others).toEqual([]);
+  });
+
+  it("up to three changes, never four", async () => {
+    await onlyNewRoutes();
+    for (const [code, letters] of [["R1", "AB"], ["R2", "BC"], ["R3", "CD"], ["R4", "DE"]]) await addRoute(code, letters);
+    expect(await summary("A", "D")).toEqual(["R1:AB + R2:BC + R3:CD"]);
+    expect(await summary("A", "E")).toEqual(["R1:AB + R2:BC + R3:CD + R4:DE"]);
+    await addRoute("R5", "EF");
+    expect(await summary("A", "F")).toEqual([]);
+  });
+
+  it("only when they have fewer stops than a journey with fewer changes", async () => {
+    await addRoute("LAST", "GH");
+    await addRoute("SAME", "BDEH"); // 3 stops, like the journey with two changes
+    expect(await summary("B", "H")).toEqual(["SAME:BDEH"]);
+    await addRoute("SLOW", "BADEFH"); // 5 stops
+    await client.query("DELETE FROM routes WHERE route_code = 'SAME'");
+    expect(await summary("B", "H")).toEqual(["SLOW:BADEFH", "DEMO-1:BC + DEMO-2:CG + LAST:GH"]);
+  });
+
+  it("with a short walk between two of the buses", async () => {
+    await onlyNewRoutes();
+    await client.query(
+      "UPDATE stops SET location = ST_Project((SELECT location FROM stops WHERE id = $2), 300, radians(90)) WHERE id = $1",
+      [ids.H, ids.B],
+    );
+    await addRoute("W1", "AB");
+    await addRoute("W2", "HD");
+    await addRoute("W3", "DE");
+    const [journey] = await search("A", "E");
+    expect(describeJourney(journey!)).toBe("W1:AB + W2:HD + W3:DE");
+    expect([...journey!.legs.map((l) => l.walkMeters), journey!.walkToEndMeters]).toEqual([0, 300, 0, 0]);
+  });
+
+  it("not through an inactive stop, and not on an inactive route", async () => {
+    await addRoute("LAST", "GH");
+    await client.query("UPDATE stops SET is_active = false WHERE id = $1", [ids.C]);
+    // Without C, the only way to G is back through A and the loop.
+    expect(await summary("B", "H")).toEqual(["DEMO-1:BA + DEMO-3:AFG + LAST:GH"]);
+    await client.query("UPDATE routes SET is_active = false WHERE route_code = 'DEMO-3'");
+    expect(await summary("B", "H")).toEqual([]);
+  });
+
+  it("not the same route twice", async () => {
+    await onlyNewRoutes();
+    await addRoute("ZIG", "ABCD");
+    await addRoute("ZAG", "CB");
+    await addRoute("END", "BH");
+    // ZIG to C, ZAG back to B, ZIG again would be silly; END from B is the answer.
+    expect(await summary("A", "H")).toEqual(["ZIG:AB + END:BH"]);
+  });
+});
+
 describe("what must not be suggested", () => {
   it("inactive routes", async () => {
     const codes = (await search("A", "G")).flatMap((j) => j.legs.map((l) => l.routeCode));
