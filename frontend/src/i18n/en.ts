@@ -10,8 +10,12 @@ const plural = (count: number, one: string, many: string) => `${count} ${count =
 const number = (value: number) => String(value);
 
 export const en = {
-  locale: "en-GB",
   number,
+  /** "22 Dec 2026" */
+  date: (date: Date) => new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" }).format(date),
+  /** "22 Dec, 10:30" */
+  dateTime: (date: Date) =>
+    date.toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }),
   /** Rounded, because positions of stops are not exact: "360 m", "1.4 km". */
   distance: (meters: number) =>
     meters < 995 ? `${Math.max(10, Math.round(meters / 10) * 10)} m` : `${(meters / 1000).toFixed(1)} km`,

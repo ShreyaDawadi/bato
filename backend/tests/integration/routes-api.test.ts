@@ -53,6 +53,7 @@ describe("GET /api/v1/routes", () => {
       directionLabel: "F to G", verificationStatus: "demo",
       vehicleType: { code: "microbus", nameEn: "Microbus", nameNe: "माइक्रोबस" },
       totalStops: 3, firstStop: "Demo Stop F", lastStop: "Demo Stop G",
+      firstStopNe: "डेमो स्टप F", lastStopNe: "डेमो स्टप G",
     }]);
   });
 
@@ -73,7 +74,7 @@ describe("GET /api/v1/routes", () => {
   it("still lists a route that has no stops yet", async () => {
     await pool.query("DELETE FROM route_stops WHERE route_id = $1", [ids["DEMO-2 F to G"]]);
     const res = await list({ q: "demo-2" });
-    expect(res.body.routes[0]).toMatchObject({ totalStops: 0, firstStop: null, lastStop: null });
+    expect(res.body.routes[0]).toMatchObject({ totalStops: 0, firstStop: null, lastStop: null, firstStopNe: null, lastStopNe: null });
   });
 
   it.each([

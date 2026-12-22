@@ -76,7 +76,9 @@ other language.
 - Write links with `Link` and `useRouter` from `@/i18n/navigation`, never from Next.js
   directly: they keep the language of the page.
 - On Nepali pages, stop and vehicle names show the Nepali name first (`useNames()`,
-  `StopName`), and numbers and dates use Devanagari digits.
+  `StopName`), and numbers and dates use Devanagari digits and Nepali month names.
+  `ne.ts` writes them by hand: some browsers lack Nepali data for `Intl` and would
+  write 0–9 or English months. Dates are in the Gregorian calendar, not Bikram Sambat.
 - A sentence with a link in the middle is `{ before, link, after }` in the dictionary,
   shown with `LinkedText`, because the word order differs between the languages.
 - The Nepali text has not been read by a native speaker yet.

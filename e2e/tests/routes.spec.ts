@@ -105,7 +105,7 @@ test("a long list is shown in parts", async ({ page, ui }) => {
       return {
         id: String(number), routeName: `Long ${number}`, routeCode: null, directionLabel: "X to Y",
         verificationStatus: "verified", vehicleType: { code: "bus", nameEn: "Bus", nameNe: "बस" },
-        totalStops: end ? 1 : 0, firstStop: end, lastStop: end,
+        totalStops: end ? 1 : 0, firstStop: end, lastStop: end, firstStopNe: null, lastStopNe: null,
       };
     });
     return route.fulfill({ json: { total: 45, limit: 20, offset, routes } });

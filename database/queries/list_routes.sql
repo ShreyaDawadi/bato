@@ -30,12 +30,15 @@ SELECT (SELECT count(*)::int FROM matching) AS total,
                   'vehicleType', json_build_object('code', p.code, 'nameEn', p.name_en, 'nameNe', p.name_ne),
                   'totalStops', ends.total_stops,
                   'firstStop', ends.names[1],
-                  'lastStop', ends.names[ends.total_stops]
+                  'lastStop', ends.names[ends.total_stops],
+                  'firstStopNe', ends.names_ne[1],
+                  'lastStopNe', ends.names_ne[ends.total_stops]
                 ) ORDER BY p.route_name, p.direction_label, p.id)
          FROM page p
          CROSS JOIN LATERAL (
            SELECT count(*)::int AS total_stops,
-                  array_agg(s.name ORDER BY rs.stop_order) AS names
+                  array_agg(s.name ORDER BY rs.stop_order) AS names,
+                  array_agg(s.name_ne ORDER BY rs.stop_order) AS names_ne
            FROM route_stops rs
            JOIN stops s ON s.id = rs.stop_id AND s.is_active
            WHERE rs.route_id = p.id

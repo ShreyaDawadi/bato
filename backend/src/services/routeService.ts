@@ -21,6 +21,9 @@ export type RouteSummary = RouteBase & {
   totalStops: number;
   firstStop: string | null;
   lastStop: string | null;
+  /** The Nepali names of the same stops, when they have one. */
+  firstStopNe: string | null;
+  lastStopNe: string | null;
 };
 
 export type RouteDetails = RouteBase & {
