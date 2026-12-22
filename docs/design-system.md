@@ -27,8 +27,16 @@ A road from an orange bus stop to a location pin: "from here to there".
 | `success`, `warning`, `error` | Dots, edges and tints. Message text stays in `text` |
 
 Use the names (`bg-brand`), never a color code. Color never says something
-alone: a badge has a word, an error has a sentence. The dark theme values are
-prepared but not switched on.
+alone: a badge has a word, an error has a sentence.
+
+## Dark colors
+
+Every color name has a dark value in `globals.css`. They follow the device
+(`prefers-color-scheme`), unless someone picks Light or Dark under "Colors" in the
+footer (`ThemeChoice.tsx`, kept in this browser only). The dark values are written
+twice, once for the device and once for the choice: change both together. A saved
+choice is applied by `ThemeScript` before the page is drawn, so it never flashes.
+Maps keep the light pictures of OpenStreetMap.
 
 ## Shared styles
 
