@@ -40,7 +40,7 @@ export type User = {
 export type Preferences = Partial<Pick<User, "language" | "maxWalkMeters">>;
 export type Login = { user: User; token: string };
 
-const USER_COLUMNS = `u.id, u.email, u.display_name AS "displayName", u.role,
+export const USER_COLUMNS = `u.id, u.email, u.display_name AS "displayName", u.role,
   u.email_verified_at IS NOT NULL AS "emailVerified", u.language, u.max_walk_meters AS "maxWalkMeters"`;
 
 /** The same visible text can be typed as different Unicode characters; make them equal. */
@@ -118,6 +118,40 @@ export async function updatePreferences(userId: string, preferences: Preferences
     [userId, preferences.language ?? null, preferences.maxWalkMeters ?? null],
   );
   return rows[0]!;
+}
+
+/** Refuses with 403 unless this is the user's password. For changes that need it again. */
+export async function checkPassword(userId: string, password: string): Promise<void> {
+  const { rows } = await pool.query<{ passwordHash: string }>(
+    `SELECT password_hash AS "passwordHash" FROM users WHERE id = $1`,
+    [userId],
+  );
+  if (!rows[0] || !(await argon2.verify(rows[0].passwordHash, normalizePassword(password)))) {
+    throw new HttpError(403, "PASSWORD_INCORRECT", "The password is incorrect");
+  }
+}
+
+/** Ends every session of the user but this one. Returns how many were ended. */
+export async function endOtherSessions(userId: string, keepToken: string): Promise<number> {
+  const { rowCount } = await pool.query("DELETE FROM sessions WHERE user_id = $1 AND token_hash <> $2", [
+    userId,
+    hashToken(keepToken),
+  ]);
+  return rowCount ?? 0;
+}
+
+/** A new password after the current one; other devices are logged out, this one stays. */
+export async function changePassword(userId: string, keepToken: string, current: string, next: string) {
+  await checkPassword(userId, current);
+  await pool.query("UPDATE users SET password_hash = $2 WHERE id = $1", [userId, await hashPassword(next)]);
+  await endOtherSessions(userId, keepToken);
+  // A reset link sent earlier must not undo this.
+  await pool.query("DELETE FROM account_tokens WHERE user_id = $1 AND purpose = 'reset_password'", [userId]);
+}
+
+/** Deletes the account with everything that belongs to it. Reviews by an admin stay, without their name. */
+export async function deleteAccount(userId: string): Promise<void> {
+  await pool.query("DELETE FROM users WHERE id = $1", [userId]);
 }
 
 export async function endSession(token: string): Promise<void> {

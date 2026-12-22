@@ -148,6 +148,10 @@ Returns `{ "route": { ... } }` with the same basic fields as the list, plus:
 | `POST /auth/logout` | none | `204`, also when nobody is logged in |
 | `GET /auth/me` | none | `200` with `user`, or `"user": null` for a guest |
 | `PATCH /auth/me` | `language` and/or `maxWalkMeters` (0–500) | `200` with `user`; needs a login |
+| `POST /auth/password` | `currentPassword`, `newPassword` | `204`; other devices are logged out, this one stays |
+| `POST /auth/logout-others` | none | `200` with `loggedOut`, the number of logins ended |
+| `PUT /auth/email` | `password`, `email` | `200` with `user`; the new address must be confirmed again |
+| `POST /auth/delete-account` | `password` | `204`; the account and everything of it is deleted |
 | `POST /auth/verify-email` | `token` | `204`; the email address is confirmed |
 | `POST /auth/verify-email/resend` | none | `204`; needs a login |
 | `POST /auth/forgot-password` | `email` | `204`, also when no account has this email |
@@ -180,6 +184,14 @@ Returns `{ "route": { ... } }` with the same basic fields as the list, plus:
   The website sends the language of the sign-up page. Pages themselves use the
   language of their address.
 - `maxWalkMeters` is what the website sends as `maxWalk` when it searches journeys.
+- Changing the password or email and deleting the account need the password again,
+  so that someone at an open laptop cannot take the account. A wrong one answers
+  `403 PASSWORD_INCORRECT`; after 10 per 15 minutes the account gets `429`.
+- A new email address must be confirmed again. Links sent to the old address stop
+  working, and the old address is told of the change.
+- A new password also makes earlier reset links useless.
+- Every endpoint either needs a login or is on the public list in
+  `backend/tests/integration/openapi.test.ts`, which fails when a new one is neither.
 - Emails never contain text from users, such as their name. Otherwise anyone could
   sign up with a stranger's address and have Bato deliver their message.
 

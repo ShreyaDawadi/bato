@@ -280,6 +280,45 @@ export const en = {
       failed: "The email could not be sent. Please try again later.",
     },
   },
+  security: {
+    heading: "Security",
+    wrongPassword: "That is not your password.",
+    rateLimited: "Too many wrong passwords. Please wait 15 minutes and try again.",
+    password: {
+      summary: "Change password",
+      current: "Current password",
+      new: "New password",
+      save: "Save new password",
+      done: "Your password is changed. Other devices were logged out.",
+    },
+    email: {
+      summary: "Change email",
+      new: "New email",
+      hint: "We send a link to confirm it. Until then you cannot send suggestions.",
+      password: "Your password",
+      save: "Save new email",
+      done: "Your email is changed. Please confirm the new address.",
+      same: "This is your email already.",
+      taken: "Another account has this email.",
+    },
+    devices: {
+      text: "Logged in on a phone or computer you no longer use?",
+      button: "Log out other devices",
+      done: (count: number) =>
+        count === 0
+          ? "No other device was logged in."
+          : count === 1
+            ? "Logged out on 1 other device."
+            : `Logged out on ${count} other devices.`,
+    },
+    delete: {
+      heading: "Delete account",
+      text: "This deletes your account with its saved journeys, places and suggestions. It cannot be undone.",
+      password: "Your password",
+      button: "Delete my account",
+      done: "Your account is deleted. Thank you for using Bato.",
+    },
+  },
   login: {
     pageTitle: "Log in",
     registerTitle: "Create an account",

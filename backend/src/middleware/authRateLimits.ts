@@ -46,6 +46,17 @@ export const registerLimit = rateLimit({ ...shared, limit: 30, keyGenerator: vis
 /** 30 uses of links from emails, or requests for one, from one address. */
 export const linkLimit = rateLimit({ ...shared, limit: 30, keyGenerator: visitorAddress });
 
+/**
+ * 10 wrong passwords per account for changes that ask for it again, so that a
+ * stolen login cannot be used to guess the password behind it.
+ */
+export const passwordCheckLimit = rateLimit({
+  ...shared,
+  limit: 10,
+  skipSuccessfulRequests: true,
+  keyGenerator: (_req, res) => currentUser(res).id,
+});
+
 /** 5 emails an hour to one address, so nobody can use Bato to flood a mailbox. */
 export const resetEmailLimit = rateLimit({ ...shared, windowMs: 60 * 60_000, limit: 5, keyGenerator: emailIn });
 export const verificationEmailLimit = rateLimit({
