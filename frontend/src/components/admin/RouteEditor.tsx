@@ -3,6 +3,7 @@
 import { Link } from "@/i18n/navigation";
 import { useParams } from "next/navigation";
 import { Notice } from "@/components/ui/Notice";
+import { ChangeHistory } from "./ChangeHistory";
 import { fieldsOf, RouteForm } from "./RouteForm";
 import { RouteLoadState } from "./RouteLoadState";
 import { useAdminRoute } from "./useAdminRoute";
@@ -48,6 +49,7 @@ function Editor({ id }: { id: string }) {
           </Link>
         )}
       </div>
+      <ChangeHistory subject="route" id={id} version={route.updatedAt} />
     </div>
   );
 }

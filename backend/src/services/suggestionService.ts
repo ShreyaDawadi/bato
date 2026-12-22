@@ -1,5 +1,7 @@
 /** Suggestions from users. They wait for review and never change transport data. */
 import { pool } from "../config/database.js";
+import { inTransaction } from "../db/transaction.js";
+import { recordChange, suggestionSnapshot, type Changer } from "./adminChangeService.js";
 import { HttpError } from "../utils/httpError.js";
 
 export type SuggestionType = "missing_stop" | "missing_route" | "wrong_stop" | "wrong_route" | "other";
@@ -91,24 +93,35 @@ export async function listForReview(
 }
 
 /** Records a decision. It never changes stops or routes. */
-export async function reviewSuggestion(
+export function reviewSuggestion(
   id: string,
-  adminId: string,
+  by: Changer & { id: string },
   decision: "approved" | "rejected",
   note: string | null,
 ): Promise<AdminSuggestion> {
-  // "status = 'pending'" makes the database pick one winner if two admins
-  // decide at the same moment.
-  const updated = await pool.query(
-    `UPDATE suggestions
-     SET status = $2, reviewer_note = $3, reviewed_by = $4, reviewed_at = now()
-     WHERE id = $1 AND status = 'pending'`,
-    [id, decision, note, adminId],
-  );
-  const { rows } = await pool.query<AdminSuggestion>(`${SELECT_FOR_ADMIN} WHERE g.id = $1`, [id]);
-  if (!rows[0]) throw new HttpError(404, "SUGGESTION_NOT_FOUND", "Suggestion not found");
-  if (updated.rowCount === 0) {
-    throw new HttpError(409, "ALREADY_REVIEWED", "This suggestion has already been reviewed");
-  }
-  return rows[0];
+  return inTransaction(async (client) => {
+    // "status = 'pending'" makes the database pick one winner if two admins
+    // decide at the same moment.
+    const updated = await client.query(
+      `UPDATE suggestions
+       SET status = $2, reviewer_note = $3, reviewed_by = $4, reviewed_at = now()
+       WHERE id = $1 AND status = 'pending'`,
+      [id, decision, note, by.id],
+    );
+    const { rows } = await client.query<AdminSuggestion>(`${SELECT_FOR_ADMIN} WHERE g.id = $1`, [id]);
+    const suggestion = rows[0];
+    if (!suggestion) throw new HttpError(404, "SUGGESTION_NOT_FOUND", "Suggestion not found");
+    if (updated.rowCount === 0) {
+      throw new HttpError(409, "ALREADY_REVIEWED", "This suggestion has already been reviewed");
+    }
+    await recordChange(client, {
+      by,
+      subject: "suggestion",
+      subjectId: id,
+      action: decision,
+      before: suggestionSnapshot({ ...suggestion, status: "pending", reviewerNote: null }),
+      after: suggestionSnapshot(suggestion),
+    });
+    return suggestion;
+  });
 }

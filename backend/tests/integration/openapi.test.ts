@@ -18,7 +18,11 @@ import { featureRouters } from "../../src/routes/index.js";
 const app = createApp();
 const ORIGIN = "http://localhost:3000";
 const PASSWORD = "correct horse battery";
-const removeAccounts = () => pool.query("DELETE FROM users WHERE email LIKE '%@openapi.test'");
+async function removeAccounts() {
+  // Changes of deleted admins would stay in the record without a name to find them by.
+  await pool.query("DELETE FROM admin_changes WHERE admin_id IN (SELECT id FROM users WHERE email LIKE '%@openapi.test')");
+  await pool.query("DELETE FROM users WHERE email LIKE '%@openapi.test'");
+}
 
 type Operation = {
   parameters?: { name: string; in: string; schema: { minimum?: number; maximum?: number; type?: string } }[];
@@ -293,6 +297,11 @@ describe("real answers match the description", () => {
       await check("put", routePath, `/admin/routes/${out.id}`, 409, edit);
       await check("put", routePath, `/admin/routes/${out.id}`, 400, line);
       await check("put", routePath, "/admin/routes/999999999", 404, edit);
+
+      const history = await check("get", "/admin/changes", `/admin/changes?subject=route&subjectId=${out.id}`, 200);
+      expect(history.body.changes.map((c: { action: string }) => c.action)).toEqual(["changed", "changed", "created"]);
+      await check("get", "/admin/changes", "/admin/changes", 200);
+      await check("get", "/admin/changes", `/admin/changes?subjectId=${out.id}`, 400);
     } finally {
       await pool.query("DELETE FROM routes WHERE route_name = 'Openapi Test Line'");
       await pool.query("DELETE FROM stops WHERE name = $1", [input.name]);

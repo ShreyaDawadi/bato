@@ -174,6 +174,24 @@ const schemas: Record<string, Json> = {
       description: "In travel order, including hidden stops.",
     },
   }),
+  AdminChange: object({
+    id,
+    subject: { type: "string", enum: ["stop", "route", "suggestion", "user"] },
+    subjectId: id,
+    action: {
+      type: "string",
+      enum: ["created", "changed", "approved", "rejected", "made_admin", "removed_admin"],
+    },
+    name: { ...text, description: "The item's name after the change; a user's email." },
+    admin: {
+      ...object({ id: orNull(id), name: text }),
+      description: "Who made it. `id` is null for the command line and for deleted accounts.",
+    },
+    fields: { ...list(text), description: "The fields that differ between `before` and `after`." },
+    before: { ...orNull({ type: "object" }), description: "Null for a new item." },
+    after: orNull({ type: "object" }),
+    createdAt: dateTime,
+  }),
   Health: object({
     status: {
       type: "string",
@@ -1011,6 +1029,30 @@ export const openApiSpec = {
             404: `\`ROUTE_NOT_FOUND\`, ${ROUTE_MISSING}`,
             409: `\`ROUTE_CHANGED\`: someone changed it after you loaded it; ${ROUTE_CONFLICT}`,
           }),
+        },
+      },
+    },
+    "/admin/changes": {
+      get: {
+        tags: ["Admin"],
+        operationId: "listAdminChanges",
+        summary: "Who changed what, latest first",
+        description:
+          "Every stop or route added or changed, every suggestion reviewed and every role changed. " +
+          "A save that changes nothing is not listed. Changing a return route also lists the other route.",
+        security: loginNeeded,
+        parameters: [
+          query("subject", { type: "string", enum: ["stop", "route", "suggestion", "user"] }, "Only this kind"),
+          query("subjectId", id, "Only this item; needs `subject`"),
+          limit(50, 20),
+          offset,
+        ],
+        responses: {
+          200: json(
+            "One page of changes",
+            object({ total: count, limit: count, offset: count, changes: list(ref("AdminChange")) }),
+          ),
+          ...errors({ 400: INVALID, 401: LOGIN, 403: ADMIN }),
         },
       },
     },

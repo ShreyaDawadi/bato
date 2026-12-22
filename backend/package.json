@@ -22,7 +22,9 @@
     "db:migrate:prod": "node dist/db/migrate.js",
     "test": "vitest run",
     "test:watch": "vitest",
-    "db:build:osm": "tsx src/db/buildOsmImport.ts"
+    "db:build:osm": "tsx src/db/buildOsmImport.ts",
+    "user:role": "tsx src/db/setRole.ts",
+    "user:role:prod": "node dist/db/setRole.js"
   },
   "dependencies": {
     "argon2": "^0.45.3",

@@ -1,5 +1,6 @@
 import type { Request, Response } from "express";
 import { z } from "zod";
+import { changer } from "../middleware/requireAuth.js";
 import { createRoute, findRouteForAdmin, listRoutesForAdmin, updateRoute } from "../services/adminRouteService.js";
 import { HttpError } from "../utils/httpError.js";
 import { idSchema, lineSchema, optionalLineSchema, searchTextSchema } from "../utils/validation.js";
@@ -55,12 +56,12 @@ export async function getRouteForAdmin(req: Request, res: Response): Promise<voi
 /** POST /api/v1/admin/routes */
 export async function postRoute(req: Request, res: Response): Promise<void> {
   const { allowDuplicate, ...input } = routeSchema.parse(req.body);
-  res.status(201).json({ route: await createRoute(input, allowDuplicate) });
+  res.status(201).json({ route: await createRoute(input, allowDuplicate, changer(res)) });
 }
 
 /** PUT /api/v1/admin/routes/:id */
 export async function putRoute(req: Request, res: Response): Promise<void> {
   const { id } = paramsSchema.parse(req.params);
   const { allowDuplicate, updatedAt, ...input } = changeSchema.parse(req.body);
-  res.json({ route: await updateRoute(id, input, new Date(updatedAt), allowDuplicate) });
+  res.json({ route: await updateRoute(id, input, new Date(updatedAt), allowDuplicate, changer(res)) });
 }

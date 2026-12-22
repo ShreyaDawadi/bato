@@ -116,6 +116,8 @@ export const test = base.extend<Fixtures>({
       await context.addCookies([{ name: "bato_session", value: token, url: baseURL!, httpOnly: true, sameSite: "Lax" }]);
       return { id: user!.id, email };
     });
+    // Changes of deleted admins would stay in the record without a name to find them by.
+    await query("DELETE FROM admin_changes WHERE admin_id = ANY ($1::bigint[])", [created]);
     await query("DELETE FROM users WHERE id = ANY ($1::bigint[])", [created]);
   },
 });

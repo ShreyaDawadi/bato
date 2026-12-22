@@ -2,6 +2,7 @@
 import type { PoolClient } from "pg";
 import { pool } from "../config/database.js";
 import { inTransaction } from "../db/transaction.js";
+import { recordChange, stopSnapshot, type Changer } from "./adminChangeService.js";
 import { HttpError } from "../utils/httpError.js";
 import { escapeLike, normalizeSearchText } from "../utils/searchText.js";
 import type { Stop, VerificationStatus } from "./stopService.js";
@@ -104,7 +105,7 @@ const stopValues = (input: StopInput) => [
 ];
 const POINT = "ST_SetSRID(ST_MakePoint($6::float8, $7::float8), 4326)::geography";
 
-export function createStop(input: StopInput, allowSameName: boolean): Promise<AdminStop> {
+export function createStop(input: StopInput, allowSameName: boolean, by: Changer): Promise<AdminStop> {
   return inTransaction(async (client) => {
     if (!allowSameName) await refuseSameName(client, input.name, null);
     const { rows } = await client.query<{ id: string }>(
@@ -116,7 +117,9 @@ export function createStop(input: StopInput, allowSameName: boolean): Promise<Ad
     );
     const { id } = rows[0]!;
     await saveAliases(client, id, input.aliases);
-    return (await findStopForAdmin(id, client))!;
+    const stop = (await findStopForAdmin(id, client))!;
+    await recordChange(client, { by, subject: "stop", subjectId: id, action: "created", before: null, after: stopSnapshot(stop) });
+    return stop;
   });
 }
 
@@ -126,6 +129,7 @@ export function updateStop(
   input: StopInput,
   loadedVersion: Date,
   allowSameName: boolean,
+  by: Changer,
 ): Promise<AdminStop> {
   return inTransaction(async (client) => {
     // FOR UPDATE makes a second admin wait here until the first one is done.
@@ -143,6 +147,7 @@ export function updateStop(
     if (!allowSameName && input.name.toLowerCase() !== current.name.toLowerCase()) {
       await refuseSameName(client, input.name, id);
     }
+    const before = stopSnapshot((await findStopForAdmin(id, client))!);
     await client.query(
       `UPDATE stops
        SET name = $1, name_ne = $2, area = $3, municipality = $4, landmark = $5, location = ${POINT},
@@ -157,6 +162,8 @@ export function updateStop(
       [...stopValues(input), id],
     );
     await saveAliases(client, id, input.aliases);
-    return (await findStopForAdmin(id, client))!;
+    const stop = (await findStopForAdmin(id, client))!;
+    await recordChange(client, { by, subject: "stop", subjectId: id, action: "changed", before, after: stopSnapshot(stop) });
+    return stop;
   });
 }

@@ -9,6 +9,7 @@ const sections = [
   { href: "/admin", label: "Suggestions" },
   { href: "/admin/stops", label: "Stops" },
   { href: "/admin/routes", label: "Routes" },
+  { href: "/admin/changes", label: "Changes" },
 ] as const;
 
 type Props = {

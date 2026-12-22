@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
 import { z } from "zod";
-import { currentUser } from "../middleware/requireAuth.js";
+import { changer } from "../middleware/requireAuth.js";
 import { listForReview, reviewSuggestion } from "../services/suggestionService.js";
 import { idSchema, longTextSchema } from "../utils/validation.js";
 
@@ -27,6 +27,6 @@ export async function postReview(req: Request, res: Response): Promise<void> {
   const { id } = z.object({ id: idSchema }).parse(req.params);
   const { decision, note } = reviewSchema.parse(req.body);
   // An empty note means no note.
-  const suggestion = await reviewSuggestion(id, currentUser(res).id, decision, note || null);
+  const suggestion = await reviewSuggestion(id, changer(res), decision, note || null);
   res.json({ suggestion });
 }

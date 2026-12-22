@@ -428,6 +428,37 @@ export async function updateRoute(id: string, input: RouteInput & { updatedAt: s
   return (await postJson<{ route: AdminRoute }>(`/admin/routes/${id}`, input, "PUT")).route;
 }
 
+export type ChangeSubject = "stop" | "route" | "suggestion" | "user";
+
+/** One entry in the record of who changed what. */
+export type AdminChange = {
+  id: string;
+  subject: ChangeSubject;
+  subjectId: string;
+  action: "created" | "changed" | "approved" | "rejected" | "made_admin" | "removed_admin";
+  /** The item's name after the change; a user's email. */
+  name: string;
+  /** id is null for the command line and for deleted accounts. */
+  admin: { id: string | null; name: string };
+  /** The fields that differ between before and after. */
+  fields: string[];
+  before: Record<string, unknown> | null;
+  after: Record<string, unknown> | null;
+  createdAt: string;
+};
+
+/** Latest first. Without a subject, the changes of everything. */
+export function fetchAdminChanges(
+  filter: { subject?: ChangeSubject; subjectId?: string },
+  offset: number,
+  signal?: AbortSignal,
+): Promise<{ total: number; changes: AdminChange[] }> {
+  const query = new URLSearchParams({ offset: String(offset) });
+  if (filter.subject) query.set("subject", filter.subject);
+  if (filter.subjectId) query.set("subjectId", filter.subjectId);
+  return requestJson(`/admin/changes?${query}`, { signal, cache: "no-store" });
+}
+
 export type SavedJourney = {
   from: Pick<Stop, "id" | "name" | "nameNe">;
   to: Pick<Stop, "id" | "name" | "nameNe">;

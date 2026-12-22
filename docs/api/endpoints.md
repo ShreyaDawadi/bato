@@ -336,6 +336,31 @@ Works like `/admin/stops`: `GET` (list, with the same filters), `GET /:id`,
 - Demo stops and demo routes cannot be used, because loading the demo data again
   deletes them.
 
+## Admin: `/admin/changes`
+
+Also only for admins. `GET /admin/changes?subject=&subjectId=&limit=&offset=`
+lists who changed what, latest first. `subject` is `stop`, `route`,
+`suggestion` or `user` (a role change); `subjectId` needs `subject`, so
+`?subject=stop&subjectId=12` is the history of one stop.
+
+```json
+{
+  "id": "41", "subject": "stop", "subjectId": "12", "action": "changed",
+  "name": "Ratna Park",
+  "admin": { "id": "3", "name": "Asha" },
+  "fields": ["area"],
+  "before": { "name": "Ratna Park", "area": "Old area", "...": "..." },
+  "after":  { "name": "Ratna Park", "area": "New area", "...": "..." },
+  "createdAt": "2026-12-22T08:00:00.000Z"
+}
+```
+
+`action` is `created` or `changed` for stops and routes, `approved` or
+`rejected` for suggestions, and `made_admin` or `removed_admin` for roles.
+`before` is `null` for a new item. `admin.id` is `null` for the command line
+and for admins who deleted their account; their name stays. There is no way to
+change or remove entries through the API.
+
 ## `GET /health`
 
 Status of the API, PostgreSQL, PostGIS and the AI service.

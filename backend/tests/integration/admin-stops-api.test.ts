@@ -15,7 +15,11 @@ async function removeTestData() {
   await pool.query("DELETE FROM routes WHERE route_name LIKE 'Zztest%'");
   await pool.query("DELETE FROM stops WHERE name ILIKE 'zztest%'");
 }
-const removeAccounts = () => pool.query("DELETE FROM users WHERE email LIKE '%@adminstops.test'");
+async function removeAccounts() {
+  // Changes of deleted admins would stay in the record without a name to find them by.
+  await pool.query("DELETE FROM admin_changes WHERE admin_id IN (SELECT id FROM users WHERE email LIKE '%@adminstops.test')");
+  await pool.query("DELETE FROM users WHERE email LIKE '%@adminstops.test'");
+}
 
 async function signUp(name: string): Promise<string> {
   const res = await request(app).post("/api/v1/auth/register").set("Origin", ORIGIN).send({

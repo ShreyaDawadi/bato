@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { ApiError, fetchStopForAdmin, type AdminStop } from "@/lib/api";
+import { ChangeHistory } from "./ChangeHistory";
 import { StopForm } from "./StopForm";
 
 /** Reads the stop id from the URL. The key starts again for another stop. */
@@ -78,11 +79,14 @@ function Editor({ id }: { id: string }) {
     );
   }
   return (
-    <StopForm
-      key={state.formKey}
-      stop={state.stop}
-      onSaved={(stop) => setState({ ...state, stop })}
-      onReload={reload}
-    />
+    <div className="space-y-8">
+      <StopForm
+        key={state.formKey}
+        stop={state.stop}
+        onSaved={(stop) => setState({ ...state, stop })}
+        onReload={reload}
+      />
+      <ChangeHistory subject="stop" id={id} version={state.stop.updatedAt} />
+    </div>
   );
 }

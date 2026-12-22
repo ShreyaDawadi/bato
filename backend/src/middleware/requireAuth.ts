@@ -31,3 +31,9 @@ export function currentUser(res: Response): User {
   if (!user) throw new Error("currentUser() needs requireAuth before it");
   return user;
 }
+
+/** The logged-in admin, as the record of changes names them. */
+export function changer(res: Response): { id: string; name: string } {
+  const { id, displayName } = currentUser(res);
+  return { id, name: displayName };
+}

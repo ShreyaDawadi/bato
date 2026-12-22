@@ -13,6 +13,7 @@
     "db:backup": "bash scripts/backup-database.sh",
     "db:restore": "bash scripts/restore-database.sh",
     "db:import:osm": "npm --prefix backend run db:import:osm",
+    "user:role": "npm --prefix backend run user:role --",
     "dev:backend": "npm --prefix backend run dev",
     "dev:frontend": "npm --prefix frontend run dev",
     "dev:ai": "cd ai-service && .venv/bin/uvicorn app.main:app --reload --port 8000",

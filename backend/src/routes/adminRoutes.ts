@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { getChanges } from "../controllers/adminChangeController.js";
 import { getSuggestionsForReview, postReview } from "../controllers/adminController.js";
 import { getRouteForAdmin, getRoutesForAdmin, postRoute, putRoute } from "../controllers/adminRouteController.js";
 import { getStopForAdmin, getStopsForAdmin, postStop, putStop } from "../controllers/adminStopController.js";
@@ -18,3 +19,4 @@ adminRouter.get("/routes", getRoutesForAdmin);
 adminRouter.post("/routes", postRoute);
 adminRouter.get("/routes/:id", getRouteForAdmin);
 adminRouter.put("/routes/:id", putRoute);
+adminRouter.get("/changes", getChanges);

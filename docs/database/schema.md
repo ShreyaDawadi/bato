@@ -1,6 +1,6 @@
 # Database Schema
 
-What exists in the database today (migrations 0001–0007). Tables that are only
+What exists in the database today (migrations 0001–0012). Tables that are only
 planned are in [proposed-schema.md](proposed-schema.md).
 
 ## ER diagram
@@ -21,6 +21,9 @@ erDiagram
     STOPS ||--o{ SAVED_JOURNEYS : "starts or ends"
     STOPS |o--o{ SUGGESTIONS : "is corrected by"
     ROUTES |o--o{ SUGGESTIONS : "is corrected by"
+    USERS ||--o{ FAVORITE_PLACES : "keeps"
+    STOPS ||--o{ FAVORITE_PLACES : "is"
+    USERS |o--o{ ADMIN_CHANGES : "makes"
 
     VEHICLE_TYPES {
         smallint id PK
@@ -80,6 +83,8 @@ erDiagram
         text role "user, admin"
         boolean is_active
         timestamptz email_verified_at
+        text language "en, ne: of the emails"
+        smallint max_walk_meters "0 to 500"
         timestamptz created_at
         timestamptz updated_at
     }
@@ -115,6 +120,24 @@ erDiagram
         timestamptz reviewed_at
         timestamptz created_at
     }
+    FAVORITE_PLACES {
+        bigint user_id PK, FK
+        bigint stop_id PK, FK
+        text kind "home, work, other"
+        text label "only for other"
+        timestamptz created_at
+    }
+    ADMIN_CHANGES {
+        bigint id PK
+        bigint admin_id FK "NULL: command line or deleted"
+        text admin_name
+        text subject "stop, route, suggestion, user"
+        bigint subject_id
+        text action
+        jsonb before "NULL for a new item"
+        jsonb after
+        timestamptz created_at
+    }
 ```
 
 `schema_migrations` (which files have run) is managed by the migration runner.
@@ -133,6 +156,8 @@ erDiagram
 | `account_tokens` | one unused link from an email | must expire after it was created |
 | `saved_journeys` | two stops a user wants to search again | each journey once per user; two different stops |
 | `suggestions` | one report from a user | a stop or route only with the matching type; a reviewed one has a date |
+| `favorite_places` | a stop a user keeps, such as home | one home and one work per user; a label only for other places |
+| `admin_changes` | one change by an admin: who, what, when, before and after | actions match the kind of item; only a new item has no `before` |
 
 Stops and routes both have a `verification_status` (`demo`, `unverified`,
 `community` or `verified`). `verified` requires `last_verified_at`.
@@ -145,17 +170,35 @@ Stops and routes both have a `verification_status` (`demo`, `unverified`,
 | any other stop | its aliases are deleted too |
 | a route | its stop list is deleted; its reverse route stays, unlinked |
 | a vehicle type used by a route | refused |
-| a user | their sessions, email links, suggestions and saved journeys are deleted too |
-| a stop in a saved journey | the saved journey is deleted too |
+| a user | their sessions, email links, suggestions, saved journeys and places are deleted too |
+| a stop in a saved journey or a place | the saved journey or place is deleted too |
 | a stop or route named in a suggestion | the suggestion stays, without the link |
+| an admin | their entries in `admin_changes` stay, with their name and without the link |
 
 ## Making someone an admin
 
-Sign-up always creates a normal user. Change the role directly in the database:
+Sign-up always creates a normal user. Someone with access to the server gives
+or takes admin rights with a command, which also adds an entry to
+`admin_changes` by "Command line":
 
-```sql
-UPDATE users SET role = 'admin' WHERE email = 'you@example.com';
+```bash
+npm run user:role -- you@example.com admin   # make an admin
+npm run user:role -- you@example.com user    # an ordinary user again
 ```
+
+On a server with only the built files, from `backend/`:
+`npm run user:role:prod -- you@example.com admin`. The role is read on every
+request, so the change counts at once, also for someone already logged in.
+
+## The record of admin changes
+
+Every stop or route an admin adds or changes, every suggestion they review and
+every role changed with the command above adds a row to `admin_changes`, in
+the same transaction as the change itself. `before` and `after` hold the item
+as the admin pages show it. A save that changes nothing adds no row. Changing a
+route's return route also adds a row for the other route, whose link changed
+too. The website only reads this table; data imported from OpenStreetMap or
+changed with SQL directly is not in it.
 
 ## Indexes
 
@@ -173,6 +216,9 @@ UPDATE users SET role = 'admin' WHERE email = 'you@example.com';
 | `saved_journeys_from_idx`, `saved_journeys_to_idx` | removing saved journeys when a stop is deleted |
 | `suggestions_user_idx` | a user's suggestions, newest first |
 | `suggestions_pending_idx` | the review queue |
+| `favorite_places_one_each` | one home and one work per user |
+| `admin_changes_subject_idx` | the history of one stop, route, suggestion or account |
+| `admin_changes_time_idx` | the latest changes of everything |
 | `suggestions_stop_idx`, `suggestions_route_idx` | clearing links when a stop or route is deleted |
 
 ## Not enforced by the database

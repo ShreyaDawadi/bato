@@ -14,7 +14,11 @@ let user: string;
 let stop: Record<string, string>;
 
 const removeRoutes = () => pool.query("DELETE FROM routes WHERE route_name ILIKE 'zzroute%'");
-const removeAccounts = () => pool.query("DELETE FROM users WHERE email LIKE '%@adminroutes.test'");
+async function removeAccounts() {
+  // Changes of deleted admins would stay in the record without a name to find them by.
+  await pool.query("DELETE FROM admin_changes WHERE admin_id IN (SELECT id FROM users WHERE email LIKE '%@adminroutes.test')");
+  await pool.query("DELETE FROM users WHERE email LIKE '%@adminroutes.test'");
+}
 const removeStops = () => pool.query("DELETE FROM stops WHERE name LIKE 'Zzroute %'");
 
 async function signUp(name: string): Promise<string> {

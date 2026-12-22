@@ -54,13 +54,14 @@ One monorepo: Next.js frontend, Express API, FastAPI AI service, PostgreSQL + Po
 | Favorite places (`/api/v1/places`): home, work and named stops on the account page, one tap away in the journey search | 6 HTTP tests (one home, two saves at once, limit of 20, users kept apart, hidden and deleted stops) and 2 browser tests (both languages, errors, 375 px, accessibility) |
 | Account dashboard with preferences: language of emails (set from the sign-up page) and longest walk (`PATCH /api/v1/auth/me`, `maxWalk` in the journey search) | 2 HTTP tests for preferences, 2 for emails in Nepali, 1 routing test for shorter walks; 3 browser tests (results change, kept after reload, Nepali sign-up email from the real mailbox, accessibility at 375 px in both languages, failed change) |
 | Account security: change password (other devices logged out), log out other devices, change email (confirmed again, old address told, old links dead), delete account with all its data; each needs the password, 10 wrong ones per 15 minutes | 7 HTTP tests, spec checks for every answer, a guard that every endpoint needs a login or is on a public list (and that only admins reach admin endpoints); 4 browser tests (other device logged out, new email confirmed through the real mailbox, deletion, accessibility at 375 px in both languages) |
+| Record of admin changes (`/admin/changes` page, a History section on each stop and route page, `GET /api/v1/admin/changes`) and `npm run user:role` to make or remove admins | 7 HTTP tests (what changed, no entry for an empty or refused save, the other route of a return link, reviews, roles from the command line, deleted admins keep their name, pages and access) and spec checks; 2 browser tests (history after a save, filters, links, only admins) and accessibility |
 | Walks of up to 500 m to, between and from the buses in the journey search | 8 routing tests, and a browser test at 320 px; distances are straight lines, not checked on the ground |
 | Map on each route page, and "Show on a map" for each journey (Leaflet, OpenStreetMap) | 3 browser tests (direction, change of bus, 320 px, unknown positions, names with HTML) and the accessibility checks; lines are straight, not along the road; not tried on a real phone |
 
 ## Test results
 
-- Backend: 268 passed, 0 failed (Vitest, 2026-12-22)
-- End to end: 159 passed, 1 skipped (80 in Microsoft Edge, 79 in WebKit, 2026-12-22). One older WebKit test, "after login you go back…", failed once when the form was filled before the page was ready, and passed 5 of 5 on its own; see [docs/testing.md](docs/testing.md)
+- Backend: 275 passed, 0 failed (Vitest, 2026-12-22)
+- End to end: 163 passed, 1 skipped (82 in Microsoft Edge, 81 in WebKit, 2026-12-22). An older WebKit test, "after login you go back…", once failed when the form was filled before the page was ready; see [docs/testing.md](docs/testing.md)
 - AI service: 4 passed, 0 failed (Pytest, 2026-12-18)
 - Frontend (2026-12-22): lint 0 problems, `tsc` 0 errors, `next build` succeeded
 
@@ -107,6 +108,7 @@ One monorepo: Next.js frontend, Express API, FastAPI AI service, PostgreSQL + Po
 - `GET /api/v1/admin/suggestions`, `POST /api/v1/admin/suggestions/:id/review` (Express, admins only)
 - `GET` and `POST /api/v1/admin/stops`, `GET` and `PUT /api/v1/admin/stops/:id` (Express, admins only)
 - `GET` and `POST /api/v1/admin/routes`, `GET` and `PUT /api/v1/admin/routes/:id` (Express, admins only)
+- `GET /api/v1/admin/changes` (Express, admins only)
 - `GET /health`, `GET /api/v1/ping` (FastAPI, internal)
 
 ## Key dependencies

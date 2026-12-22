@@ -135,6 +135,7 @@ test("pages for admins", async ({ ui, signIn }) => {
     ["/admin/routes", "Demo Circular"],
     [`/admin/routes/${route}`, "Save changes"],
     ["/admin/routes/new", "Add route"],
+    ["/admin/changes", "Everything"],
   ]);
 });
 

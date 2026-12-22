@@ -2,6 +2,7 @@
 import type { PoolClient } from "pg";
 import { pool } from "../config/database.js";
 import { inTransaction } from "../db/transaction.js";
+import { recordChange, routeSnapshot, type Changer } from "./adminChangeService.js";
 import { HttpError } from "../utils/httpError.js";
 import { escapeLike, normalizeSearchText } from "../utils/searchText.js";
 import type { RouteBase } from "./routeService.js";
@@ -178,10 +179,30 @@ async function saveStopsAndReverse(client: PoolClient, id: string, input: RouteI
   );
 }
 
-export function createRoute(input: RouteInput, allowDuplicate: boolean): Promise<AdminRoute> {
+/** The other routes whose return link this save can change, as they are now. */
+async function linkedSnapshots(client: PoolClient, ownId: string | null, locked: Map<string, LockedRoute>) {
+  const snapshots = new Map<string, ReturnType<typeof routeSnapshot>>();
+  for (const otherId of locked.keys()) {
+    if (otherId === ownId) continue;
+    const route = await findRouteForAdmin(otherId, client);
+    if (route) snapshots.set(otherId, routeSnapshot(route));
+  }
+  return snapshots;
+}
+
+/** Records the other routes whose return link changed with this save. */
+async function recordLinked(client: PoolClient, before: Map<string, ReturnType<typeof routeSnapshot>>, by: Changer) {
+  for (const [otherId, snapshot] of before) {
+    const after = routeSnapshot((await findRouteForAdmin(otherId, client))!);
+    await recordChange(client, { by, subject: "route", subjectId: otherId, action: "changed", before: snapshot, after });
+  }
+}
+
+export function createRoute(input: RouteInput, allowDuplicate: boolean, by: Changer): Promise<AdminRoute> {
   return inTransaction(async (client) => {
     const locked = await lockRoutes(client, null, input.reverseRouteId);
     const vehicleTypeId = await checkInput(client, input, null, locked, allowDuplicate);
+    const linked = await linkedSnapshots(client, null, locked);
     const { rows } = await client.query<{ id: string }>(
       `INSERT INTO routes (route_name, route_code, vehicle_type_id, direction_label, is_active,
                            verification_status, last_verified_at)
@@ -191,7 +212,10 @@ export function createRoute(input: RouteInput, allowDuplicate: boolean): Promise
     );
     const { id } = rows[0]!;
     await saveStopsAndReverse(client, id, input);
-    return (await findRouteForAdmin(id, client))!;
+    const route = (await findRouteForAdmin(id, client))!;
+    await recordChange(client, { by, subject: "route", subjectId: id, action: "created", before: null, after: routeSnapshot(route) });
+    await recordLinked(client, linked, by);
+    return route;
   });
 }
 
@@ -201,6 +225,7 @@ export function updateRoute(
   input: RouteInput,
   loadedVersion: Date,
   allowDuplicate: boolean,
+  by: Changer,
 ): Promise<AdminRoute> {
   return inTransaction(async (client) => {
     const locked = await lockRoutes(client, id, input.reverseRouteId);
@@ -211,6 +236,8 @@ export function updateRoute(
       throw new HttpError(409, "ROUTE_CHANGED", "This route was changed after you loaded it");
     }
     const vehicleTypeId = await checkInput(client, input, id, locked, allowDuplicate);
+    const before = routeSnapshot((await findRouteForAdmin(id, client))!);
+    const linked = await linkedSnapshots(client, id, locked);
     // This always runs, so a change of only the stops also gives a new updated_at.
     await client.query(
       `UPDATE routes
@@ -227,6 +254,9 @@ export function updateRoute(
         input.verificationStatus, id],
     );
     await saveStopsAndReverse(client, id, input);
-    return (await findRouteForAdmin(id, client))!;
+    const route = (await findRouteForAdmin(id, client))!;
+    await recordChange(client, { by, subject: "route", subjectId: id, action: "changed", before, after: routeSnapshot(route) });
+    await recordLinked(client, linked, by);
+    return route;
   });
 }

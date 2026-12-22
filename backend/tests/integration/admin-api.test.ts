@@ -7,7 +7,11 @@ import { runMigrations } from "../../src/db/migrate.js";
 
 const app = createApp();
 const ORIGIN = "http://localhost:3000";
-const removeAccounts = () => pool.query("DELETE FROM users WHERE email LIKE '%@admin.test'");
+async function removeAccounts() {
+  // Changes of deleted admins would stay in the record without a name to find them by.
+  await pool.query("DELETE FROM admin_changes WHERE admin_id IN (SELECT id FROM users WHERE email LIKE '%@admin.test')");
+  await pool.query("DELETE FROM users WHERE email LIKE '%@admin.test'");
+}
 let admin: string;
 let sender: string;
 

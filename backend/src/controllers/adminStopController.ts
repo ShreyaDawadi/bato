@@ -1,5 +1,6 @@
 import type { Request, Response } from "express";
 import { z } from "zod";
+import { changer } from "../middleware/requireAuth.js";
 import { createStop, findStopForAdmin, listStopsForAdmin, updateStop } from "../services/adminStopService.js";
 import { HttpError } from "../utils/httpError.js";
 import { idSchema, lineSchema, optionalLineSchema, searchTextSchema } from "../utils/validation.js";
@@ -53,12 +54,12 @@ export async function getStopForAdmin(req: Request, res: Response): Promise<void
 /** POST /api/v1/admin/stops */
 export async function postStop(req: Request, res: Response): Promise<void> {
   const { allowSameName, ...input } = stopSchema.parse(req.body);
-  res.status(201).json({ stop: await createStop(input, allowSameName) });
+  res.status(201).json({ stop: await createStop(input, allowSameName, changer(res)) });
 }
 
 /** PUT /api/v1/admin/stops/:id */
 export async function putStop(req: Request, res: Response): Promise<void> {
   const { id } = paramsSchema.parse(req.params);
   const { allowSameName, updatedAt, ...input } = changeSchema.parse(req.body);
-  res.json({ stop: await updateStop(id, input, new Date(updatedAt), allowSameName) });
+  res.json({ stop: await updateStop(id, input, new Date(updatedAt), allowSameName, changer(res)) });
 }
