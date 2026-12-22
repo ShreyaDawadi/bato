@@ -20,6 +20,10 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  // The service worker must always be the newest one.
+  async headers() {
+    return [{ source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache" }] }];
+  },
   async rewrites() {
     return [{ source: "/api/:path*", destination: `${backendUrl}/api/:path*` }];
   },

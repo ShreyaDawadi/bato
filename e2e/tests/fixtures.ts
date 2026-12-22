@@ -62,17 +62,28 @@ export class Ui {
 }
 
 type Fixtures = {
+  /** Console messages that a test expects, on top of refused requests. One pattern:
+   * Playwright would read a list in test.use() as a value with options. */
+  expectedConsole: RegExp | null;
   ui: Ui;
   /** Creates an account and logs this browser in, without the login form. */
   signIn: (role?: "user" | "admin", displayName?: string) => Promise<Account>;
 };
 
 export const test = base.extend<Fixtures>({
-  page: async ({ page }, use) => {
+  expectedConsole: [null, { option: true }],
+
+  page: async ({ page, expectedConsole }, use) => {
     const problems: string[] = [];
-    page.on("console", (message) => {
+    const expected = [
       // The browser itself reports every refused request; many tests want those.
-      if (["error", "warning"].includes(message.type()) && !message.text().includes("Failed to load resource")) {
+      /Failed to load resource/,
+      // Playwright's own note when the configuration blocks service workers.
+      /^Service Worker registration blocked by Playwright$/,
+      ...(expectedConsole ? [expectedConsole] : []),
+    ];
+    page.on("console", (message) => {
+      if (["error", "warning"].includes(message.type()) && !expected.some((pattern) => pattern.test(message.text()))) {
         problems.push(message.text());
       }
     });

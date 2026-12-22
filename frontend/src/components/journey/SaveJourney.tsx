@@ -44,7 +44,7 @@ function SaveButton({ from, to }: Props) {
   useEffect(() => {
     const controller = new AbortController();
     fetchSavedJourneys(controller.signal)
-      .then((journeys) => setSaved(journeys.some((journey) => journey.from.id === from && journey.to.id === to)))
+      .then(({ journeys }) => setSaved(journeys.some((journey) => journey.from.id === from && journey.to.id === to)))
       .catch(() => {
         // Saving twice is harmless, so offer it when we could not find out.
         if (!controller.signal.aborted) setSaved(false);

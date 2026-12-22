@@ -39,7 +39,8 @@ export class ApiError extends Error {
   }
 }
 
-async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
+/** The answer, and when it was saved if it is an offline copy (see public/sw.js). */
+async function requestWithAge<T>(path: string, init?: RequestInit): Promise<{ body: T; savedAt: string | null }> {
   const response = await fetch(`${API_BASE}${path}`, init);
   if (!response.ok) {
     // The proxy answers with plain text when the backend is not running.
@@ -51,7 +52,12 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
     throw new ApiError(response.status, body?.error?.code ?? "UNKNOWN", fields);
   }
   // 204 means success without a body.
-  return (response.status === 204 ? undefined : await response.json()) as T;
+  const body = (response.status === 204 ? undefined : await response.json()) as T;
+  return { body, savedAt: response.headers.get("x-bato-saved-at") };
+}
+
+async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
+  return (await requestWithAge<T>(path, init)).body;
 }
 
 function getJson<T>(path: string, params: Record<string, string>, signal?: AbortSignal): Promise<T> {
@@ -107,7 +113,13 @@ export type Journey = {
   walkToEndMeters: number;
 };
 
-export type JourneySearchResult = { from: StopOnMap; to: StopOnMap; journeys: Journey[] };
+export type JourneySearchResult = {
+  from: StopOnMap;
+  to: StopOnMap;
+  journeys: Journey[];
+  /** Set when there was no connection and this is the copy saved on this device. */
+  savedAt: string | null;
+};
 
 export async function searchStops(q: string, signal?: AbortSignal): Promise<StopMatch[]> {
   return (await getJson<{ stops: StopMatch[] }>("/stops", { q }, signal)).stops;
@@ -130,8 +142,12 @@ export async function findNearbyStops(
   return stops;
 }
 
-export function findJourneys(from: string, to: string, signal?: AbortSignal): Promise<JourneySearchResult> {
-  return getJson("/journeys", { from, to }, signal);
+/** The address of a search; public/sw.js stores answers under exactly this address. */
+export const journeysPath = (from: string, to: string) => `/journeys?${new URLSearchParams({ from, to })}`;
+
+export async function findJourneys(from: string, to: string, signal?: AbortSignal): Promise<JourneySearchResult> {
+  const { body, savedAt } = await requestWithAge<Omit<JourneySearchResult, "savedAt">>(journeysPath(from, to), { signal });
+  return { ...body, savedAt };
 }
 
 export type User = {
@@ -373,10 +389,11 @@ export type SavedJourney = {
   isAvailable: boolean;
 };
 
-/** The logged-in user's own saved journeys, newest first. */
-export async function fetchSavedJourneys(signal?: AbortSignal): Promise<SavedJourney[]> {
+/** The logged-in user's own saved journeys, newest first; savedAt as in findJourneys. */
+export async function fetchSavedJourneys(signal?: AbortSignal): Promise<{ journeys: SavedJourney[]; savedAt: string | null }> {
   const path = "/saved-journeys";
-  return (await requestJson<{ savedJourneys: SavedJourney[] }>(path, { signal, cache: "no-store" })).savedJourneys;
+  const { body, savedAt } = await requestWithAge<{ savedJourneys: SavedJourney[] }>(path, { signal, cache: "no-store" });
+  return { journeys: body.savedJourneys, savedAt };
 }
 
 export function saveJourney(from: string, to: string): Promise<unknown> {

@@ -16,6 +16,9 @@ export default defineConfig({
     baseURL: "http://localhost:3100",
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
+    // Requests that the service worker answers cannot be intercepted with page.route();
+    // tests/offline.spec.ts allows it.
+    serviceWorkers: "block",
   },
   projects: [
     {

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
+import { forgetOfflineData } from "@/components/layout/Offline";
 import { logout } from "@/lib/api";
 import { ConfirmEmail } from "./ConfirmEmail";
 import { useSession } from "./SessionProvider";
@@ -19,6 +20,7 @@ export function AccountDetails() {
     setFailed(false);
     try {
       await logout();
+      await forgetOfflineData(); // this device must not show the saved journeys any more
       setUser(null);
     } catch {
       // Still logged in, so say so instead of pretending it worked.

@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { TrustNotice } from "@/components/ui/TrustNotice";
+import { savedText } from "@/components/layout/Offline";
 import { ApiError, findJourneys, type JourneySearchResult } from "@/lib/api";
 import { JourneyCard } from "./JourneyCard";
 import { JourneySearch } from "./JourneySearch";
@@ -110,6 +111,7 @@ function Results({ from, to }: { from: string; to: string }) {
             {count === 0 ? "No journey found" : `${count} ${count === 1 ? "journey" : "journeys"} found`}
           </p>
         </div>
+        {result.savedAt && <Notice kind="warning">{savedText(result.savedAt)}</Notice>}
         <SaveJourney from={result.from.id} to={result.to.id} />
         <TrustNotice statuses={statusesIn(result)} />
         {count === 0 ? (

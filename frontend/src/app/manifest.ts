@@ -1,13 +1,13 @@
 import type { MetadataRoute } from "next";
 
-/** Name, colors and icons for a phone's home screen. It opens in the browser; installing as an app comes later. */
+/** Name, colors and icons for a phone's home screen. Installed, Bato opens in its own window. */
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Bato",
     short_name: "Bato",
     description: "Find local bus journeys across Kathmandu, Lalitpur and Bhaktapur.",
     start_url: "/",
-    display: "browser",
+    display: "standalone",
     background_color: "#fbf6ea",
     theme_color: "#cdb8f2",
     icons: [
