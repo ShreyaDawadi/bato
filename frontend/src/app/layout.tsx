@@ -8,6 +8,7 @@ import "./globals.css";
 import Link from "next/link";
 import { SessionProvider } from "@/components/account/SessionProvider";
 import { SiteHeader } from "@/components/layout/SiteHeader";
+import { ThemeChoice, ThemeScript } from "@/components/layout/ThemeChoice";
 
 export const metadata: Metadata = {
   title: { default: "Bato — Your smarter way around Kathmandu", template: "%s · Bato" },
@@ -15,11 +16,20 @@ export const metadata: Metadata = {
   openGraph: { siteName: "Bato", type: "website", locale: "en" },
 };
 
-export const viewport: Viewport = { themeColor: "#CDB8F2" };
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#CDB8F2" },
+    { media: "(prefers-color-scheme: dark)", color: "#57408A" },
+  ],
+};
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className="h-full antialiased">
+    // The script may set data-theme before React starts, so the attribute can differ.
+    <html lang="en" className="h-full antialiased" suppressHydrationWarning>
+      <head>
+        <ThemeScript />
+      </head>
       <body className="flex min-h-full flex-col font-sans">
         <a
           href="#content"
@@ -56,6 +66,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               {label}
             </Link>
           ))}
+          <div>
+            <ThemeChoice />
+          </div>
         </footer>
       </body>
     </html>

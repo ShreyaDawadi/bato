@@ -4,7 +4,9 @@
  * Bato design tokens.
  * Colors are defined once as CSS variables and exposed to Tailwind via
  * @theme, so classes like bg-primary or text-muted always match the brand.
- * Dark theme values are prepared now and switched on in Phase 9.
+ * Dark colors follow the device ("prefers-color-scheme") unless someone chose
+ * Light or Dark in the footer; ThemeChoice.tsx and the script in layout.tsx
+ * then set data-theme on <html>. The two dark blocks must stay the same.
  */
 :root {
   --primary: #6a4c9c;
@@ -23,6 +25,8 @@
   --success: #15803d;
   --warning: #d97706;
   --error: #dc2626;
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%235f566e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+  color-scheme: light;
 }
 
 [data-theme="dark"] {
@@ -42,6 +46,31 @@
   --success: #4ade80;
   --warning: #fbbf24;
   --error: #f87171;
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23b0a5bf' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --primary: #c4adf0;
+    --primary-deep: #eee6fb;
+    --secondary: #a88bdc;
+    --brand: #57408a;
+    --brand-strong: #6a50a3;
+    --lilac: #33274d;
+    --accent: #ff9f63;
+    --background: #14101c;
+    --surface: #1e1829;
+    --text: #f0ebf5;
+    --muted: #b0a5bf;
+    --border: #352b45;
+    --control: #85789a;
+    --success: #4ade80;
+    --warning: #fbbf24;
+    --error: #f87171;
+    --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23b0a5bf' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+    color-scheme: dark;
+  }
 }
 
 @theme inline {
@@ -109,7 +138,7 @@ body {
 /* The browser's own arrow sits against the edge, so draw one with some space. */
 select {
   appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%235f566e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+  background-image: var(--select-arrow);
   background-position: right 1rem center;
   background-repeat: no-repeat;
   background-size: 1rem;
