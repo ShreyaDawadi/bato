@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import type { ReactNode } from "react";
 import { useSession } from "@/components/account/SessionProvider";
 import { Notice } from "@/components/ui/Notice";

@@ -4,8 +4,12 @@ import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/plus-jakarta-sans";
 import "@fontsource-variable/noto-sans-devanagari";
-import "./globals.css";
-import Link from "next/link";
+import "../globals.css";
+import { lang } from "next/root-params";
+import { notFound } from "next/navigation";
+import { LanguageSwitch } from "@/components/layout/LanguageSwitch";
+import { isLanguage, LANGUAGES } from "@/i18n/config";
+import { Link, LanguageProvider } from "@/i18n/navigation";
 import { SessionProvider } from "@/components/account/SessionProvider";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { OfflineNotice, RegisterServiceWorker } from "@/components/layout/Offline";
@@ -14,7 +18,13 @@ import { ThemeChoice, ThemeScript } from "@/components/layout/ThemeChoice";
 export const metadata: Metadata = {
   title: { default: "Bato — Your smarter way around Kathmandu", template: "%s · Bato" },
   description: "Find local bus journeys across Kathmandu, Lalitpur and Bhaktapur.",
-  openGraph: { siteName: "Bato", type: "website", locale: "en" },
+  openGraph: {
+    siteName: "Bato",
+    type: "website",
+    locale: "en",
+    // In public/: a file next to the pages would only belong to one language.
+    images: [{ url: "/opengraph-image.png", width: 1200, height: 630, alt: "Bato: your smarter way around Kathmandu" }],
+  },
   // On an iPhone, "Add to Home Screen" opens Bato in its own window.
   appleWebApp: { capable: true, title: "Bato", statusBarStyle: "default" },
 };
@@ -26,10 +36,17 @@ export const viewport: Viewport = {
   ],
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+/** Both languages are built ahead, like every other page. */
+export async function generateStaticParams() {
+  return LANGUAGES.map((language) => ({ lang: language }));
+}
+
+export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
+  const language = await lang();
+  if (!isLanguage(language)) notFound();
   return (
     // The script may set data-theme before React starts, so the attribute can differ.
-    <html lang="en" className="h-full antialiased" suppressHydrationWarning>
+    <html lang={language} className="h-full antialiased" suppressHydrationWarning>
       <head>
         <ThemeScript />
       </head>
@@ -40,6 +57,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         >
           Skip to content
         </a>
+        <LanguageProvider language={language}>
         <SessionProvider>
           <SiteHeader />
           <OfflineNotice />
@@ -74,7 +92,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <div>
             <ThemeChoice />
           </div>
+          <LanguageSwitch />
         </footer>
+        </LanguageProvider>
       </body>
     </html>
   );
