@@ -5,9 +5,10 @@ import type { Text } from "./en";
  * dates are written in Devanagari digits. A native speaker should read this
  * before Bato is used for real.
  */
-const digits = new Intl.NumberFormat("ne-NP", { useGrouping: false });
-const oneDecimal = new Intl.NumberFormat("ne-NP", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-const number = (value: number) => digits.format(value);
+// By hand, not with Intl: some browsers lack the Nepali number data and write 0-9.
+const DIGITS = "०१२३४५६७८९";
+const devanagari = (text: string) => text.replace(/[0-9]/g, (digit) => DIGITS[Number(digit)]!);
+const number = (value: number) => devanagari(String(value));
 
 export const ne: Text = {
   locale: "ne-NP",
@@ -15,7 +16,7 @@ export const ne: Text = {
   distance: (meters: number) =>
     meters < 995
       ? `${number(Math.max(10, Math.round(meters / 10) * 10))} मिटर`
-      : `${oneDecimal.format(meters / 1000)} कि.मि.`,
+      : `${devanagari((meters / 1000).toFixed(1))} कि.मि.`,
 
   site: {
     name: "बाटो",
