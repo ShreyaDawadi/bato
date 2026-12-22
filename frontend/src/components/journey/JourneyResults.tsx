@@ -7,7 +7,9 @@ import { Notice } from "@/components/ui/Notice";
 import { TrustNotice } from "@/components/ui/TrustNotice";
 import { savedText } from "@/components/layout/Offline";
 import { useNames, useText } from "@/i18n/navigation";
-import { ApiError, findJourneys, type JourneySearchResult } from "@/lib/api";
+import { Link } from "@/i18n/navigation";
+import { ApiError, findJourneys, MAX_WALK_METERS, type JourneySearchResult } from "@/lib/api";
+import { useMaxWalk } from "@/lib/walkPreference";
 import { JourneyCard } from "./JourneyCard";
 import { JourneySearch } from "./JourneySearch";
 import { addRecentSearch } from "./recentSearchStore";
@@ -55,11 +57,12 @@ export function JourneyResults() {
   const params = useSearchParams();
   const from = params.get("from");
   const to = params.get("to");
+  const maxWalk = useMaxWalk();
   if (!from || !to) return <JourneySearch />;
-  return <Results key={`${from}-${to}`} from={from} to={to} />;
+  return <Results key={`${from}-${to}-${maxWalk}`} from={from} to={to} maxWalk={maxWalk} />;
 }
 
-function Results({ from, to }: { from: string; to: string }) {
+function Results({ from, to, maxWalk }: { from: string; to: string; maxWalk: number }) {
   const text = useText();
   const names = useNames();
   const [state, setState] = useState<State>({ kind: "loading" });
@@ -68,7 +71,7 @@ function Results({ from, to }: { from: string; to: string }) {
 
   useEffect(() => {
     const controller = new AbortController();
-    findJourneys(from, to, controller.signal)
+    findJourneys(from, to, maxWalk, controller.signal)
       .then((result) => {
         setState({ kind: "loaded", result });
         addRecentSearch(result.from, result.to);
@@ -77,7 +80,7 @@ function Results({ from, to }: { from: string; to: string }) {
         if (!controller.signal.aborted) setState(toErrorState(error));
       });
     return () => controller.abort();
-  }, [from, to, attempt]);
+  }, [from, to, maxWalk, attempt]);
 
   if (state.kind === "loading") return <ResultsLoading />;
 
@@ -116,6 +119,14 @@ function Results({ from, to }: { from: string; to: string }) {
           </p>
         </div>
         {result.savedAt && <Notice kind="warning">{savedText(text, result.savedAt)}</Notice>}
+        {maxWalk < MAX_WALK_METERS && (
+          <p className="text-sm text-muted">
+            {maxWalk === 0 ? text.results.noWalkNote : text.results.walkNote(text.distance(maxWalk))}{" "}
+            <Link href="/account" className="link">
+              {text.results.changeWalk}
+            </Link>
+          </p>
+        )}
         <SaveJourney from={result.from.id} to={result.to.id} />
         <TrustNotice statuses={statusesIn(result)} />
         {count === 0 ? (

@@ -39,7 +39,10 @@ describe("register", () => {
     expect(res.status).toBe(201);
     // Asking to be an admin is ignored, and no hash is returned.
     expect(res.body).toEqual({
-      user: { id: expect.any(String), email: "ram@auth.test", displayName: "राम", role: "user", emailVerified: false },
+      user: {
+        id: expect.any(String), email: "ram@auth.test", displayName: "राम", role: "user", emailVerified: false,
+        language: "en", maxWalkMeters: 500,
+      },
     });
     expect(res.headers["cache-control"]).toBe("no-store");
     expect(await me(cookieOf(res))).toEqual(res.body.user);
@@ -82,6 +85,39 @@ describe("register", () => {
     expect(res.status).toBe(400);
     expect(res.body.error.code).toBe("VALIDATION_ERROR");
     expect(res.text).not.toContain(String(body.password));
+  });
+});
+
+describe("preferences", () => {
+  const patch = (body: object, cookie: string, origin = ORIGIN) =>
+    request(app).patch("/api/v1/auth/me").set("Origin", origin).set("Cookie", cookie).send(body);
+
+  it("start with the language of the sign-up page, and change one at a time", async () => {
+    const res = await post("register", { email: "sita@auth.test", password: PASSWORD, displayName: "Sita", language: "ne" });
+    const cookie = cookieOf(res);
+    expect(res.body.user).toMatchObject({ language: "ne", maxWalkMeters: 500 });
+    const changed = await patch({ maxWalkMeters: 200 }, cookie);
+    expect(changed.status).toBe(200);
+    expect(changed.headers["cache-control"]).toBe("no-store");
+    expect(changed.body.user).toMatchObject({ language: "ne", maxWalkMeters: 200 });
+    expect((await patch({ language: "en" }, cookie)).body.user).toMatchObject({ language: "en", maxWalkMeters: 200 });
+    expect(await me(cookie)).toMatchObject({ language: "en", maxWalkMeters: 200 });
+  });
+
+  it("refuse guests, other websites and wrong values", async () => {
+    const cookie = cookieOf(await signUp());
+    const code = (res: request.Response) => [res.status, res.body.error?.code];
+    expect(code(await patch({ language: "ne" }, ""))).toEqual([401, "LOGIN_REQUIRED"]);
+    expect(code(await patch({ language: "ne" }, cookie, "https://evil.example"))).toEqual([403, "CSRF_REJECTED"]);
+    for (const body of [
+      {}, { language: "fr" }, { maxWalkMeters: -1 }, { maxWalkMeters: 501 }, { maxWalkMeters: 2.5 },
+      { maxWalkMeters: "200" }, { role: "admin" }, { language: "ne", displayName: "Other" },
+    ]) {
+      expect(code(await patch(body, cookie)), JSON.stringify(body)).toEqual([400, "VALIDATION_ERROR"]);
+    }
+    expect(code(await post("register", { email: "x@auth.test", password: PASSWORD, displayName: "X", language: "fr" })))
+      .toEqual([400, "VALIDATION_ERROR"]);
+    expect(await me(cookie)).toMatchObject({ role: "user", language: "en", maxWalkMeters: 500 });
   });
 });
 

@@ -83,6 +83,14 @@ other language.
   shown with `LinkedText`, because the word order differs between the languages.
 - The Nepali text has not been read by a native speaker yet.
 
+## Account dashboard
+
+`/account` holds the account, the preferences (language of emails, longest walk),
+the places and links to saved journeys and suggestions. Preferences are saved as
+soon as a choice changes. The longest walk is also kept in the browser
+(`lib/walkPreference.ts`), so that a search uses it before the login is checked and
+without a connection; results say when it is shorter than 500 m.
+
 ## Maps
 
 `StopMap` draws rides and walks on OpenStreetMap with Leaflet. Everything it shows must

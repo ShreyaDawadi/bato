@@ -22,7 +22,7 @@ export const ONE_TRANSFER_SQL = loadSql("one_transfer_journeys.sql");
 export const WALKING_SQL = loadSql("walking_options.sql");
 const LEG_DETAILS_SQL = loadSql("leg_details.sql");
 
-/** The longest single walk, in a straight line. */
+/** The longest single walk, in a straight line. A user may choose less. */
 export const MAX_WALK_METERS = 500;
 
 export type JourneyStop = Pick<StopOnMap, "id" | "name" | "nameNe" | "verificationStatus" | "location">;
@@ -77,7 +77,7 @@ type TransferRow = {
 };
 
 /** The parameters that DIRECT_SQL and ONE_TRANSFER_SQL share. */
-export function searchParams(reachable: Reachable[], toStopId: string, limit: number) {
+export function searchParams(reachable: Reachable[], toStopId: string, limit: number, maxWalkMeters = MAX_WALK_METERS) {
   const start = reachable.filter(({ side }) => side === "start");
   const end = reachable.filter(({ side }) => side === "end");
   /** Set when the destination itself is within a walk of the start. */
@@ -88,7 +88,7 @@ export function searchParams(reachable: Reachable[], toStopId: string, limit: nu
     end.map(({ id }) => id),
     end.map(({ meters }) => meters),
     // No bus is worth as much walking as going there on foot.
-    onFoot ?? 3 * MAX_WALK_METERS + 1,
+    onFoot ?? 3 * maxWalkMeters + 1,
     limit,
   ];
   return { onFoot, params, start, end, walkLimit: params[4] as number };
@@ -102,15 +102,19 @@ const cost = ({ stopCount, rides, walkToEndMeters }: Candidate) =>
 export async function findJourneys(
   fromStopId: string,
   toStopId: string,
-  { db = pool, limit = 5 }: { db?: Pool | PoolClient; limit?: number } = {},
+  {
+    db = pool,
+    limit = 5,
+    maxWalkMeters = MAX_WALK_METERS,
+  }: { db?: Pool | PoolClient; limit?: number; maxWalkMeters?: number } = {},
 ): Promise<Journey[]> {
   if (fromStopId === toStopId) {
     throw new HttpError(400, "SAME_STOP", "Start and destination must be different stops");
   }
-  const { rows: reachable } = await db.query<Reachable>(WALKING_SQL, [fromStopId, toStopId, MAX_WALK_METERS]);
-  const { onFoot, params, start, end, walkLimit } = searchParams(reachable, toStopId, limit);
+  const { rows: reachable } = await db.query<Reachable>(WALKING_SQL, [fromStopId, toStopId, maxWalkMeters]);
+  const { onFoot, params, start, end, walkLimit } = searchParams(reachable, toStopId, limit, maxWalkMeters);
   const direct = await db.query<DirectRow>(DIRECT_SQL, params);
-  const transfer = await db.query<TransferRow>(ONE_TRANSFER_SQL, [...params, MAX_WALK_METERS]);
+  const transfer = await db.query<TransferRow>(ONE_TRANSFER_SQL, [...params, maxWalkMeters]);
 
   // Each query is already sorted, so walking-direct-transfer-more is the final order.
   const found: Candidate[] = [
@@ -143,7 +147,7 @@ export async function findJourneys(
   ];
   if (found.length < limit) {
     const beat = Math.min(...found.map(cost));
-    found.push(...(await findMoreChanges(db, { start, end, maxWalkMeters: MAX_WALK_METERS, walkLimit, beat })));
+    found.push(...(await findMoreChanges(db, { start, end, maxWalkMeters, walkLimit, beat })));
   }
   const candidates = found.slice(0, limit);
   if (candidates.length === 0) return [];

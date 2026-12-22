@@ -95,15 +95,8 @@ test("open lists and messages", async ({ ui, page }) => {
   await expectAccessible(ui, "failed status page");
 });
 
-test("pages for users and admins", async ({ ui, signIn }) => {
+test("pages for users", async ({ ui, signIn }) => {
   const { id } = await signIn("admin");
-  await query("DELETE FROM routes WHERE route_name = 'E2E Accessible'");
-  await query("DELETE FROM stops WHERE name LIKE 'E2E Accessible%'");
-  const stop = await value("INSERT INTO stops (name, name_ne) VALUES ('E2E Accessible', 'एक') RETURNING id");
-  const route = await value(
-    `INSERT INTO routes (route_name, vehicle_type_id, direction_label) VALUES ('E2E Accessible', 1, 'A to B') RETURNING id`,
-  );
-  await query("INSERT INTO route_stops (route_id, stop_id, stop_order) VALUES ($1, $2, 1)", [route, stop]);
   await query("INSERT INTO saved_journeys (user_id, from_stop_id, to_stop_id) VALUES ($1, $2, $3)", [
     id, await stopId("Demo Stop A"), await stopId("Demo Stop G"),
   ]);
@@ -117,6 +110,24 @@ test("pages for users and admins", async ({ ui, signIn }) => {
     ["/", "Demo Stop A to Demo Stop G"],
     ["/account", "Review suggestions"],
     ["/suggestions", "Thanks"],
+  ]);
+  await query("UPDATE users SET email_verified_at = NULL WHERE id = $1", [id]);
+  await check(ui, [
+    ["/account", "Please confirm your email"],
+    ["/suggestions", "Please confirm your email"],
+  ]);
+});
+
+test("pages for admins", async ({ ui, signIn }) => {
+  await signIn("admin");
+  await query("DELETE FROM routes WHERE route_name = 'E2E Accessible'");
+  await query("DELETE FROM stops WHERE name LIKE 'E2E Accessible%'");
+  const stop = await value("INSERT INTO stops (name, name_ne) VALUES ('E2E Accessible', 'एक') RETURNING id");
+  const route = await value(
+    `INSERT INTO routes (route_name, vehicle_type_id, direction_label) VALUES ('E2E Accessible', 1, 'A to B') RETURNING id`,
+  );
+  await query("INSERT INTO route_stops (route_id, stop_id, stop_order) VALUES ($1, $2, 1)", [route, stop]);
+  await check(ui, [
     ["/admin", "Do not accept"],
     ["/admin/stops", "Demo Stop A"],
     [`/admin/stops/${stop}`, "Save changes"],
@@ -124,11 +135,6 @@ test("pages for users and admins", async ({ ui, signIn }) => {
     ["/admin/routes", "Demo Circular"],
     [`/admin/routes/${route}`, "Save changes"],
     ["/admin/routes/new", "Add route"],
-  ]);
-  await query("UPDATE users SET email_verified_at = NULL WHERE id = $1", [id]);
-  await check(ui, [
-    ["/account", "Please confirm your email"],
-    ["/suggestions", "Please confirm your email"],
   ]);
 });
 

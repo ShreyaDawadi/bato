@@ -122,6 +122,31 @@ describe("confirming an email", () => {
   });
 });
 
+describe("emails in the user's language", () => {
+  it("are in Nepali, with links to Nepali pages, for someone who signed up on one", async () => {
+    const email = "sita@links.test";
+    await post("register", { email, password: PASSWORD, displayName: "Sita", language: "ne" });
+    const confirm = await nextEmail(email, 1);
+    expect(confirm).toMatchObject({ language: "ne", subject: "बाटोका लागि आफ्नो इमेल पुष्टि गर्नुहोस्" });
+    expect(confirm.link!.path).toMatch(/^\/ne\/verify-email#[\w-]{43}$/);
+
+    const token = await askReset(email);
+    const reset = sentTo(email)[1]!;
+    expect(reset).toMatchObject({ language: "ne", subject: "बाटोका लागि नयाँ पासवर्ड छान्नुहोस्" });
+    expect(reset.link!.path).toBe(`/ne/reset-password#${token}`);
+    expect((await post("reset-password", { token, password: NEW_PASSWORD })).status).toBe(204);
+    expect(await nextEmail(email, 3)).toMatchObject({ language: "ne", link: { path: "/ne/forgot-password" } });
+  });
+
+  it("follow a change of the preference, and are in English by default", async () => {
+    const { cookie } = await signUp();
+    expect(sentTo("ram@links.test")[0]).toMatchObject({ language: "en", subject: "Confirm your email for Bato" });
+    await request(app).patch("/api/v1/auth/me").set("Origin", ORIGIN).set("Cookie", cookie).send({ language: "ne" });
+    await askReset();
+    expect(sentTo("ram@links.test")[1]!.link!.path).toMatch(/^\/ne\/reset-password#/);
+  });
+});
+
 describe("choosing a new password", () => {
   it("answers the same for an unknown email and an inactive account, and sends nothing", async () => {
     await signUp();

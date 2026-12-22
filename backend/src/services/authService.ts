@@ -10,6 +10,7 @@ import { createHash, randomBytes } from "node:crypto";
 import argon2 from "argon2";
 import { pool } from "../config/database.js";
 import { HttpError } from "../utils/httpError.js";
+import type { Language } from "./emailText.js";
 
 export const SESSION_DAYS = 30;
 
@@ -25,11 +26,22 @@ const ARGON2_OPTIONS = {
 // password and response time does not reveal who has an account.
 const dummyHash = argon2.hash(randomBytes(32), ARGON2_OPTIONS);
 
-export type User = { id: string; email: string; displayName: string; role: "user" | "admin"; emailVerified: boolean };
+export type User = {
+  id: string;
+  email: string;
+  displayName: string;
+  role: "user" | "admin";
+  emailVerified: boolean;
+  /** Of the emails Bato sends. */
+  language: Language;
+  /** The longest single walk in journey results. */
+  maxWalkMeters: number;
+};
+export type Preferences = Partial<Pick<User, "language" | "maxWalkMeters">>;
 export type Login = { user: User; token: string };
 
 const USER_COLUMNS = `u.id, u.email, u.display_name AS "displayName", u.role,
-  u.email_verified_at IS NOT NULL AS "emailVerified"`;
+  u.email_verified_at IS NOT NULL AS "emailVerified", u.language, u.max_walk_meters AS "maxWalkMeters"`;
 
 /** The same visible text can be typed as different Unicode characters; make them equal. */
 const normalizePassword = (password: string) => password.normalize("NFKC");
@@ -53,14 +65,15 @@ export async function register(input: {
   email: string;
   password: string;
   displayName: string;
+  language: Language;
 }): Promise<Login> {
   const passwordHash = await hashPassword(input.password);
   // ON CONFLICT lets the database decide, even if two sign-ups arrive together.
   const { rows } = await pool.query<User>(
-    `INSERT INTO users AS u (email, display_name, password_hash) VALUES ($1, $2, $3)
+    `INSERT INTO users AS u (email, display_name, password_hash, language) VALUES ($1, $2, $3, $4)
      ON CONFLICT (email) DO NOTHING
      RETURNING ${USER_COLUMNS}`,
-    [input.email, input.displayName, passwordHash],
+    [input.email, input.displayName, passwordHash, input.language],
   );
   const user = rows[0];
   if (!user) throw new HttpError(409, "EMAIL_TAKEN", "An account with this email already exists");
@@ -95,6 +108,16 @@ export async function getSessionUser(token: string): Promise<User | null> {
     [hashToken(token)],
   );
   return rows[0] ?? null;
+}
+
+/** Changes only the preferences that are given. */
+export async function updatePreferences(userId: string, preferences: Preferences): Promise<User> {
+  const { rows } = await pool.query<User>(
+    `UPDATE users AS u SET language = coalesce($2, language), max_walk_meters = coalesce($3, max_walk_meters)
+     WHERE id = $1 RETURNING ${USER_COLUMNS}`,
+    [userId, preferences.language ?? null, preferences.maxWalkMeters ?? null],
+  );
+  return rows[0]!;
 }
 
 export async function endSession(token: string): Promise<void> {

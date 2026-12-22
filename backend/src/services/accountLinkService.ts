@@ -9,6 +9,7 @@ import { inTransaction } from "../db/transaction.js";
 import { HttpError } from "../utils/httpError.js";
 import { hashPassword, hashToken, type User } from "./authService.js";
 import { inBackground, sendEmail } from "./emailService.js";
+import { EMAIL_TEXT, pageIn, type Language } from "./emailText.js";
 
 type Purpose = "verify_email" | "reset_password";
 const HOURS: Record<Purpose, number> = { verify_email: 24, reset_password: 1 };
@@ -46,15 +47,15 @@ async function consumeToken(client: PoolClient, token: string, purpose: Purpose)
 // The token comes after "#", a part of the address that browsers keep to
 // themselves, so it does not end up in server logs.
 
-export async function sendVerification(user: Pick<User, "id" | "email">): Promise<void> {
+/** An email in the user's language, with a link to a page in the same language. */
+function linkEmail(to: string, language: Language, kind: "verify" | "reset" | "changed", path: string) {
+  const { subject, before, label, after } = EMAIL_TEXT[language][kind];
+  return sendEmail({ to, language, subject, before, link: { label, path: pageIn(language, path) }, after });
+}
+
+export async function sendVerification(user: Pick<User, "id" | "email" | "language">): Promise<void> {
   const token = await createToken(user.id, "verify_email");
-  await sendEmail({
-    to: user.email,
-    subject: "Confirm your email for Bato",
-    before: "Someone created a Bato account with this email address. If it was you, please confirm the address.",
-    link: { label: "Confirm my email", path: `/verify-email#${token}` },
-    after: "The link works for 24 hours. If it was not you, ignore this email.",
-  });
+  await linkEmail(user.email, user.language, "verify", `/verify-email#${token}`);
 }
 
 export async function verifyEmail(token: string): Promise<void> {
@@ -68,16 +69,13 @@ export async function verifyEmail(token: string): Promise<void> {
 
 /** Does nothing when no active account has this email. The caller must not reveal which it was. */
 export async function sendPasswordReset(email: string): Promise<void> {
-  const { rows } = await pool.query<{ id: string }>("SELECT id FROM users WHERE email = $1 AND is_active", [email]);
+  const { rows } = await pool.query<{ id: string; language: Language }>(
+    "SELECT id, language FROM users WHERE email = $1 AND is_active",
+    [email],
+  );
   if (!rows[0]) return;
   const token = await createToken(rows[0].id, "reset_password");
-  await sendEmail({
-    to: email,
-    subject: "Choose a new password for Bato",
-    before: "Someone asked for a new password for your Bato account. If it was you, choose one here.",
-    link: { label: "Choose a new password", path: `/reset-password#${token}` },
-    after: "The link works once, for 1 hour. If it was not you, ignore this email: your password stays the same.",
-  });
+  await linkEmail(email, rows[0].language, "reset", `/reset-password#${token}`);
 }
 
 /** Changes the password and logs out every device. Returns the account's email. */
@@ -90,25 +88,17 @@ export async function resetPassword(token: string, password: string): Promise<st
   if (known.rowCount === 0) throw invalidLink();
   const passwordHash = await hashPassword(password);
 
-  const email = await inTransaction(async (client) => {
+  const { email, language } = await inTransaction(async (client) => {
     const userId = await consumeToken(client, token, "reset_password");
     await client.query("DELETE FROM sessions WHERE user_id = $1", [userId]);
     // Opening the link also proves that the address is theirs.
-    const { rows } = await client.query<{ email: string }>(
+    const { rows } = await client.query<{ email: string; language: Language }>(
       `UPDATE users SET password_hash = $2, email_verified_at = coalesce(email_verified_at, now())
-       WHERE id = $1 RETURNING email`,
+       WHERE id = $1 RETURNING email, language`,
       [userId, passwordHash],
     );
-    return rows[0]!.email;
+    return rows[0]!;
   });
-  inBackground(
-    sendEmail({
-      to: email,
-      subject: "Your Bato password was changed",
-      before: "The password of your Bato account was just changed, and every device was logged out.",
-      link: { label: "Choose another password", path: "/forgot-password" },
-      after: "If it was you, there is nothing to do. If it was not you, choose another password now.",
-    }),
-  );
+  inBackground(linkEmail(email, language, "changed", "/forgot-password"));
   return email;
 }

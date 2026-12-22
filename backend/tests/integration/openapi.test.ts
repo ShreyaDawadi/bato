@@ -63,7 +63,7 @@ afterAll(async () => {
 });
 
 /** Sends a request and checks the answer against the description. */
-async function check(method: "get" | "post" | "put" | "delete", path: string, url: string, status: number, body?: object) {
+async function check(method: "get" | "post" | "put" | "patch" | "delete", path: string, url: string, status: number, body?: object) {
   const req = request(app)[method](`/api/v1${url}`).set("Origin", ORIGIN);
   if (cookie) req.set("Cookie", cookie);
   const res = await (body ? req.send(body) : req);
@@ -140,6 +140,8 @@ describe("real answers match the description", () => {
     const login = await check("post", "/auth/login", "/auth/login", 200, credentials);
     cookie = login.get("Set-Cookie")![0]!.split(";")[0]!;
     await check("get", "/auth/me", "/auth/me", 200);
+    await check("patch", "/auth/me", "/auth/me", 200, { language: "ne", maxWalkMeters: 200 });
+    await check("patch", "/auth/me", "/auth/me", 400, { maxWalkMeters: 9000 });
 
     const token = "t".repeat(43);
     const addToken = (purpose: string) =>
@@ -261,7 +263,7 @@ describe("real answers match the description", () => {
     const withBody = Object.entries(paths).flatMap(([path, ops]) =>
       Object.entries(ops).filter(([, op]) => op.requestBody).map(([method, op]) => ({ path, method, op })),
     );
-    expect(withBody).toHaveLength(13);
+    expect(withBody).toHaveLength(14);
     for (const { path, method, op } of withBody) {
       const { example } = (op.requestBody as { content: Record<string, { example: unknown }> }).content[
         "application/json"
