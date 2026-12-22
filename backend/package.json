@@ -21,7 +21,8 @@
     "db:explain": "tsx scripts/explain-journeys.ts",
     "db:migrate:prod": "node dist/db/migrate.js",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "db:build:osm": "tsx src/db/buildOsmImport.ts"
   },
   "dependencies": {
     "argon2": "^0.45.3",

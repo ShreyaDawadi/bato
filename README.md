@@ -122,17 +122,16 @@ From the repository root:
 npm run db:migrate
 ```
 
-Optional: load invented demonstration stops and routes (development only):
-
-```bash
-npm run db:seed
-```
-
-Optional: add real stops and routes from OpenStreetMap, marked "Not verified":
+Add the real stops and routes of Kathmandu Valley from OpenStreetMap, marked
+"Not verified":
 
 ```bash
 npm run db:import:osm
 ```
+
+The automated tests use a small invented network instead. To try it by hand
+(development only), run `npm run db:seed`; it is removed again with
+`DELETE FROM routes WHERE verification_status = 'demo'` and the same for `stops`.
 
 ### 6. Run the three services (three Terminal tabs, all from the repository root)
 
@@ -145,8 +144,8 @@ npm run dev:frontend   # Next.js on http://localhost:3000
 Emails, such as the one after signing up, are not really sent. Read them at
 <http://localhost:8025>.
 
-Open <http://localhost:3000> to search for a journey (load the demonstration
-data first). <http://localhost:3000/status> should show every service with a
+Open <http://localhost:3000> to search for a journey, for example from Kalanki
+to Kamal Binayak. <http://localhost:3000/status> should show every service with a
 green dot.
 
 **Alternative:** run everything in containers with `docker compose up --build`.

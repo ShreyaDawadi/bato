@@ -42,20 +42,25 @@ describe("importOsm", () => {
     );
   });
 
-  it("links the two directions of every route to each other", async () => {
+  it("links the two directions of every route to each other, but for circular ones", async () => {
     await importOsm(client);
     const { rows } = await client.query(
       `SELECT count(*)::int AS linked FROM routes a
        JOIN routes b ON b.id = a.reverse_route_id AND b.reverse_route_id = a.id
        WHERE a.osm_ref IS NOT NULL`,
     );
-    expect(rows).toEqual([{ linked: (await readOsmFiles()).routes.length }]);
+    const { routes } = await readOsmFiles();
+    expect(rows).toEqual([{ linked: routes.filter(({ reverseOsmRef }) => reverseOsmRef).length }]);
+    expect(routes.filter(({ reverseOsmRef }) => !reverseOsmRef).map(({ directionLabel }) => directionLabel)).toEqual([
+      "Circular",
+      "Circular",
+    ]);
   });
 
   it("has guessed return trips that are the mapped route backwards", async () => {
     const { routes } = await readOsmFiles();
     const guessed = routes.filter(({ osmRef }) => osmRef.endsWith("#reverse"));
-    expect(guessed).toHaveLength(4);
+    expect(guessed.length).toBeGreaterThan(0);
     for (const route of guessed) {
       const mapped = routes.find(({ osmRef }) => osmRef === route.reverseOsmRef)!;
       expect(`${mapped.osmRef}#reverse`).toBe(route.osmRef);
@@ -67,7 +72,8 @@ describe("importOsm", () => {
     await importOsm(client);
     await client.query("DELETE FROM routes WHERE osm_ref LIKE '%#reverse'");
     const { rows } = await client.query<{ mapped: string }>(
-      "SELECT id AS mapped FROM routes WHERE reverse_route_id IS NULL AND osm_ref IS NOT NULL ORDER BY id LIMIT 1",
+      `SELECT id AS mapped FROM routes
+       WHERE reverse_route_id IS NULL AND osm_ref IS NOT NULL AND direction_label <> 'Circular' ORDER BY id LIMIT 1`,
     );
     const real = await client.query<{ id: string }>(
       `INSERT INTO routes (route_name, direction_label, vehicle_type_id, reverse_route_id)
@@ -75,9 +81,12 @@ describe("importOsm", () => {
       [rows[0]!.mapped],
     );
     await client.query("UPDATE routes SET reverse_route_id = $2 WHERE id = $1", [rows[0]!.mapped, real.rows[0]!.id]);
-    expect(await importOsm(client)).toEqual({ stops: 0, routes: 3 });
+    const { routes } = await readOsmFiles();
+    const guessed = routes.filter(({ osmRef }) => osmRef.endsWith("#reverse")).length;
+    expect(await importOsm(client)).toEqual({ stops: 0, routes: guessed - 1 });
     const after = await client.query(
-      "SELECT count(*)::int AS unlinked FROM routes WHERE osm_ref IS NOT NULL AND reverse_route_id IS NULL",
+      `SELECT count(*)::int AS unlinked FROM routes
+       WHERE osm_ref IS NOT NULL AND reverse_route_id IS NULL AND direction_label <> 'Circular'`,
     );
     expect(after.rows).toEqual([{ unlinked: 0 }]);
     const kept = await client.query("SELECT reverse_route_id AS back FROM routes WHERE id = $1", [rows[0]!.mapped]);
@@ -101,6 +110,24 @@ describe("importOsm", () => {
       [stop!.osmRef],
     );
     expect(rows).toEqual([{ name: "Corrected", isActive: false, aliases: 0, links: 0 }]);
+  });
+
+  it("has routes that start and end where they say", async () => {
+    const { stops, routes } = await readOsmFiles();
+    const name = new Map(stops.map((stop) => [stop.osmRef, stop.name]));
+    expect(routes.length).toBeGreaterThan(50);
+    for (const route of routes) {
+      expect(route.stops.length, route.osmRef).toBeGreaterThan(3);
+      expect(new Set(route.stops).size, route.osmRef).toBe(route.stops.length - (route.directionLabel === "Circular" ? 1 : 0));
+      for (const stop of route.stops) expect(name.has(stop), `${route.osmRef} ${stop}`).toBe(true);
+    }
+    const ends = (ref: string) => {
+      const { stops: order } = routes.find(({ osmRef }) => osmRef === ref)!;
+      return [name.get(order[0]!), name.get(order.at(-1)!)];
+    };
+    expect(ends("relation/2988993")).toEqual(["Purano Bus Park", "Dhulikhel"]);
+    expect(ends("relation/2295734")).toEqual(["Ratna Park", "Budhanilkantha School"]);
+    expect(ends("relation/2323381")).toEqual(["Budhanilkantha School", "Ratna Park"]);
   });
 
   it("tells apart stops that share a name", async () => {
