@@ -4,6 +4,7 @@ import { clearLoginFailures } from "../middleware/authRateLimits.js";
 import { currentUser } from "../middleware/requireAuth.js";
 import * as links from "../services/accountLinkService.js";
 import * as auth from "../services/authService.js";
+import { MAX_WALK_METERS } from "../services/journeyService.js";
 import { inBackground } from "../services/emailService.js";
 import { HttpError } from "../utils/httpError.js";
 import { clearSessionCookie, readSessionToken, setSessionCookie } from "../utils/sessionCookie.js";
@@ -23,7 +24,16 @@ const registerSchema = z.object({
     .min(1)
     .max(80)
     .regex(/^\P{Cc}*$/u, "Must not contain control characters"),
+  // The language of the page the account is made on, for its emails.
+  language: z.enum(["en", "ne"]).default("en"),
 });
+const preferencesSchema = z
+  .strictObject({
+    language: z.enum(["en", "ne"]),
+    maxWalkMeters: z.number().int().min(0).max(MAX_WALK_METERS),
+  })
+  .partial()
+  .refine((value) => Object.keys(value).length > 0, "Send at least one preference");
 const loginSchema = z.object({ email, password: z.string().min(1).max(128) });
 
 /** Starts the new session and ends the one this browser had before, if any. */
@@ -62,6 +72,12 @@ export async function postLogout(req: Request, res: Response): Promise<void> {
 export async function getMe(req: Request, res: Response): Promise<void> {
   const token = readSessionToken(req);
   res.json({ user: token ? await auth.getSessionUser(token) : null });
+}
+
+/** PATCH /api/v1/auth/me — changes the logged-in user's preferences. */
+export async function patchMe(req: Request, res: Response): Promise<void> {
+  const preferences = preferencesSchema.parse(req.body);
+  res.json({ user: await auth.updatePreferences(currentUser(res).id, preferences) });
 }
 
 /** POST /api/v1/auth/verify-email — works without a login, e.g. when the link is opened on a phone. */

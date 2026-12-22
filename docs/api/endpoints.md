@@ -55,6 +55,7 @@ nearest first, with the fields of a stop and `distanceMeters` (a straight line).
 |---|---|
 | `from`, `to` | required stop ids |
 | `limit` | 1–10, default 5 |
+| `maxWalk` | the longest single walk in metres, 0–500, default 500 |
 
 Direct journeys come first, then those with one change, then two and three. A journey
 with more changes is only listed when it has fewer stops than every journey with fewer
@@ -142,17 +143,23 @@ Returns `{ "route": { ... } }` with the same basic fields as the list, plus:
 
 | Endpoint | Body | Answer |
 |---|---|---|
-| `POST /auth/register` | `email`, `password`, `displayName` | `201` with `user`; also logs in |
+| `POST /auth/register` | `email`, `password`, `displayName`, optional `language` (`en` or `ne`) | `201` with `user`; also logs in |
 | `POST /auth/login` | `email`, `password` | `200` with `user` |
 | `POST /auth/logout` | none | `204`, also when nobody is logged in |
 | `GET /auth/me` | none | `200` with `user`, or `"user": null` for a guest |
+| `PATCH /auth/me` | `language` and/or `maxWalkMeters` (0–500) | `200` with `user`; needs a login |
 | `POST /auth/verify-email` | `token` | `204`; the email address is confirmed |
 | `POST /auth/verify-email/resend` | none | `204`; needs a login |
 | `POST /auth/forgot-password` | `email` | `204`, also when no account has this email |
 | `POST /auth/reset-password` | `token`, `password` | `204`; every device is logged out |
 
 ```json
-{ "user": { "id": "1", "email": "ram@example.com", "displayName": "Ram", "role": "user", "emailVerified": false } }
+{
+  "user": {
+    "id": "1", "email": "ram@example.com", "displayName": "Ram", "role": "user", "emailVerified": false,
+    "language": "en", "maxWalkMeters": 500
+  }
+}
 ```
 
 - Passwords are 10–128 characters, with no rules about symbols.
@@ -169,6 +176,10 @@ Returns `{ "route": { ... } }` with the same basic fields as the list, plus:
   suggestions.
 - Limits for emails: 5 an hour per account or email, and 30 uses or requests of
   links per 15 minutes and address.
+- `language` is the language of the emails, with links to pages in that language.
+  The website sends the language of the sign-up page. Pages themselves use the
+  language of their address.
+- `maxWalkMeters` is what the website sends as `maxWalk` when it searches journeys.
 - Emails never contain text from users, such as their name. Otherwise anyone could
   sign up with a stranger's address and have Bato deliver their message.
 

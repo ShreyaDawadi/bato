@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { useNames, useText } from "@/i18n/navigation";
 import { API_BASE, fetchSavedJourneys, journeysPath, unsaveJourney, type SavedJourney } from "@/lib/api";
+import { readMaxWalk } from "@/lib/walkPreference";
 import { JourneyLink } from "./JourneyLink";
 
 /** Nothing for guests. The key starts again when someone else logs in. Without a
@@ -22,7 +23,7 @@ export function SavedJourneys() {
 function keepForOffline(journeys: SavedJourney[]) {
   if (!navigator.serviceWorker?.controller) return;
   for (const { from, to, isAvailable } of journeys.slice(0, 10)) {
-    if (isAvailable) fetch(`${API_BASE}${journeysPath(from.id, to.id)}`).catch(() => {});
+    if (isAvailable) fetch(`${API_BASE}${journeysPath(from.id, to.id, readMaxWalk())}`).catch(() => {});
   }
 }
 

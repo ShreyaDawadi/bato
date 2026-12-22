@@ -30,6 +30,9 @@ const id: Json = {
   description: "A string, because ids can be larger than a JavaScript number can hold exactly.",
 };
 
+const language: Json = { type: "string", enum: ["en", "ne"] };
+const walk: Json = { type: "integer", minimum: 0, maximum: 500 };
+
 const stopFields = {
   id,
   name: text,
@@ -133,6 +136,8 @@ const schemas: Record<string, Json> = {
     displayName: text,
     role: { type: "string", enum: ["user", "admin"] },
     emailVerified: { type: "boolean", description: "Needed for sending suggestions." },
+    language: { ...language, description: "Of the emails Bato sends. Pages use the language of their address." },
+    maxWalkMeters: { ...walk, description: "The longest single walk the user accepts in journey results." },
   }),
   Suggestion: object(suggestionFields),
   AdminSuggestion: object({ ...suggestionFields, senderName: text }),
@@ -336,6 +341,12 @@ const placeInput: Json = {
   ],
 };
 const loginNeeded = [{ session: [] }];
+const preferencesInput = {
+  type: "object",
+  properties: { language, maxWalkMeters: walk },
+  minProperties: 1,
+  additionalProperties: false,
+};
 const userAnswer = object({ user: ref("User") });
 
 export const openApiSpec = {
@@ -402,12 +413,17 @@ export const openApiSpec = {
         description:
           "Fewest changes first, at most 3; few stops and little walking first. " +
           "A journey with more changes is only listed when it has fewer stops than all with fewer changes. " +
-          "Includes walks of up to 500 m to, between and from the buses. " +
+          "Includes walks of up to 500 m to, between and from the buses, or as far as `maxWalk`. " +
           "No journey is a normal answer with an empty list.",
         parameters: [
           query("from", id, "Id of the start stop", true),
           query("to", id, "Id of the destination stop", true),
           limit(10, 5),
+          query(
+            "maxWalk",
+            { type: "integer", minimum: 0, maximum: 500, default: 500 },
+            "The longest single walk in metres, in a straight line",
+          ),
         ],
         responses: {
           200: json(
@@ -469,8 +485,9 @@ export const openApiSpec = {
             email,
             password: newPassword,
             displayName: { type: "string", minLength: 1, maxLength: 80 },
-          }),
-          { email: "ram@example.com", password: "a long example password", displayName: "Ram" },
+            language: { ...language, default: "en", description: "Of the emails; send the language of the page" },
+          }, ["language"]),
+          { email: "ram@example.com", password: "a long example password", displayName: "Ram", language: "ne" },
         ),
         responses: {
           201: json("The new account; also sets the login cookie", userAnswer),
@@ -584,6 +601,18 @@ export const openApiSpec = {
         responses: {
           200: json("The user, or `null` for a guest", object({ user: orNull(ref("User")) })),
           ...errors(),
+        },
+      },
+      patch: {
+        tags: ["Accounts"],
+        operationId: "updatePreferences",
+        summary: "Change your preferences",
+        description: "Only the fields that are sent change.",
+        security: loginNeeded,
+        requestBody: body(preferencesInput, { language: "ne", maxWalkMeters: 200 }),
+        responses: {
+          200: json("The account with the new preferences", userAnswer),
+          ...errors({ 400: INVALID, 401: LOGIN, 403: CSRF }),
         },
       },
     },

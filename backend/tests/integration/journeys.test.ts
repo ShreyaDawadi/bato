@@ -245,6 +245,24 @@ describe("short walks", () => {
     expect(await search("H", "D")).toEqual([]);
   });
 
+  it("only as far as the user chose, also between buses and with more changes", async () => {
+    await place("H", 300, "B");
+    const shorter = (from: string, to: string, maxWalkMeters: number) =>
+      findJourneys(ids[from]!, ids[to]!, { db: client, maxWalkMeters });
+    expect((await shorter("H", "D", 310)).map(walks)).toContainEqual([300, 0]);
+    expect(await shorter("H", "D", 290)).toEqual([]);
+    expect(await shorter("H", "D", 0)).toEqual([]);
+    // Without any walking, the buses that stop at both ends still work.
+    expect((await shorter("A", "E", 0)).map(walks).flat().every((meters) => meters === 0)).toBe(true);
+    expect(await shorter("A", "E", 0)).not.toEqual([]);
+
+    await addRoute("NORTH", "HF");
+    await client.query("DELETE FROM routes WHERE route_code IN ('DEMO-2', 'DEMO-3')");
+    await place("H", 400, "D");
+    expect(await shorter("A", "F", 410)).not.toEqual([]);
+    expect(await shorter("A", "F", 390)).toEqual([]);
+  });
+
   it("not when the same bus stops where you are", async () => {
     await place("B", 200, "A");
     expect((await withWalks("A", "E"))[0]).toBe("DEMO-1:ABCDE 0-0");

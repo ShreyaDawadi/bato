@@ -1,6 +1,6 @@
 import { Router } from "express";
 import {
-  getMe, postForgotPassword, postLogin, postLogout, postRegister,
+  getMe, patchMe, postForgotPassword, postLogin, postLogout, postRegister,
   postResendVerification, postResetPassword, postVerifyEmail,
 } from "../controllers/authController.js";
 import {
@@ -15,6 +15,7 @@ authRouter.post("/register", registerLimit, postRegister);
 authRouter.post("/login", loginAddressLimit, loginAccountLimit, postLogin);
 authRouter.post("/logout", postLogout);
 authRouter.get("/me", getMe);
+authRouter.patch("/me", requireAuth, patchMe);
 authRouter.post("/verify-email", linkLimit, postVerifyEmail);
 authRouter.post("/verify-email/resend", requireAuth, verificationEmailLimit, postResendVerification);
 authRouter.post("/forgot-password", linkLimit, resetEmailLimit, postForgotPassword);

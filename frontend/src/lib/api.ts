@@ -64,7 +64,7 @@ function getJson<T>(path: string, params: Record<string, string>, signal?: Abort
   return requestJson(`${path}?${new URLSearchParams(params)}`, { signal });
 }
 
-function postJson<T>(path: string, body: object = {}, method: "POST" | "PUT" = "POST"): Promise<T> {
+function postJson<T>(path: string, body: object = {}, method: "POST" | "PUT" | "PATCH" = "POST"): Promise<T> {
   return requestJson(path, {
     method,
     headers: { "Content-Type": "application/json" },
@@ -143,10 +143,21 @@ export async function findNearbyStops(
 }
 
 /** The address of a search; public/sw.js stores answers under exactly this address. */
-export const journeysPath = (from: string, to: string) => `/journeys?${new URLSearchParams({ from, to })}`;
+/** The longest walk the API allows, and the default. */
+export const MAX_WALK_METERS = 500;
 
-export async function findJourneys(from: string, to: string, signal?: AbortSignal): Promise<JourneySearchResult> {
-  const { body, savedAt } = await requestWithAge<Omit<JourneySearchResult, "savedAt">>(journeysPath(from, to), { signal });
+/** maxWalk only when it is shorter than the default, so most searches keep one address (and offline copy). */
+export const journeysPath = (from: string, to: string, maxWalk = MAX_WALK_METERS) =>
+  `/journeys?${new URLSearchParams({ from, to, ...(maxWalk < MAX_WALK_METERS && { maxWalk: String(maxWalk) }) })}`;
+
+export async function findJourneys(
+  from: string,
+  to: string,
+  maxWalk: number,
+  signal?: AbortSignal,
+): Promise<JourneySearchResult> {
+  const path = journeysPath(from, to, maxWalk);
+  const { body, savedAt } = await requestWithAge<Omit<JourneySearchResult, "savedAt">>(path, { signal });
   return { ...body, savedAt };
 }
 
@@ -157,7 +168,16 @@ export type User = {
   role: "user" | "admin";
   /** False until they open the link we sent. Needed for sending suggestions. */
   emailVerified: boolean;
+  /** Of the emails Bato sends. */
+  language: "en" | "ne";
+  /** The longest single walk in journey results. */
+  maxWalkMeters: number;
 };
+export type Preferences = Partial<Pick<User, "language" | "maxWalkMeters">>;
+
+export async function updatePreferences(preferences: Preferences): Promise<User> {
+  return (await postJson<{ user: User }>("/auth/me", preferences, "PATCH")).user;
+}
 
 // The login itself is an HttpOnly cookie: the browser stores and sends it, and
 // this code never sees it.
@@ -171,7 +191,12 @@ export async function login(input: { email: string; password: string }): Promise
   return (await postJson<{ user: User }>("/auth/login", input)).user;
 }
 
-export async function register(input: { email: string; password: string; displayName: string }): Promise<User> {
+export async function register(input: {
+  email: string;
+  password: string;
+  displayName: string;
+  language: User["language"];
+}): Promise<User> {
   return (await postJson<{ user: User }>("/auth/register", input)).user;
 }
 

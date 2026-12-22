@@ -7,9 +7,11 @@
  */
 import nodemailer from "nodemailer";
 import { env } from "../config/env.js";
+import { EMAIL_TEXT, type Language } from "./emailText.js";
 
 export type Email = {
   to: string;
+  language: Language;
   subject: string;
   /** Plain sentences, written by us. */
   before: string;
@@ -23,18 +25,19 @@ const transport = nodemailer.createTransport(
   { from: env.EMAIL_FROM },
 );
 
-export async function sendEmail({ to, subject, before, link, after }: Email): Promise<void> {
+export async function sendEmail({ to, language, subject, before, link, after }: Email): Promise<void> {
+  const { greeting, signature } = EMAIL_TEXT[language];
   const url = link && `${env.APP_URL}${link.path}`;
   const paragraph = (text: string) => `<p style="margin:0 0 16px">${text}</p>`;
   await transport.sendMail({
     to,
     subject,
-    text: ["Hello,", before, link && `${link.label}:\n${url}`, after, "Bato"].filter(Boolean).join("\n\n"),
-    html: `<div style="max-width:480px;margin:0 auto;padding:24px;font:16px/1.5 sans-serif;color:#17211e">
-<p style="margin:0 0 24px;font-size:24px;font-weight:bold;color:#105c4b">Bato</p>
-${paragraph("Hello,")}
+    text: [greeting, before, link && `${link.label}:\n${url}`, after, signature].filter(Boolean).join("\n\n"),
+    html: `<div lang="${language}" style="max-width:480px;margin:0 auto;padding:24px;font:16px/1.6 sans-serif;color:#261f33">
+<p style="margin:0 0 24px;font-size:24px;font-weight:bold;color:#3b2a5c">${signature}</p>
+${paragraph(greeting)}
 ${paragraph(before)}
-${link ? paragraph(`<a href="${url}" style="display:inline-block;padding:12px 20px;border-radius:12px;background:#105c4b;color:#ffffff;font-weight:bold;text-decoration:none">${link.label}</a>`) : ""}
+${link ? paragraph(`<a href="${url}" style="display:inline-block;padding:12px 20px;border-radius:12px;background:#6a4c9c;color:#ffffff;font-weight:bold;text-decoration:none">${link.label}</a>`) : ""}
 ${paragraph(after)}
 </div>`,
   });

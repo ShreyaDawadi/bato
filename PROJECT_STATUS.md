@@ -52,13 +52,14 @@ One monorepo: Next.js frontend, Express API, FastAPI AI service, PostgreSQL + Po
 | Installable app, and saved or opened journeys without a connection (`public/sw.js`) | A browser test in Edge and WebKit: offline reload, saved journey opened offline, offline page, copies deleted at logout; not tried on a real phone or after installing |
 | Every page except admin in Nepali at `/ne/...`, with a switch in the footer (`frontend/src/i18n`) | 6 browser tests in Edge and WebKit: switching and back, links that stay Nepali, a journey with Nepali stop names and Devanagari digits, Nepali names in the route list, Nepali dates, form errors, `/en` addresses, admin in English, accessibility at 375 px; the Nepali text is not yet checked by a native speaker |
 | Favorite places (`/api/v1/places`): home, work and named stops on the account page, one tap away in the journey search | 6 HTTP tests (one home, two saves at once, limit of 20, users kept apart, hidden and deleted stops) and 2 browser tests (both languages, errors, 375 px, accessibility) |
+| Account dashboard with preferences: language of emails (set from the sign-up page) and longest walk (`PATCH /api/v1/auth/me`, `maxWalk` in the journey search) | 2 HTTP tests for preferences, 2 for emails in Nepali, 1 routing test for shorter walks; 3 browser tests (results change, kept after reload, Nepali sign-up email from the real mailbox, accessibility at 375 px in both languages, failed change) |
 | Walks of up to 500 m to, between and from the buses in the journey search | 8 routing tests, and a browser test at 320 px; distances are straight lines, not checked on the ground |
 | Map on each route page, and "Show on a map" for each journey (Leaflet, OpenStreetMap) | 3 browser tests (direction, change of bus, 320 px, unknown positions, names with HTML) and the accessibility checks; lines are straight, not along the road; not tried on a real phone |
 
 ## Test results
 
-- Backend: 239 passed, 0 failed (Vitest, 2026-12-22)
-- End to end: 143 passed, 1 skipped, 0 failed (72 in Microsoft Edge, 71 in WebKit, 2026-12-22); see [docs/testing.md](docs/testing.md)
+- Backend: 244 passed, 0 failed (Vitest, 2026-12-22)
+- End to end: 151 passed, 1 skipped, 0 failed (76 in Microsoft Edge, 75 in WebKit, 2026-12-22); see [docs/testing.md](docs/testing.md)
 - AI service: 4 passed, 0 failed (Pytest, 2026-12-18)
 - Frontend (2026-12-22): lint 0 problems, `tsc` 0 errors, `next build` succeeded
 
@@ -77,7 +78,8 @@ One monorepo: Next.js frontend, Express API, FastAPI AI service, PostgreSQL + Po
   WebKit (the engine of Safari) on a computer
 - That link previews find their image once online: Next.js takes the address from Vercel,
   but another host needs `metadataBase` in `frontend/src/app/[lang]/layout.tsx`
-- The Nepali text, by a native speaker: it was written without one
+- The Nepali text, by a native speaker: it was written without one. This includes the emails
+  in `backend/src/services/emailText.ts`
 
 ## Database migrations
 
@@ -93,6 +95,7 @@ One monorepo: Next.js frontend, Express API, FastAPI AI service, PostgreSQL + Po
 | `0008_openstreetmap_source.sql` | Applied to `bato_dev` and `bato_test` |
 | `0009_guessed_return_routes.sql` | Applied to `bato_dev` and `bato_test` |
 | `0010_favorite_places.sql` | Applied to `bato_dev` and `bato_test` |
+| `0011_user_preferences.sql` | Applied to `bato_dev` and `bato_test` |
 
 ## API endpoints available
 

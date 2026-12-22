@@ -1,7 +1,7 @@
 "use client";
 
 /** The login form and the sign-up form: the same, except that sign-up asks for a name. */
-import { Link, useRouter, useText } from "@/i18n/navigation";
+import { Link, useLanguage, useRouter, useText } from "@/i18n/navigation";
 import type { Text } from "@/i18n/text";
 import { useSearchParams } from "next/navigation";
 import { useId, useRef, useState, type FormEvent } from "react";
@@ -61,6 +61,7 @@ export function AccountForm({ mode }: { mode: Mode }) {
   const { user, setUser } = useSession();
   const router = useRouter();
   const text = useText();
+  const language = useLanguage();
   const words = text.login;
   const next = safeNext(useSearchParams().get("next"));
   const id = useId();
@@ -89,7 +90,7 @@ export function AccountForm({ mode }: { mode: Mode }) {
     setSending(true);
     try {
       const { displayName, email, password } = values;
-      setUser(await (mode === "login" ? login({ email, password }) : register({ displayName, email, password })));
+      setUser(await (mode === "login" ? login({ email, password }) : register({ displayName, email, password, language })));
       router.replace(next ?? "/");
     } catch (error) {
       const explained = explain(text, error);

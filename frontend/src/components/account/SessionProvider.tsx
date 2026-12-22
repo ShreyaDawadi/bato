@@ -3,6 +3,7 @@
 /** Knows who is logged in, for every page. Asks the API once, when the site opens. */
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { fetchCurrentUser, type User } from "@/lib/api";
+import { storeMaxWalk } from "@/lib/walkPreference";
 
 type Session = {
   /** undefined: not known yet, or no connection. null: a guest. */
@@ -34,6 +35,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       });
     return () => controller.abort();
   }, []);
+
+  // Searches read the walk from this browser; keep it as the account says. Unknown (offline): keep it.
+  useEffect(() => {
+    if (user !== undefined) storeMaxWalk(user ? user.maxWalkMeters : null);
+  }, [user]);
 
   return <SessionContext value={{ user, setUser, offline }}>{children}</SessionContext>;
 }
