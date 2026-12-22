@@ -218,6 +218,23 @@ searches the present routes. Each user can save 50.
 Recent searches are not part of the API. The website keeps the last five in the
 browser only.
 
+## Places: `/places`
+
+Need a login. Stops a user often travels from or to: one home, one work, and
+others with a name of their own. Each user can keep 20.
+
+| Request | Purpose |
+|---|---|
+| `GET /places` | the user's own: home, work, then the others by name |
+| `PUT /places/:stopId` | save a stop as a place, or change its kind or name |
+| `DELETE /places/:stopId` | remove; answers `204` even if it was not a place |
+
+The body of `PUT` is `{ "kind": "home" }`, `{ "kind": "work" }` or
+`{ "kind": "other", "label": "Grandmother" }` (1 to 40 characters). Home and work
+have no name: the website writes it in the language of the page. A new home or
+work replaces the old one. More than 20 places answers `409 TOO_MANY_PLACES`.
+`isAvailable` is `false` while the stop is hidden.
+
 ## Admin: `/admin/suggestions`
 
 Only for accounts with the role `admin`, which is checked on every request. How

@@ -43,7 +43,8 @@ export function createApp() {
     rateLimit({
       keyGenerator: visitorAddress,
       windowMs: 60_000,
-      limit: env.NODE_ENV === "test" ? 1_000 : 120,
+      // In tests, every browser test is the same visitor, and the whole suite runs within a minute or two.
+      limit: env.NODE_ENV === "test" ? 10_000 : 120,
       standardHeaders: "draft-8",
       legacyHeaders: false,
       message: { error: { code: "RATE_LIMITED", message: "Too many requests, please slow down" } },

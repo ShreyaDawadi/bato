@@ -5,6 +5,7 @@ import { useId, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import type { Stop } from "@/lib/api";
 import { journeyPath } from "./JourneyLink";
+import { PlaceButtons } from "@/components/places/PlaceButtons";
 import { NearbyStops } from "./NearbyStops";
 import { StopPicker, type StopChoice } from "./StopPicker";
 
@@ -66,6 +67,18 @@ export function JourneySearch({ initialFrom, initialTo }: { initialFrom?: Stop; 
           }}
         />
       </div>
+      <PlaceButtons
+        next={from.item ? "to" : "from"}
+        onChoose={(stop, field) => {
+          if (field === "from") {
+            setFrom(toField(stop));
+            setErrors({ ...errors, from: undefined });
+          } else {
+            setTo(toField(stop));
+            setErrors({ ...errors, to: undefined });
+          }
+        }}
+      />
       <NearbyStops
         onChoose={(stop) => {
           setFrom(toField(stop));

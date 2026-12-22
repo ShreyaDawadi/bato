@@ -81,6 +81,6 @@ Design decisions already taken:
 ## Supporting tables (later phases)
 
 Users and sessions (unified role-based model: `users.role` = `user` | `admin`),
-`user_preferences`, `favorite_locations`, `search_history`,
+`user_preferences`, `favorite_places` (built in `0010_favorite_places.sql`), `search_history`,
 `suggestions`, `route_feedback`, `journey_observations`, `audit_logs`,
 `analytics_events`, `model_versions`, `ai_query_feedback`.
