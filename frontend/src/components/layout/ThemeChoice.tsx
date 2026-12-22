@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useSyncExternalStore } from "react";
 import { controlStyle } from "@/components/ui/Field";
+import { useText } from "@/i18n/navigation";
 
 /**
  * Light or dark colors, kept only in this browser. "Match device" is the
@@ -10,11 +11,7 @@ import { controlStyle } from "@/components/ui/Field";
  */
 export const THEME_KEY = "bato.theme";
 type Theme = "device" | "light" | "dark";
-const CHOICES: { value: Theme; label: string }[] = [
-  { value: "device", label: "Match device" },
-  { value: "light", label: "Light" },
-  { value: "dark", label: "Dark" },
-];
+const CHOICES: Theme[] = ["device", "light", "dark"];
 
 /** Runs before the page is drawn, so a saved choice of colors never flashes. */
 const SCRIPT = `try{var t=localStorage.getItem(${JSON.stringify(THEME_KEY)});if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}`;
@@ -74,21 +71,22 @@ function choose(theme: Theme) {
 
 export function ThemeChoice() {
   const id = useId();
+  const { site } = useText();
   const theme = useSyncExternalStore(subscribe, read, () => "device" as const);
   // Also follows a choice made in another tab.
   useEffect(() => applyTheme(theme), [theme]);
   return (
     <div className="mt-2 inline-flex items-center gap-2">
-      <label htmlFor={id}>Colors</label>
+      <label htmlFor={id}>{site.colors}</label>
       <select
         id={id}
         value={theme}
         onChange={(event) => choose(event.target.value as Theme)}
         className={`${controlStyle} min-h-11 w-auto text-sm`}
       >
-        {CHOICES.map(({ value, label }) => (
+        {CHOICES.map((value) => (
           <option key={value} value={value}>
-            {label}
+            {site.colorChoices[value]}
           </option>
         ))}
       </select>

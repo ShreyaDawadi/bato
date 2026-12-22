@@ -1,6 +1,7 @@
 "use client";
 
-import { Link } from "@/i18n/navigation";
+import { Link, useText } from "@/i18n/navigation";
+import type { Text } from "@/i18n/text";
 import { useEffect, useRef, useState } from "react";
 import { useSession } from "@/components/account/SessionProvider";
 import { Button } from "@/components/ui/Button";
@@ -13,6 +14,7 @@ type Props = { from: string; to: string };
 /** Saves or removes the journey on the results page. Guests are asked to log in. */
 export function SaveJourney({ from, to }: Props) {
   const { user } = useSession();
+  const { save } = useText();
   if (user === undefined) return null;
   if (user === null) {
     return (
@@ -20,21 +22,22 @@ export function SaveJourney({ from, to }: Props) {
         href={`/login?${new URLSearchParams({ next: journeyPath(from, to) })}`}
         className="inline-flex min-h-11 items-center link"
       >
-        Log in to save this journey
+        {save.logIn}
       </Link>
     );
   }
   return <SaveButton key={user.id} from={from} to={to} />;
 }
 
-function explain(error: unknown): string {
+function explain({ save }: Text, error: unknown): string {
   const code = error instanceof ApiError ? error.code : "";
-  if (code === "TOO_MANY_SAVED") return "You have 50 saved journeys. Remove one on the homepage first.";
-  if (code === "LOGIN_REQUIRED") return "Your login has ended. Please log in again.";
-  return "That did not work. Please try again.";
+  if (code === "TOO_MANY_SAVED") return save.tooMany;
+  if (code === "LOGIN_REQUIRED") return save.loginEnded;
+  return save.failed;
 }
 
 function SaveButton({ from, to }: Props) {
+  const text = useText();
   /** undefined: not known yet. */
   const [saved, setSaved] = useState<boolean>();
   const [failure, setFailure] = useState<string>();
@@ -60,7 +63,7 @@ function SaveButton({ from, to }: Props) {
       await (saved ? unsaveJourney(from, to) : saveJourney(from, to));
       setSaved(!saved);
     } catch (error) {
-      setFailure(explain(error));
+      setFailure(explain(text, error));
     } finally {
       busy.current = false;
     }
@@ -71,10 +74,10 @@ function SaveButton({ from, to }: Props) {
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-3">
         <Button variant="quiet" onClick={toggle}>
-          {saved ? "Remove from saved" : "Save journey"}
+          {saved ? text.save.remove : text.save.save}
         </Button>
         <span role="status" className="text-sm text-muted">
-          {saved && "Saved. You find it on the homepage."}
+          {saved && text.save.saved}
         </span>
       </div>
       {failure && <Notice kind="error">{failure}</Notice>}

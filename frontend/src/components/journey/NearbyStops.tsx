@@ -6,7 +6,8 @@ import { Notice } from "@/components/ui/Notice";
 import { StopName } from "@/components/ui/StopName";
 import { VerificationBadge } from "@/components/ui/VerificationBadge";
 import { findNearbyStops, type NearbyStop, type Stop } from "@/lib/api";
-import { distanceText } from "@/lib/distance";
+import { useText } from "@/i18n/navigation";
+import type { Text } from "@/i18n/text";
 
 type State =
   | { kind: "idle" | "searching" }
@@ -21,15 +22,17 @@ const getPosition = () =>
   );
 
 /** 1 = refused by the person or the browser, the other codes = the device could not tell. */
-const reason = (error: unknown) =>
+const reason = ({ nearby }: Text, error: unknown) =>
   typeof GeolocationPositionError === "undefined" || !(error instanceof GeolocationPositionError)
-    ? "The stops near you could not be loaded. Please try again."
+    ? nearby.failed
     : error.code === 1
-      ? "Bato may not use your location. Allow it in your browser's settings, or type a stop name."
-      : "Your location could not be found. Please try again, or type a stop name.";
+      ? nearby.denied
+      : nearby.unknown;
 
 /** Asks for the location only after the button is pressed. Nothing is stored. */
 export function NearbyStops({ onChoose }: { onChoose: (stop: Stop) => void }) {
+  const text = useText();
+  const { nearby } = text;
   const [state, setState] = useState<State>({ kind: "idle" });
   const request = useRef<AbortController>(undefined);
   useEffect(() => () => request.current?.abort(), []);
@@ -45,28 +48,28 @@ export function NearbyStops({ onChoose }: { onChoose: (stop: Stop) => void }) {
       const stops = await findNearbyStops(coords, controller.signal);
       setState({ kind: "found", stops, rough: coords.accuracy > 500 });
     } catch (error) {
-      if (!controller.signal.aborted) setState({ kind: "failed", message: reason(error) });
+      if (!controller.signal.aborted) setState({ kind: "failed", message: reason(text, error) });
     }
   }
 
   return (
     <div className="space-y-3">
       <Button variant="quiet" onClick={search} className="w-full sm:w-auto">
-        {state.kind === "searching" ? "Finding stops…" : "Find stops near me"}
+        {state.kind === "searching" ? nearby.searching : nearby.button}
       </Button>
       <p role="status" className="sr-only">
-        {state.kind === "searching" && "Finding stops near you"}
-        {state.kind === "found" && `${state.stops.length} ${state.stops.length === 1 ? "stop" : "stops"} found near you`}
+        {state.kind === "searching" && nearby.searchingStatus}
+        {state.kind === "found" && nearby.found(state.stops.length)}
       </p>
       {state.kind === "failed" && <Notice kind="error">{state.message}</Notice>}
       {state.kind === "found" && state.stops.length === 0 && (
-        <p className="text-sm text-muted">No stop with a known bus within 3 km of you.</p>
+        <p className="text-sm text-muted">{nearby.none}</p>
       )}
       {state.kind === "found" && state.stops.length > 0 && (
-        <section aria-label="Stops near you">
+        <section aria-label={nearby.label}>
           <p className="text-sm text-muted">
-            Choose where to start. Distances are in a straight line.
-            {state.rough && " Your location is only approximate."}
+            {nearby.choose}
+            {state.rough && nearby.rough}
           </p>
           <ul className="mt-2 divide-y divide-border rounded-xl border border-border">
             {state.stops.map((stop) => (
@@ -84,7 +87,7 @@ export function NearbyStops({ onChoose }: { onChoose: (stop: Stop) => void }) {
                       <StopName stop={stop} />
                     </span>
                     <span className="block text-sm text-muted">
-                      {[`${distanceText(stop.distanceMeters)} away`, stop.landmark].filter(Boolean).join(" · ")}
+                      {[nearby.away(text.distance(stop.distanceMeters)), stop.landmark].filter(Boolean).join(" · ")}
                     </span>
                   </span>
                   <VerificationBadge status={stop.verificationStatus} />

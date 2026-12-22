@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { TrustNotice } from "@/components/ui/TrustNotice";
 import { savedText } from "@/components/layout/Offline";
+import { useNames, useText } from "@/i18n/navigation";
 import { ApiError, findJourneys, type JourneySearchResult } from "@/lib/api";
 import { JourneyCard } from "./JourneyCard";
 import { JourneySearch } from "./JourneySearch";
@@ -15,13 +16,14 @@ import { SaveJourney } from "./SaveJourney";
 type State =
   | { kind: "loading" }
   | { kind: "loaded"; result: JourneySearchResult }
-  | { kind: "error"; message: string; canRetry: boolean };
+  | { kind: "error"; message: "stopGone" | "sameStop" | "rateLimited" | "failed"; canRetry: boolean };
 
 export function ResultsLoading() {
+  const { results } = useText();
   return (
     <div className="space-y-4">
       <p role="status" className="text-muted">
-        Looking for journeys…
+        {results.loading}
       </p>
       <div aria-hidden className="h-48 animate-pulse rounded-2xl bg-border/60" />
       <div aria-hidden className="h-64 animate-pulse rounded-2xl bg-border/60" />
@@ -32,15 +34,15 @@ export function ResultsLoading() {
 function toErrorState(error: unknown): State {
   const code = error instanceof ApiError ? error.code : "";
   if (code === "STOP_NOT_FOUND" || code === "VALIDATION_ERROR") {
-    return { kind: "error", message: "One of these stops does not exist any more. Please choose again.", canRetry: false };
+    return { kind: "error", message: "stopGone", canRetry: false };
   }
   if (code === "SAME_STOP") {
-    return { kind: "error", message: "Start and destination are the same stop. Please choose again.", canRetry: false };
+    return { kind: "error", message: "sameStop", canRetry: false };
   }
   if (code === "RATE_LIMITED") {
-    return { kind: "error", message: "Too many searches in a short time. Please wait a minute.", canRetry: true };
+    return { kind: "error", message: "rateLimited", canRetry: true };
   }
-  return { kind: "error", message: "Journeys could not be loaded. Please try again.", canRetry: true };
+  return { kind: "error", message: "failed", canRetry: true };
 }
 
 const statusesIn = (result: JourneySearchResult) =>
@@ -58,6 +60,8 @@ export function JourneyResults() {
 }
 
 function Results({ from, to }: { from: string; to: string }) {
+  const text = useText();
+  const names = useNames();
   const [state, setState] = useState<State>({ kind: "loading" });
   // Changing this number runs the effect again, i.e. repeats the search.
   const [attempt, setAttempt] = useState(0);
@@ -80,7 +84,7 @@ function Results({ from, to }: { from: string; to: string }) {
   if (state.kind === "error") {
     return (
       <div className="space-y-6">
-        <Notice kind="error">{state.message}</Notice>
+        <Notice kind="error">{text.results[state.message]}</Notice>
         {state.canRetry ? (
           <Button
             onClick={() => {
@@ -88,7 +92,7 @@ function Results({ from, to }: { from: string; to: string }) {
               setAttempt(attempt + 1);
             }}
           >
-            Try again
+            {text.common.tryAgain}
           </Button>
         ) : (
           <JourneySearch />
@@ -105,18 +109,18 @@ function Results({ from, to }: { from: string; to: string }) {
       <section aria-labelledby="results-heading" className="space-y-4">
         <div>
           <h2 id="results-heading" className="section-title">
-            {result.from.name} to {result.to.name}
+            {text.between(names.stop(result.from), names.stop(result.to))}
           </h2>
           <p role="status" className="text-sm text-muted">
-            {count === 0 ? "No journey found" : `${count} ${count === 1 ? "journey" : "journeys"} found`}
+            {text.results.found(count)}
           </p>
         </div>
-        {result.savedAt && <Notice kind="warning">{savedText(result.savedAt)}</Notice>}
+        {result.savedAt && <Notice kind="warning">{savedText(text, result.savedAt)}</Notice>}
         <SaveJourney from={result.from.id} to={result.to.id} />
         <TrustNotice statuses={statusesIn(result)} />
         {count === 0 ? (
           <p className="rounded-2xl border border-border bg-surface p-6 text-text">
-            Bato knows no journey between these stops with at most three changes of bus, even with a short walk.
+            {text.results.none}
           </p>
         ) : (
           <>
@@ -128,9 +132,9 @@ function Results({ from, to }: { from: string; to: string }) {
               ))}
             </ul>
             <p className="text-sm text-muted">
-              Travel times and fares are not available yet.
+              {text.results.noTimes}
               {result.journeys.some((journey) => journey.walkToEndMeters + journey.legs.reduce((sum, leg) => sum + leg.walkMeters, 0) > 0) &&
-                " Bato does not know the footpaths, so a walk can be longer than shown."}
+                text.results.footpaths}
             </p>
           </>
         )}

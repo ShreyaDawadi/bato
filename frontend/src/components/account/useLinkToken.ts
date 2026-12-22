@@ -20,4 +20,3 @@ export function useLinkToken(): string | null | undefined {
   return /^#[\w-]{43}$/.test(hash) ? hash.slice(1) : null;
 }
 
-export const INCOMPLETE_LINK = "This link is not complete. Please open it again from the email.";

@@ -7,12 +7,13 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
+import { useText } from "@/i18n/navigation";
 import { fetchHealth, type SystemHealth } from "@/lib/api";
 
 type State =
   | { kind: "loading" }
   | { kind: "loaded"; health: SystemHealth }
-  | { kind: "error"; message: string };
+  | { kind: "error" };
 
 const dot: Record<string, string> = {
   ok: "bg-success",
@@ -33,6 +34,7 @@ function Row({ label, status, detail }: { label: string; status: string; detail:
 }
 
 export function SystemStatus() {
+  const { status: words } = useText();
   const [state, setState] = useState<State>({ kind: "loading" });
   // Bumping this number re-runs the effect below, i.e. fetches again.
   const [attempt, setAttempt] = useState(0);
@@ -43,7 +45,7 @@ export function SystemStatus() {
       .then((health) => setState({ kind: "loaded", health }))
       .catch((error: Error) => {
         if (error.name === "AbortError") return; // component unmounted or refreshed
-        setState({ kind: "error", message: "Bato cannot be reached at the moment. Please try again later." });
+        setState({ kind: "error" });
       });
     // Cancel the request if the component unmounts before it finishes.
     return () => controller.abort();
@@ -60,7 +62,7 @@ export function SystemStatus() {
     >
       <div className="flex items-center justify-between">
         <h2 id="status-heading" className="section-title">
-          Services
+          {words.services}
         </h2>
         <Button
           variant="quiet"
@@ -69,42 +71,42 @@ export function SystemStatus() {
             setAttempt((n) => n + 1);
           }}
         >
-          Refresh
+          {words.refresh}
         </Button>
       </div>
 
       <ul className="mt-2 divide-y divide-border" aria-live="polite">
-        <Row label="Frontend (Next.js)" status="ok" detail="Running" />
+        <Row label="Frontend (Next.js)" status="ok" detail={words.running} />
         <Row
           label="API (Express)"
           status={state.kind === "loading" ? "checking" : h ? "ok" : "unavailable"}
-          detail={state.kind === "loading" ? "Checking…" : h ? `Up ${h.uptimeSeconds}s` : "Unreachable"}
+          detail={state.kind === "loading" ? words.checking : h ? words.up(h.uptimeSeconds) : words.unreachable}
         />
         <Row
           label="Database (PostgreSQL)"
           status={db?.status ?? (state.kind === "loading" ? "checking" : "unavailable")}
-          detail={db?.status === "ok" ? `v${db.postgresVersion} · ${db.latencyMs} ms` : db ? "Unavailable" : "—"}
+          detail={db?.status === "ok" ? `v${db.postgresVersion} · ${db.latencyMs} ms` : db ? words.unavailable : "—"}
         />
         <Row
           label="PostGIS"
           status={db?.postgisVersion ? "ok" : state.kind === "loading" ? "checking" : "unavailable"}
-          detail={db?.postgisVersion ? `v${db.postgisVersion}` : db ? "Not installed" : "—"}
+          detail={db?.postgisVersion ? `v${db.postgisVersion}` : db ? words.notInstalled : "—"}
         />
         <Row
           label="AI service (FastAPI)"
           status={ai?.status ?? (state.kind === "loading" ? "checking" : "unavailable")}
-          detail={ai?.status === "ok" ? `v${ai.version} · ${ai.latencyMs} ms` : ai ? `Unavailable (${ai.reason})` : "—"}
+          detail={ai?.status === "ok" ? `v${ai.version} · ${ai.latencyMs} ms` : ai ? `${words.unavailable} (${ai.reason})` : "—"}
         />
       </ul>
 
       {state.kind === "error" && (
         <div className="mt-4">
-          <Notice kind="error">{state.message}</Notice>
+          <Notice kind="error">{words.cannotReach}</Notice>
         </div>
       )}
       {h?.status === "degraded" && (
         <div className="mt-4">
-          <Notice kind="warning">Some services are not available. Parts of Bato may not work.</Notice>
+          <Notice kind="warning">{words.degraded}</Notice>
         </div>
       )}
     </section>

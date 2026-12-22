@@ -2,17 +2,15 @@ import { JourneySearch } from "@/components/journey/JourneySearch";
 import { RecentSearches } from "@/components/journey/RecentSearches";
 import { SavedJourneys } from "@/components/journey/SavedJourneys";
 import { Notice } from "@/components/ui/Notice";
+import { serverText } from "@/i18n/server";
 
-export default function HomePage() {
+export default async function HomePage() {
+  const text = await serverText();
   return (
     <div className="space-y-8">
       <div className="max-w-xl space-y-3">
-        <h1 className="page-title sm:text-5xl">
-          Your smarter way around Kathmandu.
-        </h1>
-        <p className="text-base leading-relaxed text-muted sm:text-lg">
-          Choose two stops. Bato shows which bus to take, where to change and where to get off.
-        </p>
+        <h1 className="page-title sm:text-5xl">{text.home.heading}</h1>
+        <p className="text-base leading-relaxed text-muted sm:text-lg">{text.home.intro}</p>
       </div>
 
       <JourneySearch />
@@ -20,8 +18,7 @@ export default function HomePage() {
       <RecentSearches />
 
       <Notice kind="info">
-        <strong>Bato knows only a few routes so far,</strong> and nobody has checked them on the road yet.
-        Ask the driver or conductor before you get on.
+        <strong>{text.home.limits.lead}</strong> {text.home.limits.text}
       </Notice>
     </div>
   );

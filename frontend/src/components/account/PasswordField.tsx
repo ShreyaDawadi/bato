@@ -2,18 +2,19 @@
 
 import { useState, type ComponentProps } from "react";
 import { TextField } from "@/components/ui/TextField";
+import { useText } from "@/i18n/navigation";
+import type { Text } from "@/i18n/text";
 
 // The same limits as the API, which checks them again.
 const PASSWORD_MIN = 10;
 const PASSWORD_MAX = 128;
 
 /** What is wrong with a new password, or undefined. */
-export function newPasswordError(password: string): string | undefined {
-  if (password.length < PASSWORD_MIN) return `Use at least ${PASSWORD_MIN} characters.`;
-  if (password.length > PASSWORD_MAX) return `Use at most ${PASSWORD_MAX} characters.`;
+export function newPasswordError(text: Text, password: string): string | undefined {
+  if (password.length < PASSWORD_MIN) return text.password.tooShort(PASSWORD_MIN);
+  if (password.length > PASSWORD_MAX) return text.password.tooLong(PASSWORD_MAX);
 }
 
-export const EMAIL_ERROR = "Enter an email address like name@example.com.";
 export const looksLikeEmail = (text: string) => /^\S+@\S+\.\S+$/.test(text.trim());
 
 type Props = Omit<ComponentProps<typeof TextField>, "type" | "autoComplete" | "hint" | "action"> & {
@@ -24,11 +25,12 @@ type Props = Omit<ComponentProps<typeof TextField>, "type" | "autoComplete" | "h
 /** A password field with a button that shows what was typed. */
 export function PasswordField({ isNew, ...props }: Props) {
   const [shown, setShown] = useState(false);
+  const { password } = useText();
   return (
     <TextField
       type={shown ? "text" : "password"}
       autoComplete={isNew ? "new-password" : "current-password"}
-      hint={isNew ? `At least ${PASSWORD_MIN} characters.` : undefined}
+      hint={isNew ? password.hint(PASSWORD_MIN) : undefined}
       action={
         <button
           type="button"
@@ -36,7 +38,7 @@ export function PasswordField({ isNew, ...props }: Props) {
           onClick={() => setShown(!shown)}
           className="-mb-2 min-h-11 cursor-pointer px-1 text-sm link"
         >
-          Show password
+          {password.show}
         </button>
       }
       {...props}

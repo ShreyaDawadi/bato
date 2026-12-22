@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "@/i18n/navigation";
+import { useNames, useRouter, useText } from "@/i18n/navigation";
 import { useId, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import type { Stop } from "@/lib/api";
@@ -10,11 +10,13 @@ import { StopPicker, type StopChoice } from "./StopPicker";
 
 type Errors = { from?: string; to?: string };
 
-const toField = (stop?: Stop): StopChoice => ({ text: stop?.name ?? "", item: stop ?? null });
 
 /** Start and destination. Sends you to /journeys, so a search can be shared as a link. */
 export function JourneySearch({ initialFrom, initialTo }: { initialFrom?: Stop; initialTo?: Stop }) {
   const router = useRouter();
+  const { search } = useText();
+  const names = useNames();
+  const toField = (stop?: Stop): StopChoice => ({ text: stop ? names.stop(stop) : "", item: stop ?? null });
   const id = useId();
   const [from, setFrom] = useState(toField(initialFrom));
   const [to, setTo] = useState(toField(initialTo));
@@ -23,9 +25,9 @@ export function JourneySearch({ initialFrom, initialTo }: { initialFrom?: Stop; 
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
     const found: Errors = {};
-    if (!from.item) found.from = "Choose a start stop from the list.";
-    if (!to.item) found.to = "Choose a destination from the list.";
-    if (from.item && from.item.id === to.item?.id) found.to = "Choose a destination other than the start.";
+    if (!from.item) found.from = search.chooseStart;
+    if (!to.item) found.to = search.chooseDestination;
+    if (from.item && from.item.id === to.item?.id) found.to = search.sameStop;
     setErrors(found);
     if (found.from || found.to) {
       document.getElementById(`${id}-${found.from ? "from" : "to"}`)?.focus();
@@ -37,7 +39,7 @@ export function JourneySearch({ initialFrom, initialTo }: { initialFrom?: Stop; 
   return (
     <form
       role="search"
-      aria-label="Journey search"
+      aria-label={search.label}
       noValidate
       onSubmit={handleSubmit}
       className="space-y-4 card"
@@ -45,7 +47,7 @@ export function JourneySearch({ initialFrom, initialTo }: { initialFrom?: Stop; 
       <div className="grid gap-4 sm:grid-cols-2">
         <StopPicker
           id={`${id}-from`}
-          label="From"
+          label={search.from}
           field={from}
           error={errors.from}
           onChange={(field) => {
@@ -55,7 +57,7 @@ export function JourneySearch({ initialFrom, initialTo }: { initialFrom?: Stop; 
         />
         <StopPicker
           id={`${id}-to`}
-          label="To"
+          label={search.to}
           field={to}
           error={errors.to}
           onChange={(field) => {
@@ -73,7 +75,7 @@ export function JourneySearch({ initialFrom, initialTo }: { initialFrom?: Stop; 
       />
       <div className="flex flex-col gap-3 sm:flex-row-reverse">
         <Button type="submit" className="sm:flex-1">
-          Find journeys
+          {search.find}
         </Button>
         <Button
           variant="quiet"
@@ -83,7 +85,7 @@ export function JourneySearch({ initialFrom, initialTo }: { initialFrom?: Stop; 
             setErrors({});
           }}
         >
-          <span aria-hidden>⇄</span> Swap stops
+          <span aria-hidden>⇄</span> {search.swap}
         </Button>
       </div>
     </form>

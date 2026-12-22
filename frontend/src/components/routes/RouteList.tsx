@@ -1,6 +1,6 @@
 "use client";
 
-import { Link, useRouter } from "@/i18n/navigation";
+import { Link, useNames, useRouter, useText } from "@/i18n/navigation";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
@@ -15,9 +15,10 @@ import { vehicles } from "./vehicles";
 const TYPING_PAUSE_MS = 300;
 
 export function RoutesLoading() {
+  const { routes } = useText();
   return (
     <p role="status" className="text-muted">
-      Loading routes…
+      {routes.loading}
     </p>
   );
 }
@@ -28,6 +29,7 @@ export function RoutesLoading() {
  */
 export function RouteList() {
   const router = useRouter();
+  const { routes } = useText();
   const params = useSearchParams();
   const q = params.get("q") ?? "";
   const vehicle = vehicles.find(({ code }) => code === params.get("vehicle"))?.code ?? "";
@@ -46,7 +48,7 @@ export function RouteList() {
     <div className="space-y-6">
       <form
         role="search"
-        aria-label="Find a route"
+        aria-label={routes.searchLabel}
         onSubmit={(event) => {
           event.preventDefault();
           show({ q: text.trim(), vehicle });
@@ -55,7 +57,7 @@ export function RouteList() {
       >
         <TextField
           id="route-text"
-          label="Route name or number"
+          label={routes.nameOrNumber}
           type="search"
           autoComplete="off"
           maxLength={100}
@@ -67,17 +69,17 @@ export function RouteList() {
             timer.current = setTimeout(() => show({ q: next.trim(), vehicle }), TYPING_PAUSE_MS);
           }}
         />
-        <Field id="route-vehicle" label="Vehicle">
+        <Field id="route-vehicle" label={routes.vehicle}>
           <select
             id="route-vehicle"
             value={vehicle}
             onChange={(event) => show({ q: text.trim(), vehicle: event.target.value })}
             className={`h-12 ${controlStyle}`}
           >
-            <option value="">All vehicles</option>
-            {vehicles.map(({ code, label }) => (
+            <option value="">{routes.allVehicles}</option>
+            {vehicles.map(({ code }) => (
               <option key={code} value={code}>
-                {label}
+                {routes.vehicles[code]}
               </option>
             ))}
           </select>
@@ -94,6 +96,8 @@ type State =
   | { kind: "loaded"; total: number; routes: RouteListItem[] };
 
 function Matches({ q, vehicleType }: { q: string; vehicleType: string }) {
+  const text = useText();
+  const names = useNames();
   const [state, setState] = useState<State>({ kind: "loading" });
   // Changing this number loads the list again.
   const [attempt, setAttempt] = useState(0);
@@ -124,7 +128,7 @@ function Matches({ q, vehicleType }: { q: string; vehicleType: string }) {
   if (state.kind === "error") {
     return (
       <div className="space-y-4">
-        <Notice kind="error">The routes could not be loaded.</Notice>
+        <Notice kind="error">{text.routes.failed}</Notice>
         <Button
           variant="quiet"
           onClick={() => {
@@ -132,7 +136,7 @@ function Matches({ q, vehicleType }: { q: string; vehicleType: string }) {
             setAttempt(attempt + 1);
           }}
         >
-          Try again
+          {text.common.tryAgain}
         </Button>
       </div>
     );
@@ -141,8 +145,8 @@ function Matches({ q, vehicleType }: { q: string; vehicleType: string }) {
     <div className="space-y-4">
       <p role="status" className="text-sm text-muted">
         {state.total === 0
-          ? "No route found. Try part of the name, or another vehicle."
-          : `${state.total} ${state.total === 1 ? "route" : "routes"}. Each direction is listed separately.`}
+          ? text.routes.none
+          : text.routes.found(state.total)}
       </p>
       <ul className="space-y-3">
         {state.routes.map((route) => (
@@ -157,12 +161,12 @@ function Matches({ q, vehicleType }: { q: string; vehicleType: string }) {
                 <VerificationBadge status={route.verificationStatus} />
               </span>
               <span className="block text-sm text-text">
-                {route.vehicleType.nameEn} · Direction: {route.directionLabel}
+                {names.vehicle(route.vehicleType)} · {text.common.direction(route.directionLabel)}
               </span>
               <span className="block text-sm text-muted">
                 {route.firstStop === null
-                  ? "No stops recorded yet"
-                  : `${route.firstStop} to ${route.lastStop} · ${route.totalStops} ${route.totalStops === 1 ? "stop" : "stops"}`}
+                  ? text.routes.noStops
+                  : text.routes.firstToLast(route.firstStop, route.lastStop!, route.totalStops)}
               </span>
             </Link>
           </li>
@@ -170,9 +174,9 @@ function Matches({ q, vehicleType }: { q: string; vehicleType: string }) {
       </ul>
       {state.routes.length < state.total && (
         <>
-          {moreFailed && <Notice kind="error">More routes could not be loaded.</Notice>}
+          {moreFailed && <Notice kind="error">{text.routes.moreFailed}</Notice>}
           <Button variant="quiet" onClick={() => showMore(state.routes)}>
-            Show more
+            {text.common.showMore}
           </Button>
         </>
       )}

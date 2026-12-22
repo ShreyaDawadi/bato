@@ -1,6 +1,6 @@
 "use client";
 
-import { Link } from "@/i18n/navigation";
+import { Link, useNames, useText } from "@/i18n/navigation";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { StopMap } from "@/components/map/StopMap";
@@ -11,14 +11,14 @@ import { TrustNotice } from "@/components/ui/TrustNotice";
 import { VerificationBadge } from "@/components/ui/VerificationBadge";
 import { ApiError, fetchRoute, type RouteDetails } from "@/lib/api";
 
-const dateFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" });
 const linkStyle =
   "inline-flex min-h-11 items-center link";
 
 export function RouteLoading() {
+  const { route } = useText();
   return (
     <p role="status" className="text-muted">
-      Loading route…
+      {route.loading}
     </p>
   );
 }
@@ -32,6 +32,8 @@ export function RouteView() {
 type State = { kind: "loading" | "missing" | "error" } | { kind: "loaded"; route: RouteDetails };
 
 function Route({ id }: { id: string }) {
+  const text = useText();
+  const names = useNames();
   const [state, setState] = useState<State>({ kind: "loading" });
   // Changing this number loads the route again.
   const [attempt, setAttempt] = useState(0);
@@ -54,13 +56,13 @@ function Route({ id }: { id: string }) {
     return (
       <div className="space-y-4">
         <h1 className="page-title">
-          {state.kind === "missing" ? "Route not found" : "Route"}
+          {state.kind === "missing" ? text.route.notFound : text.route.pageTitle}
         </h1>
         {state.kind === "missing" ? (
-          <p className="text-muted">This route does not exist, or it no longer runs.</p>
+          <p className="text-muted">{text.route.gone}</p>
         ) : (
           <>
-            <Notice kind="error">This route could not be loaded.</Notice>
+            <Notice kind="error">{text.route.failed}</Notice>
             <Button
               variant="quiet"
               onClick={() => {
@@ -68,7 +70,7 @@ function Route({ id }: { id: string }) {
                 setAttempt(attempt + 1);
               }}
             >
-              Try again
+              {text.common.tryAgain}
             </Button>
           </>
         )}
@@ -82,12 +84,15 @@ function Route({ id }: { id: string }) {
       <div className="space-y-2">
         <h1 className="page-title">{route.routeName}</h1>
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-muted">
-          {[route.routeCode, route.vehicleType.nameEn, `Direction: ${route.directionLabel}`].filter(Boolean).join(" · ")}
+          {[route.routeCode, names.vehicle(route.vehicleType), text.common.direction(route.directionLabel)].filter(Boolean).join(" · ")}
           <VerificationBadge status={route.verificationStatus} />
         </p>
         {route.lastVerifiedAt && (
           <p className="text-sm text-muted">
-            Last checked <time dateTime={route.lastVerifiedAt}>{dateFormat.format(new Date(route.lastVerifiedAt))}</time>
+            {text.route.lastChecked}{" "}
+            <time dateTime={route.lastVerifiedAt}>
+              {new Intl.DateTimeFormat(text.locale, { dateStyle: "medium" }).format(new Date(route.lastVerifiedAt))}
+            </time>
           </p>
         )}
       </div>
@@ -97,9 +102,9 @@ function Route({ id }: { id: string }) {
       {route.stops.length > 0 && (
         <section aria-labelledby="route-map" className="card">
           <h2 id="route-map" className="mb-4 font-heading text-lg font-semibold text-text">
-            Map
+            {text.route.map}
           </h2>
-          <StopMap label={`Map of ${route.routeName}`} lines={[{ kind: "ride", stops: route.stops }]} />
+          <StopMap label={text.map.route(route.routeName)} lines={[{ kind: "ride", stops: route.stops }]} />
         </section>
       )}
 
@@ -108,10 +113,10 @@ function Route({ id }: { id: string }) {
         className="card"
       >
         <h2 id="route-stops" className="mb-4 font-heading text-lg font-semibold text-text">
-          Stops in travel order
+          {text.route.stops}
         </h2>
         {route.stops.length === 0 ? (
-          <p className="text-muted">No stops recorded yet.</p>
+          <p className="text-muted">{text.route.noStops}</p>
         ) : (
           <ol>
             {route.stops.map((stop, index) => {
@@ -142,11 +147,11 @@ function Route({ id }: { id: string }) {
       <div className="flex flex-wrap gap-x-6">
         {route.reverseRouteId && (
           <Link href={`/routes/${route.reverseRouteId}`} className={linkStyle}>
-            See the return route
+            {text.route.returnRoute}
           </Link>
         )}
         <Link href={`/suggestions?type=wrong_route&route=${route.id}`} className={linkStyle}>
-          Report a mistake
+          {text.common.reportMistake}
         </Link>
       </div>
     </div>

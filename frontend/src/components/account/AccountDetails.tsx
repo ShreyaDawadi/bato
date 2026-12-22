@@ -1,6 +1,6 @@
 "use client";
 
-import { Link } from "@/i18n/navigation";
+import { Link, useText } from "@/i18n/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
@@ -11,6 +11,7 @@ import { useSession } from "./SessionProvider";
 
 export function AccountDetails() {
   const { user, setUser } = useSession();
+  const { account, common } = useText();
   const [sending, setSending] = useState(false);
   const [failed, setFailed] = useState(false);
 
@@ -33,20 +34,20 @@ export function AccountDetails() {
   if (user === undefined) {
     return (
       <p role="status" className="text-muted">
-        Loading your account…
+        {account.loading}
       </p>
     );
   }
   if (user === null) {
     return (
       <Notice kind="info">
-        You are not logged in.{" "}
+        {account.notLoggedIn}{" "}
         <Link href="/login" className="link">
-          Log in
+          {account.logIn}
         </Link>{" "}
-        or{" "}
+        {common.or}{" "}
         <Link href="/register" className="link">
-          create an account
+          {account.createAccount}
         </Link>
         .
       </Notice>
@@ -57,24 +58,24 @@ export function AccountDetails() {
       {!user.emailVerified && <ConfirmEmail user={user} />}
       <dl className="space-y-4">
         <div>
-          <dt className="text-sm text-muted">Name</dt>
+          <dt className="text-sm text-muted">{account.name}</dt>
           <dd className="font-semibold break-words text-text">{user.displayName}</dd>
         </div>
         <div>
-          <dt className="text-sm text-muted">Email</dt>
+          <dt className="text-sm text-muted">{account.email}</dt>
           <dd className="font-semibold break-words text-text">{user.email}</dd>
         </div>
       </dl>
       {user.role === "admin" && (
         <div>
           <Link href="/admin" className="inline-flex min-h-11 items-center link">
-            Review suggestions
+            {account.reviewSuggestions}
           </Link>
         </div>
       )}
-      {failed && <Notice kind="error">You are still logged in. Logging out failed, so please try again.</Notice>}
+      {failed && <Notice kind="error">{account.logoutFailed}</Notice>}
       <Button variant="quiet" onClick={handleLogout}>
-        {sending ? "Logging out…" : "Log out"}
+        {sending ? account.loggingOut : account.logOut}
       </Button>
     </div>
   );

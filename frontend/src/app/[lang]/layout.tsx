@@ -7,6 +7,8 @@ import "@fontsource-variable/noto-sans-devanagari";
 import "../globals.css";
 import { lang } from "next/root-params";
 import { notFound } from "next/navigation";
+import { pageLanguage } from "@/i18n/server";
+import { TEXT } from "@/i18n/text";
 import { LanguageSwitch } from "@/components/layout/LanguageSwitch";
 import { isLanguage, LANGUAGES } from "@/i18n/config";
 import { Link, LanguageProvider } from "@/i18n/navigation";
@@ -15,19 +17,23 @@ import { SiteHeader } from "@/components/layout/SiteHeader";
 import { OfflineNotice, RegisterServiceWorker } from "@/components/layout/Offline";
 import { ThemeChoice, ThemeScript } from "@/components/layout/ThemeChoice";
 
-export const metadata: Metadata = {
-  title: { default: "Bato — Your smarter way around Kathmandu", template: "%s · Bato" },
-  description: "Find local bus journeys across Kathmandu, Lalitpur and Bhaktapur.",
-  openGraph: {
-    siteName: "Bato",
-    type: "website",
-    locale: "en",
-    // In public/: a file next to the pages would only belong to one language.
-    images: [{ url: "/opengraph-image.png", width: 1200, height: 630, alt: "Bato: your smarter way around Kathmandu" }],
-  },
-  // On an iPhone, "Add to Home Screen" opens Bato in its own window.
-  appleWebApp: { capable: true, title: "Bato", statusBarStyle: "default" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const language = await pageLanguage();
+  const text = TEXT[language];
+  return {
+    title: { default: text.site.title, template: `%s · ${text.site.name}` },
+    description: text.site.description,
+    openGraph: {
+      siteName: "Bato",
+      type: "website",
+      locale: language === "ne" ? "ne_NP" : "en",
+      // In public/: a file next to the pages would only belong to one language.
+      images: [{ url: "/opengraph-image.png", width: 1200, height: 630, alt: text.site.previewAlt }],
+    },
+    // On an iPhone, "Add to Home Screen" opens Bato in its own window.
+    appleWebApp: { capable: true, title: "Bato", statusBarStyle: "default" },
+  };
+}
 
 export const viewport: Viewport = {
   themeColor: [
@@ -44,6 +50,7 @@ export async function generateStaticParams() {
 export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
   const language = await lang();
   if (!isLanguage(language)) notFound();
+  const text = TEXT[language];
   return (
     // The script may set data-theme before React starts, so the attribute can differ.
     <html lang={language} className="h-full antialiased" suppressHydrationWarning>
@@ -55,7 +62,7 @@ export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
           href="#content"
           className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-20 focus:rounded-lg focus:bg-surface focus:px-4 focus:py-3 focus:text-primary"
         >
-          Skip to content
+          {text.site.skipToContent}
         </a>
         <LanguageProvider language={language}>
         <SessionProvider>
@@ -67,19 +74,19 @@ export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
           </main>
         </SessionProvider>
         <footer className="border-t border-border px-4 py-6 text-center text-sm text-muted">
-          <p className="text-balance">Bato is in development. Do not use it for real travel yet.</p>
+          <p className="text-balance">{text.site.inDevelopment}</p>
           <p className="mt-2 text-balance">
-            Stops and routes include data ©{" "}
+            {text.site.dataCredit}{" "}
             <a
               href="https://www.openstreetmap.org/copyright"
               className="inline-flex min-h-11 items-center rounded underline hover:text-primary"
             >
-              OpenStreetMap contributors
+              {text.site.osmContributors}
             </a>
           </p>
           {[
-            { href: "/suggestions", label: "Suggest a correction" },
-            { href: "/status", label: "System status" },
+            { href: "/suggestions", label: text.site.suggestCorrection },
+            { href: "/status", label: text.site.systemStatus },
           ].map(({ href, label }) => (
             <Link
               key={href}

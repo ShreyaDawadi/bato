@@ -1,6 +1,6 @@
 "use client";
 
-import { Link } from "@/i18n/navigation";
+import { Link, useText } from "@/i18n/navigation";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ConfirmEmail } from "@/components/account/ConfirmEmail";
@@ -13,9 +13,10 @@ import { SuggestionForm } from "./SuggestionForm";
 import { isSuggestionType } from "./suggestionTypes";
 
 export function SuggestionsLoading() {
+  const { common } = useText();
   return (
     <p role="status" className="text-muted">
-      Loading…
+      {common.loading}
     </p>
   );
 }
@@ -23,6 +24,7 @@ export function SuggestionsLoading() {
 /** The form and the user's own suggestions, or a request to log in. */
 export function Suggestions() {
   const { user } = useSession();
+  const text = useText();
   const params = useSearchParams();
   if (user === undefined) return <SuggestionsLoading />;
 
@@ -32,13 +34,13 @@ export function Suggestions() {
     const link = "link";
     return (
       <Notice kind="info">
-        You need an account, so that you can see what happens to your suggestion.{" "}
+        {text.suggestions.needAccount}{" "}
         <Link href={`/login?${next}`} className={link}>
-          Log in
+          {text.account.logIn}
         </Link>{" "}
-        or{" "}
+        {text.common.or}{" "}
         <Link href={`/register?${next}`} className={link}>
-          create an account
+          {text.account.createAccount}
         </Link>
         .
       </Notice>
@@ -60,6 +62,8 @@ type ListState = { kind: "loading" | "error" } | { kind: "loaded"; total: number
 type OwnProps = { initialType: Suggestion["type"]; initialRouteId: string | null; user: User };
 
 function OwnSuggestions({ user, ...initial }: OwnProps) {
+  const text = useText();
+  const words = text.suggestions;
   const [list, setList] = useState<ListState>({ kind: "loading" });
   // Changing this number loads the list again.
   const [version, setVersion] = useState(0);
@@ -100,19 +104,19 @@ function OwnSuggestions({ user, ...initial }: OwnProps) {
 
       <section aria-labelledby="own-suggestions" className="space-y-4">
         <h2 id="own-suggestions" className="section-title">
-          Your suggestions
+          {words.yours}
         </h2>
         {list.kind === "loading" && <SuggestionsLoading />}
         {list.kind === "error" && (
           <>
-            <Notice kind="error">Your suggestions could not be loaded.</Notice>
+            <Notice kind="error">{words.failed}</Notice>
             <Button variant="quiet" onClick={() => setVersion(version + 1)}>
-              Try again
+              {text.common.tryAgain}
             </Button>
           </>
         )}
         {list.kind === "loaded" && list.total === 0 && (
-          <p className="text-muted">You have not sent any suggestions yet.</p>
+          <p className="text-muted">{words.none}</p>
         )}
         {list.kind === "loaded" && (
           <ul className="space-y-4">
@@ -125,9 +129,9 @@ function OwnSuggestions({ user, ...initial }: OwnProps) {
         )}
         {list.kind === "loaded" && list.suggestions.length < list.total && (
           <>
-            {moreFailed && <Notice kind="error">More suggestions could not be loaded.</Notice>}
+            {moreFailed && <Notice kind="error">{words.moreFailed}</Notice>}
             <Button variant="quiet" onClick={() => showMore(list.suggestions)}>
-              Show more
+              {text.common.showMore}
             </Button>
           </>
         )}

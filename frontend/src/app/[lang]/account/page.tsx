@@ -1,12 +1,13 @@
-import type { Metadata } from "next";
+import { serverText, titleFrom } from "@/i18n/server";
 import { AccountDetails } from "@/components/account/AccountDetails";
 
-export const metadata: Metadata = { title: "Your account" };
+export const generateMetadata = titleFrom((text) => text.account.pageTitle);
 
-export default function AccountPage() {
+export default async function AccountPage() {
+  const text = await serverText();
   return (
     <div className="mx-auto max-w-md space-y-6">
-      <h1 className="page-title">Your account</h1>
+      <h1 className="page-title">{text.account.pageTitle}</h1>
       <AccountDetails />
     </div>
   );

@@ -1,14 +1,15 @@
 "use client";
 
 /** The login form and the sign-up form: the same, except that sign-up asks for a name. */
-import { Link, useRouter } from "@/i18n/navigation";
+import { Link, useRouter, useText } from "@/i18n/navigation";
+import type { Text } from "@/i18n/text";
 import { useSearchParams } from "next/navigation";
 import { useId, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { TextField } from "@/components/ui/TextField";
 import { ApiError, login, register } from "@/lib/api";
-import { EMAIL_ERROR, looksLikeEmail, newPasswordError, PasswordField } from "./PasswordField";
+import { looksLikeEmail, newPasswordError, PasswordField } from "./PasswordField";
 import { useSession } from "./SessionProvider";
 
 type FieldName = "displayName" | "email" | "password";
@@ -24,43 +25,43 @@ const NAME_MAX = 80;
  */
 const safeNext = (next: string | null) => (next && /^\/[a-z][\w\-/?=&]*$/.test(next) ? next : null);
 
-const refused: Record<FieldName, string> = {
-  displayName: "This name cannot be used.",
-  email: EMAIL_ERROR,
-  password: "This password cannot be used.",
-};
+const FIELDS: FieldName[] = ["displayName", "email", "password"];
 
-function findErrors(mode: Mode, values: Record<FieldName, string>): Errors {
+function findErrors(text: Text, mode: Mode, values: Record<FieldName, string>): Errors {
+  const { errors: words } = text.login;
   const errors: Errors = {};
-  if (!looksLikeEmail(values.email)) errors.email = EMAIL_ERROR;
-  if (values.password === "") errors.password = "Enter your password.";
+  if (!looksLikeEmail(values.email)) errors.email = words.email;
+  if (values.password === "") errors.password = words.password;
   if (mode === "register") {
     const name = values.displayName.trim();
-    if (name === "") errors.displayName = "Enter your name.";
-    else if (name.length > NAME_MAX) errors.displayName = `Use at most ${NAME_MAX} characters.`;
-    errors.password = newPasswordError(values.password);
+    if (name === "") errors.displayName = words.name;
+    else if (name.length > NAME_MAX) errors.displayName = words.tooLong(NAME_MAX);
+    errors.password = newPasswordError(text, values.password);
   }
   return errors;
 }
 
-function explain(error: unknown): { errors: Errors; message?: string } {
+function explain({ login: { errors: words } }: Text, error: unknown): { errors: Errors; message?: string } {
   if (error instanceof ApiError) {
-    if (error.code === "INVALID_CREDENTIALS") return { errors: {}, message: "Email or password is incorrect." };
-    if (error.code === "EMAIL_TAKEN") {
-      return { errors: { email: "This email already has an account. Log in instead." } };
-    }
-    if (error.code === "RATE_LIMITED") {
-      return { errors: {}, message: "Too many attempts. Please wait 15 minutes and try again." };
-    }
-    const fields = error.fields.filter((field): field is FieldName => field in refused);
+    if (error.code === "INVALID_CREDENTIALS") return { errors: {}, message: words.wrong };
+    if (error.code === "EMAIL_TAKEN") return { errors: { email: words.taken } };
+    if (error.code === "RATE_LIMITED") return { errors: {}, message: words.rateLimited };
+    const refused: Record<FieldName, string> = {
+      displayName: words.nameRefused,
+      email: words.email,
+      password: words.passwordRefused,
+    };
+    const fields = error.fields.filter((field): field is FieldName => FIELDS.includes(field as FieldName));
     if (fields.length > 0) return { errors: Object.fromEntries(fields.map((field) => [field, refused[field]])) };
   }
-  return { errors: {}, message: "Something went wrong. Please try again." };
+  return { errors: {}, message: words.failed };
 }
 
 export function AccountForm({ mode }: { mode: Mode }) {
   const { user, setUser } = useSession();
   const router = useRouter();
+  const text = useText();
+  const words = text.login;
   const next = safeNext(useSearchParams().get("next"));
   const id = useId();
   const [values, setValues] = useState({ displayName: "", email: "", password: "" });
@@ -80,7 +81,7 @@ export function AccountForm({ mode }: { mode: Mode }) {
     event.preventDefault();
     if (busy.current) return;
     setMessage(undefined);
-    const found = findErrors(mode, values);
+    const found = findErrors(text, mode, values);
     showErrors(found);
     if (Object.values(found).some(Boolean)) return;
 
@@ -91,7 +92,7 @@ export function AccountForm({ mode }: { mode: Mode }) {
       setUser(await (mode === "login" ? login({ email, password }) : register({ displayName, email, password })));
       router.replace(next ?? "/");
     } catch (error) {
-      const explained = explain(error);
+      const explained = explain(text, error);
       setMessage(explained.message);
       showErrors(explained.errors);
     } finally {
@@ -116,9 +117,9 @@ export function AccountForm({ mode }: { mode: Mode }) {
   if (user) {
     return (
       <Notice kind="info">
-        You are logged in as <strong>{user.displayName}</strong>.{" "}
+        {words.loggedInAs} <strong>{user.displayName}</strong>.{" "}
         <Link href="/account" className="link">
-          Go to your account
+          {words.goToAccount}
         </Link>
       </Notice>
     );
@@ -132,32 +133,32 @@ export function AccountForm({ mode }: { mode: Mode }) {
       className="space-y-5 card"
     >
       {message && <Notice kind="error">{message}</Notice>}
-      {mode === "register" && <TextField label="Name" autoComplete="name" {...fieldProps("displayName")} />}
+      {mode === "register" && <TextField label={words.name} autoComplete="name" {...fieldProps("displayName")} />}
       <TextField
-        label="Email"
+        label={words.email}
         type="email"
         autoComplete={mode === "login" ? "username" : "email"}
-        hint={mode === "register" ? "We send you a link to confirm it." : undefined}
+        hint={mode === "register" ? words.emailHint : undefined}
         {...fieldProps("email")}
       />
-      <PasswordField label="Password" isNew={mode === "register"} {...fieldProps("password")} />
+      <PasswordField label={words.password} isNew={mode === "register"} {...fieldProps("password")} />
       <Button type="submit" className="w-full">
-        {mode === "login" ? (sending ? "Logging in…" : "Log in") : sending ? "Creating account…" : "Create account"}
+        {mode === "login" ? (sending ? words.loggingIn : words.logIn) : sending ? words.creating : words.create}
       </Button>
       {mode === "login" && (
         <p className="text-center text-sm">
           <Link href="/forgot-password" className="inline-block py-2 link">
-            Forgot your password?
+            {words.forgot}
           </Link>
         </p>
       )}
       <p className="text-center text-sm text-muted">
-        {mode === "login" ? "No account yet? " : "Already have an account? "}
+        {mode === "login" ? words.noAccount : words.haveAccount}
         <Link
           href={`${mode === "login" ? "/register" : "/login"}${next ? `?${new URLSearchParams({ next })}` : ""}`}
           className="inline-block py-2 link"
         >
-          {mode === "login" ? "Create one" : "Log in"}
+          {mode === "login" ? words.createOne : words.logIn}
         </Link>
       </p>
     </form>

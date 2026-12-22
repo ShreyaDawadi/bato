@@ -1,3 +1,6 @@
+"use client";
+
+import { useNames, useText } from "@/i18n/navigation";
 import { Combobox, type Choice } from "@/components/ui/Combobox";
 import { VerificationBadge } from "@/components/ui/VerificationBadge";
 import { searchRoutes, type RouteName, type RouteSummary } from "@/lib/api";
@@ -12,10 +15,12 @@ type Props = {
 };
 
 export function RoutePicker(props: Props) {
+  const { routePicker } = useText();
+  const names = useNames();
   return (
     <Combobox<RouteName, RouteSummary>
       {...props}
-      noun={["route", "routes"]}
+      text={routePicker}
       search={searchRoutes}
       toText={routeText}
       renderOption={(route) => (
@@ -23,7 +28,7 @@ export function RoutePicker(props: Props) {
           <span className="min-w-0">
             <span className="block font-medium text-text">{route.routeName}</span>
             <span className="block text-sm text-muted">
-              {[route.directionLabel, route.vehicleType.nameEn, route.routeCode].filter(Boolean).join(" · ")}
+              {[route.directionLabel, names.vehicle(route.vehicleType), route.routeCode].filter(Boolean).join(" · ")}
             </span>
           </span>
           <VerificationBadge status={route.verificationStatus} />

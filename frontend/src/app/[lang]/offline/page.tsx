@@ -1,18 +1,19 @@
-import type { Metadata } from "next";
+import { serverText, titleFrom } from "@/i18n/server";
 import { Link } from "@/i18n/navigation";
 
-export const metadata: Metadata = { title: "Offline" };
+export const generateMetadata = titleFrom((text) => text.offline.pageTitle);
 
 /** Shown by the service worker (public/sw.js) for a page that is not on this device. */
-export default function OfflinePage() {
+export default async function OfflinePage() {
+  const text = await serverText();
   return (
     <div className="space-y-4">
-      <h1 className="page-title">You are offline</h1>
+      <h1 className="page-title">{text.offline.heading}</h1>
       <p className="text-muted">
-        This page is not on this device yet. Journeys you saved or opened before still work.
+        {text.offline.text}
       </p>
       <Link href="/" className="link">
-        Go to your journeys
+        {text.offline.back}
       </Link>
     </div>
   );
