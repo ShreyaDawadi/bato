@@ -222,6 +222,25 @@ export function resetPassword(input: { token: string; password: string }): Promi
   return postJson("/auth/reset-password", input);
 }
 
+/** Other devices are logged out; this one stays logged in. */
+export function changePassword(input: { currentPassword: string; newPassword: string }): Promise<void> {
+  return postJson("/auth/password", input);
+}
+
+/** The new address must be confirmed again. */
+export async function changeEmail(input: { password: string; email: string }): Promise<User> {
+  return (await postJson<{ user: User }>("/auth/email", input, "PUT")).user;
+}
+
+/** Returns how many other logins were ended. */
+export async function logoutOtherDevices(): Promise<number> {
+  return (await postJson<{ loggedOut: number }>("/auth/logout-others")).loggedOut;
+}
+
+export function deleteAccount(password: string): Promise<void> {
+  return postJson("/auth/delete-account", { password });
+}
+
 /** One direction of a bus route; the return trip is a separate route. */
 export type RouteSummary = {
   id: string;

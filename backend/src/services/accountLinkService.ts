@@ -7,7 +7,7 @@ import type { PoolClient } from "pg";
 import { pool } from "../config/database.js";
 import { inTransaction } from "../db/transaction.js";
 import { HttpError } from "../utils/httpError.js";
-import { hashPassword, hashToken, type User } from "./authService.js";
+import { hashPassword, hashToken, USER_COLUMNS, type User } from "./authService.js";
 import { inBackground, sendEmail } from "./emailService.js";
 import { EMAIL_TEXT, pageIn, type Language } from "./emailText.js";
 
@@ -48,14 +48,52 @@ async function consumeToken(client: PoolClient, token: string, purpose: Purpose)
 // themselves, so it does not end up in server logs.
 
 /** An email in the user's language, with a link to a page in the same language. */
-function linkEmail(to: string, language: Language, kind: "verify" | "reset" | "changed", path: string) {
+function linkEmail(to: string, language: Language, kind: "verify" | "verifyNew" | "reset" | "changed", path: string) {
   const { subject, before, label, after } = EMAIL_TEXT[language][kind];
   return sendEmail({ to, language, subject, before, link: { label, path: pageIn(language, path) }, after });
 }
 
-export async function sendVerification(user: Pick<User, "id" | "email" | "language">): Promise<void> {
+/** An email without a link, in the user's language. */
+export function noticeEmail(to: string, language: Language, kind: "emailChanged" | "deleted") {
+  return sendEmail({ to, language, ...EMAIL_TEXT[language][kind] });
+}
+
+export async function sendVerification(
+  user: Pick<User, "id" | "email" | "language">,
+  kind: "verify" | "verifyNew" = "verify",
+): Promise<void> {
   const token = await createToken(user.id, "verify_email");
-  await linkEmail(user.email, user.language, "verify", `/verify-email#${token}`);
+  await linkEmail(user.email, user.language, kind, `/verify-email#${token}`);
+}
+
+/** Tells the user that their password was changed, with a way to choose another. */
+export const passwordChangedEmail = (user: Pick<User, "email" | "language">) =>
+  linkEmail(user.email, user.language, "changed", "/forgot-password");
+
+/**
+ * Moves the account to another address, which must be confirmed again. Links
+ * sent to the old address stop working, and the old address is told.
+ */
+export async function changeEmail(user: User, email: string): Promise<User> {
+  if (email === user.email) return user;
+  const changed = await inTransaction(async (client) => {
+    const { rows } = await client.query<User>(
+      `UPDATE users AS u SET email = $2, email_verified_at = NULL
+       WHERE id = $1 AND NOT EXISTS (SELECT 1 FROM users WHERE email = $2)
+       RETURNING ${USER_COLUMNS}`,
+      [user.id, email],
+    ).catch((error: { code?: string }) => {
+      // Two changes to one address at the same time: the unique index decides.
+      if (error.code === "23505") return { rows: [] };
+      throw error;
+    });
+    if (!rows[0]) throw new HttpError(409, "EMAIL_TAKEN", "An account with this email already exists");
+    await client.query("DELETE FROM account_tokens WHERE user_id = $1", [user.id]);
+    return rows[0];
+  });
+  inBackground(sendVerification(changed, "verifyNew"));
+  inBackground(noticeEmail(user.email, user.language, "emailChanged"));
+  return changed;
 }
 
 export async function verifyEmail(token: string): Promise<void> {

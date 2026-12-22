@@ -88,6 +88,48 @@ it("is a valid OpenAPI 3.1 document", async () => {
   expect(result.valid).toBe(true);
 });
 
+/** Everything a guest may use. Any other endpoint must be marked as needing a login. */
+const PUBLIC = [
+  "get /health", "get /health/live", "get /stops", "post /stops/nearby", "get /journeys", "get /routes",
+  "get /routes/{id}", "post /auth/register", "post /auth/login", "post /auth/logout", "get /auth/me",
+  "post /auth/verify-email", "post /auth/forgot-password", "post /auth/reset-password",
+];
+
+describe("who may use what", () => {
+  const operations = Object.entries(paths).flatMap(([path, ops]) =>
+    Object.entries(ops).map(([method, op]) => ({ key: `${method} ${path}`, method, path, op })),
+  );
+  const call = (method: string, path: string, user?: string) => {
+    const req = request(app)[method as "get"](`/api/v1${path.replace(/\{\w+\}/g, "1")}`).set("Origin", ORIGIN);
+    if (user) req.set("Cookie", user);
+    return method === "get" ? req : req.send({});
+  };
+
+  it("every endpoint is public on purpose, or needs a login", () => {
+    const open = operations.filter(({ op }) => !(op as { security?: unknown }).security).map(({ key }) => key);
+    expect(open.sort()).toEqual([...PUBLIC].sort());
+  });
+
+  it("refuses guests wherever a login is needed", async () => {
+    for (const { key, method, path } of operations.filter(({ key }) => !PUBLIC.includes(key))) {
+      const res = await call(method, path);
+      expect([res.status, res.body.error?.code], key).toEqual([401, "LOGIN_REQUIRED"]);
+    }
+  });
+
+  it("lets only admins use the admin endpoints", async () => {
+    const account = { email: "guard@openapi.test", password: PASSWORD, displayName: "Guard" };
+    const signUp = await request(app).post("/api/v1/auth/register").set("Origin", ORIGIN).send(account);
+    const user = signUp.get("Set-Cookie")![0]!.split(";")[0]!;
+    const admin = operations.filter(({ path }) => path.startsWith("/admin"));
+    expect(admin.length).toBeGreaterThan(5);
+    for (const { key, method, path } of admin) {
+      const res = await call(method, path, user);
+      expect([res.status, res.body.error?.code], key).toEqual([403, "ADMIN_ONLY"]);
+    }
+  });
+});
+
 it("describes exactly the endpoints that exist", () => {
   type Layer = { route?: { path: string; stack: { method: string }[] } };
   const real = Object.entries(featureRouters).flatMap(([mount, router]) =>
@@ -259,11 +301,29 @@ describe("real answers match the description", () => {
     cookie = "";
   });
 
+  it("changing and deleting an account", async () => {
+    const account = { email: "sita@openapi.test", password: PASSWORD, displayName: "Sita" };
+    const signUp = await check("post", "/auth/register", "/auth/register", 201, account);
+    cookie = signUp.get("Set-Cookie")![0]!.split(";")[0]!;
+    const next = "another long password";
+    await check("post", "/auth/password", "/auth/password", 403, { currentPassword: "wrong", newPassword: next });
+    await check("post", "/auth/password", "/auth/password", 400, { currentPassword: PASSWORD, newPassword: "short" });
+    await check("post", "/auth/password", "/auth/password", 204, { currentPassword: PASSWORD, newPassword: next });
+    await check("post", "/auth/logout-others", "/auth/logout-others", 200);
+    await check("put", "/auth/email", "/auth/email", 409, { password: next, email: "ram@openapi.test" });
+    await check("put", "/auth/email", "/auth/email", 403, { password: PASSWORD, email: "gita@openapi.test" });
+    await check("put", "/auth/email", "/auth/email", 200, { password: next, email: "gita@openapi.test" });
+    await check("post", "/auth/delete-account", "/auth/delete-account", 400, {});
+    await check("post", "/auth/delete-account", "/auth/delete-account", 204, { password: next });
+    await check("post", "/auth/logout-others", "/auth/logout-others", 401);
+    cookie = "";
+  });
+
   it("the example request bodies match their own schemas", () => {
     const withBody = Object.entries(paths).flatMap(([path, ops]) =>
       Object.entries(ops).filter(([, op]) => op.requestBody).map(([method, op]) => ({ path, method, op })),
     );
-    expect(withBody).toHaveLength(14);
+    expect(withBody).toHaveLength(17);
     for (const { path, method, op } of withBody) {
       const { example } = (op.requestBody as { content: Record<string, { example: unknown }> }).content[
         "application/json"

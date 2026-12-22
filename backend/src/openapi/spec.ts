@@ -237,6 +237,8 @@ const ADMIN = "`ADMIN_ONLY`: the account is not an admin";
 const LOGIN = "`LOGIN_REQUIRED`: log in first";
 const LINK = "`LINK_INVALID`: the link is unknown, used or too old";
 const LINK_LIMIT = "`RATE_LIMITED`: 30 per 15 minutes per address";
+const WRONG_PASSWORD = "`PASSWORD_INCORRECT`: the password is wrong";
+const PASSWORD_LIMIT = "`RATE_LIMITED`: 10 wrong passwords per 15 minutes per user";
 
 const query = (name: string, schema: Json, description: string, required = false): Json => ({
   name,
@@ -613,6 +615,77 @@ export const openApiSpec = {
         responses: {
           200: json("The account with the new preferences", userAnswer),
           ...errors({ 400: INVALID, 401: LOGIN, 403: CSRF }),
+        },
+      },
+    },
+    "/auth/password": {
+      post: {
+        tags: ["Accounts"],
+        operationId: "changePassword",
+        summary: "Change your password",
+        description: "Needs the current password. Logs out every other device; this one stays logged in.",
+        security: loginNeeded,
+        requestBody: body(object({ currentPassword: { type: "string", maxLength: 128 }, newPassword }), {
+          currentPassword: "the old example password",
+          newPassword: "a long example password",
+        }),
+        responses: {
+          204: { description: "Changed" },
+          ...errors({ 400: INVALID, 401: LOGIN, 403: `${WRONG_PASSWORD}; or ${CSRF}`, 429: PASSWORD_LIMIT }),
+        },
+      },
+    },
+    "/auth/logout-others": {
+      post: {
+        tags: ["Accounts"],
+        operationId: "logoutOtherDevices",
+        summary: "Log out every other device",
+        security: loginNeeded,
+        responses: {
+          200: json("How many logins were ended", object({ loggedOut: count })),
+          ...errors({ 401: LOGIN, 403: CSRF }),
+        },
+      },
+    },
+    "/auth/email": {
+      put: {
+        tags: ["Accounts"],
+        operationId: "changeEmail",
+        summary: "Change your email address",
+        description:
+          "Needs the password. The new address must be confirmed again, links sent to the old one stop " +
+          "working, and the old address is told.",
+        security: loginNeeded,
+        requestBody: body(object({ password: { type: "string", maxLength: 128 }, email }), {
+          password: "a long example password",
+          email: "sita@example.com",
+        }),
+        responses: {
+          200: json("The account with its new address", userAnswer),
+          ...errors({
+            400: INVALID,
+            401: LOGIN,
+            403: `${WRONG_PASSWORD}; or ${CSRF}`,
+            409: "`EMAIL_TAKEN`: another account has this email",
+            429: PASSWORD_LIMIT,
+          }),
+        },
+      },
+    },
+    "/auth/delete-account": {
+      post: {
+        tags: ["Accounts"],
+        operationId: "deleteAccount",
+        summary: "Delete your account",
+        description:
+          "Needs the password. Deletes the saved journeys, places and suggestions too, and logs out every device.",
+        security: loginNeeded,
+        requestBody: body(object({ password: { type: "string", maxLength: 128 } }), {
+          password: "a long example password",
+        }),
+        responses: {
+          204: { description: "Deleted" },
+          ...errors({ 400: INVALID, 401: LOGIN, 403: `${WRONG_PASSWORD}; or ${CSRF}`, 429: PASSWORD_LIMIT }),
         },
       },
     },

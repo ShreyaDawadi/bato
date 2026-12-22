@@ -35,6 +35,13 @@ const preferencesSchema = z
   .partial()
   .refine((value) => Object.keys(value).length > 0, "Send at least one preference");
 const loginSchema = z.object({ email, password: z.string().min(1).max(128) });
+const currentPassword = z.string().min(1).max(128);
+const changePasswordSchema = z.strictObject({ currentPassword, newPassword });
+const changeEmailSchema = z.strictObject({ password: currentPassword, email });
+const deleteAccountSchema = z.strictObject({ password: currentPassword });
+
+/** The token of this request's own login; requireAuth has checked that there is one. */
+const thisSession = (req: Request) => readSessionToken(req)!;
 
 /** Starts the new session and ends the one this browser had before, if any. */
 async function startSession(req: Request, res: Response, { token }: auth.Login): Promise<void> {
@@ -78,6 +85,39 @@ export async function getMe(req: Request, res: Response): Promise<void> {
 export async function patchMe(req: Request, res: Response): Promise<void> {
   const preferences = preferencesSchema.parse(req.body);
   res.json({ user: await auth.updatePreferences(currentUser(res).id, preferences) });
+}
+
+/** POST /api/v1/auth/password — a new password; other devices are logged out. */
+export async function postChangePassword(req: Request, res: Response): Promise<void> {
+  const { currentPassword: current, newPassword: next } = changePasswordSchema.parse(req.body);
+  const user = currentUser(res);
+  await auth.changePassword(user.id, thisSession(req), current, next);
+  inBackground(links.passwordChangedEmail(user));
+  res.status(204).end();
+}
+
+/** POST /api/v1/auth/logout-others — ends every login of this account but this one. */
+export async function postLogoutOthers(req: Request, res: Response): Promise<void> {
+  res.json({ loggedOut: await auth.endOtherSessions(currentUser(res).id, thisSession(req)) });
+}
+
+/** PUT /api/v1/auth/email — another address, to be confirmed again. */
+export async function putEmail(req: Request, res: Response): Promise<void> {
+  const input = changeEmailSchema.parse(req.body);
+  const user = currentUser(res);
+  await auth.checkPassword(user.id, input.password);
+  res.json({ user: await links.changeEmail(user, input.email) });
+}
+
+/** POST /api/v1/auth/delete-account — deletes the account and everything that belongs to it. */
+export async function postDeleteAccount(req: Request, res: Response): Promise<void> {
+  const { password } = deleteAccountSchema.parse(req.body);
+  const user = currentUser(res);
+  await auth.checkPassword(user.id, password);
+  await auth.deleteAccount(user.id);
+  clearSessionCookie(res);
+  inBackground(links.noticeEmail(user.email, user.language, "deleted"));
+  res.status(204).end();
 }
 
 /** POST /api/v1/auth/verify-email — works without a login, e.g. when the link is opened on a phone. */
