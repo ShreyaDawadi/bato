@@ -37,21 +37,36 @@ const SAME_PLACE_METERS = 250;
 
 type Direction = { from: string; to: string };
 /**
+ * Where a guessed return trip cannot be the mapped route backwards, because of
+ * one-way streets: from the stop `from` it goes `like` another mapped relation as
+ * far as `to`, then on like the next one. Stops are given by name.
+ */
+export type Detour = { from: string; legs: { like: number; to: string }[] };
+/**
  * Every route on the map that is imported, by relation id. The names on the map
  * are spelled in many ways, so each route is named here. `back` is the relation of
- * the return trip when the map has one; without one the return trip is guessed.
+ * the return trip when the map has one; without one the return trip is guessed,
+ * with `detours` around one-way streets, or left out when `back` is "unknown".
  */
 export type Line = {
   name: string;
   vehicle: "bus" | "minibus";
   direction: Direction;
-  back?: { relation: number; direction: Direction };
+  back?: { relation: number; direction: Direction } | "unknown";
+  detours?: Detour[];
   circular?: true;
 };
 const go = (from: string, to: string): Direction => ({ from, to });
+/** Kanti Path is one-way to the north: buses go south from Jamal past Ghantaghar. */
+const SOUTH_FROM_JAMAL = { like: 2301206, to: "Purano Bus Park" };
+/** The street from Purano Bus Park to Bhadrakali is one-way: buses come back past Sundhara. */
+const FROM_BHADRAKALI: Detour = { from: "Bhadrakali", legs: [{ like: 3461693, to: "Purano Bus Park" }] };
 export const LINES: Record<number, Line> = {
   2266660: { name: "Ring Road", vehicle: "bus", direction: go("Kalanki", "Kalanki"), circular: true },
-  2282101: { name: "Ratna Park – Sundarijal", vehicle: "bus", direction: go("Ratna Park", "Sundarijal") },
+  2282101: {
+    name: "Ratna Park – Sundarijal", vehicle: "bus", direction: go("Ratna Park", "Sundarijal"),
+    detours: [{ from: "Putali Sadak", legs: [{ like: 2989075, to: "Purano Bus Park" }] }],
+  },
   2295734: {
     name: "Ratna Park – Budhanilkantha School", vehicle: "bus", direction: go("Ratna Park", "Budhanilkantha School"),
     back: { relation: 2323381, direction: go("Budhanilkantha School", "Ratna Park") },
@@ -65,18 +80,34 @@ export const LINES: Record<number, Line> = {
     name: "Balkumari – Gopi Krishna", vehicle: "bus", direction: go("Balkumari", "Gopi Krishna"),
     back: { relation: 3468819, direction: go("Gopi Krishna", "Balkumari") },
   },
-  2301342: { name: "Purano Bus Park – Patan Dhoka", vehicle: "bus", direction: go("Purano Bus Park", "Patan Dhoka") },
+  2301342: {
+    // The map has the trip north, up Kanti Path.
+    name: "Purano Bus Park – Patan Dhoka", vehicle: "bus", direction: go("Patan Dhoka", "Purano Bus Park"),
+    detours: [
+      { from: "Nag Pokhari", legs: [{ like: 2301306, to: "Gairidhara" }] },
+      { from: "Jamal", legs: [SOUTH_FROM_JAMAL, { like: 3020244, to: "Bhadrakali" }] },
+    ],
+  },
   2909799: {
     name: "Ratna Park – Kamalbinayak", vehicle: "minibus", direction: go("Kamalbinayak", "Ratna Park"),
     back: { relation: 2988890, direction: go("Bagbazar", "Kamalbinayak") },
   },
-  2975649: { name: "Purano Bus Park – Chabahil", vehicle: "bus", direction: go("Purano Bus Park", "Chabahil") },
+  2975649: {
+    name: "Purano Bus Park – Chabahil", vehicle: "bus", direction: go("Purano Bus Park", "Chabahil"),
+    detours: [FROM_BHADRAKALI],
+  },
   2988809: {
     name: "Purano Bus Park – Sakhu", vehicle: "bus", direction: go("Purano Bus Park", "Sakhu"),
     back: { relation: 2989074, direction: go("Sakhu", "Purano Bus Park") },
   },
-  2988810: { name: "Purano Bus Park – Budhanilkantha", vehicle: "bus", direction: go("Purano Bus Park", "Budhanilkantha") },
-  2988891: { name: "Ratna Park – Panauti", vehicle: "bus", direction: go("Ratna Park", "Panauti") },
+  2988810: {
+    name: "Purano Bus Park – Budhanilkantha", vehicle: "bus", direction: go("Purano Bus Park", "Budhanilkantha"),
+    detours: [{ from: "Jamal", legs: [SOUTH_FROM_JAMAL] }],
+  },
+  2988891: {
+    name: "Ratna Park – Panauti", vehicle: "bus", direction: go("Ratna Park", "Panauti"),
+    detours: [FROM_BHADRAKALI],
+  },
   2988893: {
     name: "Ratna Park – Changu", vehicle: "minibus", direction: go("Bagbazar", "Changu"),
     back: { relation: 2989027, direction: go("Changu", "Ratna Park") },
@@ -85,14 +116,23 @@ export const LINES: Record<number, Line> = {
     name: "Ratna Park – Chyamasingh", vehicle: "bus", direction: go("Chyamasingh", "Ratna Park"),
     back: { relation: 2989052, direction: go("Ratna Park", "Chyamasingh") },
   },
-  2988993: { name: "Ratna Park – Dhulikhel", vehicle: "bus", direction: go("Ratna Park", "Dhulikhel") },
-  2989012: { name: "Ratna Park – Dakshinkali", vehicle: "bus", direction: go("Ratna Park", "Dakshinkali") },
+  2988993: {
+    name: "Ratna Park – Dhulikhel", vehicle: "bus", direction: go("Ratna Park", "Dhulikhel"),
+    detours: [FROM_BHADRAKALI],
+  },
+  2989012: {
+    name: "Ratna Park – Dakshinkali", vehicle: "bus", direction: go("Ratna Park", "Dakshinkali"),
+    detours: [{ from: "Tripureshwar", legs: [{ like: 3138552, to: "Sundhara" }, { like: 3461693, to: "Purano Bus Park" }] }],
+  },
   2989021: { name: "Lagankhel – Chapagaun", vehicle: "bus", direction: go("Lagankhel", "Chapagaun") },
   2989036: {
     name: "Purano Bus Park – Jorpati", vehicle: "bus", direction: go("Purano Bus Park", "Jorpati"),
     back: { relation: 2989075, direction: go("Jorpati", "Purano Bus Park") },
   },
-  3020174: { name: "Gothatar – Purano Bus Park", vehicle: "bus", direction: go("Gothatar", "Purano Bus Park") },
+  3020174: {
+    // Dillibazar Sadak is one-way, and no mapped route shows the way from Putali Sadak to Maitidevi.
+    name: "Gothatar – Purano Bus Park", vehicle: "bus", direction: go("Gothatar", "Purano Bus Park"), back: "unknown",
+  },
   3020244: {
     name: "Purano Bus Park – Attarkhel", vehicle: "bus", direction: go("Purano Bus Park", "Attarkhel"),
     back: { relation: 3461693, direction: go("Attarkhel", "Purano Bus Park") },
@@ -108,7 +148,10 @@ export const LINES: Record<number, Line> = {
   3100600: { name: "Kalanki – Airport (Sajha)", vehicle: "bus", direction: go("Kalanki", "Airport") },
   3102120: { name: "Lagankhel – Lamatar", vehicle: "bus", direction: go("Lagankhel", "Lamatar") },
   3102319: { name: "Lagankhel – Tikabhairab", vehicle: "bus", direction: go("Lagankhel", "Tikabhairab") },
-  3138552: { name: "Lagankhel – Naya Bus Park (Sajha)", vehicle: "bus", direction: go("Lagankhel", "Naya Bus Park") },
+  3138552: {
+    name: "Lagankhel – Naya Bus Park (Sajha)", vehicle: "bus", direction: go("Lagankhel", "Naya Bus Park"),
+    detours: [{ from: "Jamal", legs: [SOUTH_FROM_JAMAL, { like: 2989052, to: "Tripureshwar" }] }],
+  },
   3149903: {
     name: "Lagankhel – Naya Bus Park (Ring Road)", vehicle: "bus", direction: go("Lagankhel", "Naya Bus Park"),
   },
@@ -243,6 +286,44 @@ export function orderStops(
   return { order: [...placed].sort((a, b) => a[1] - b[1]).map(([ref]) => ref), offRoad };
 }
 
+/** A trip with one detour. `tripOf` gives the stops of a mapped relation in travel order. */
+export function takeDetour(
+  trip: string[],
+  { from, legs }: Detour,
+  tripOf: (relation: number) => string[],
+  nameOf: (ref: string) => string,
+): string[] {
+  const between = (stops: string[], start: string, end: string) => {
+    const first = stops.findIndex((ref) => nameOf(ref) === start);
+    const last = stops.findIndex((ref, i) => i > first && nameOf(ref) === end);
+    if (first < 0 || last < 0) throw new Error(`no way from ${start} to ${end} to take a detour`);
+    return { first, last };
+  };
+  const { first, last } = between(trip, from, legs.at(-1)!.to);
+  const way = [trip[first]!];
+  let start = from;
+  for (const { like, to } of legs) {
+    const mapped = tripOf(like);
+    const part = between(mapped, start, to);
+    way.push(...mapped.slice(part.first + 1, part.last + 1));
+    start = to;
+  }
+  return [...trip.slice(0, first), ...way, ...trip.slice(last + 1)];
+}
+
+/** Puts the detours into the guessed return trips. */
+export function addDetours(routes: OsmRoute[], nameOf: (ref: string) => string): OsmRoute[] {
+  const tripOf = (relation: number) => {
+    const mapped = routes.find(({ osmRef }) => osmRef === `relation/${relation}`);
+    if (!mapped) throw new Error(`relation ${relation} is not imported`);
+    return mapped.stops;
+  };
+  return routes.map((route) => {
+    const detours = route.osmRef.endsWith("#reverse") ? LINES[Number(/\d+/.exec(route.osmRef)![0])]?.detours : undefined;
+    return detours ? { ...route, stops: detours.reduce((trip, detour) => takeDetour(trip, detour, tripOf, nameOf), route.stops) } : route;
+  });
+}
+
 /** Builds both files from a download and the current stops. */
 export function build(download: Download, current: Stop[]): { stops: Stop[]; routes: OsmRoute[]; report: string[] } {
   const nodes = new Map<number, Node>();
@@ -366,6 +447,10 @@ export function build(download: Download, current: Stop[]): { stops: Stop[]; rou
       routes.push({ osmRef: ref, reverseOsmRef: null, routeName: line.name, directionLabel: "Circular", vehicleType: line.vehicle, stops: there });
       continue;
     }
+    if (line.back === "unknown") {
+      routes.push({ osmRef: ref, reverseOsmRef: null, routeName: line.name, directionLabel: label(line.direction), vehicleType: line.vehicle, stops: there });
+      continue;
+    }
     const backRef = line.back ? `relation/${line.back.relation}` : `${ref}#reverse`;
     const back = line.back ? stopsOf(line.back.relation, line, line.back.direction) : [...there].reverse();
     const backDirection = line.back?.direction ?? go(line.direction.to, line.direction.from);
@@ -377,7 +462,7 @@ export function build(download: Download, current: Stop[]): { stops: Stop[]; rou
   // By name in lower case, as the first file was; a stable sort keeps the rest in place.
   const lower = (stop: Stop) => stop.name.toLowerCase();
   stops.sort((a, b) => (lower(a) < lower(b) ? -1 : lower(a) > lower(b) ? 1 : 0));
-  return { stops, routes, report };
+  return { stops, routes: addDetours(routes, (ref) => byNode.get(ref)!.name), report };
 }
 
 async function main(file: string | undefined): Promise<void> {

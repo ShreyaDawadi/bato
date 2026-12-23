@@ -5,6 +5,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { PoolClient } from "pg";
 import { pool } from "../../src/config/database.js";
+import { LINES } from "../../src/db/buildOsmImport.js";
 import { importOsm, readOsmFiles } from "../../src/db/importOsm.js";
 import { runMigrations } from "../../src/db/migrate.js";
 
@@ -42,7 +43,7 @@ describe("importOsm", () => {
     );
   });
 
-  it("links the two directions of every route to each other, but for circular ones", async () => {
+  it("links the two directions of every route to each other, but for circular ones and an unknown return trip", async () => {
     await importOsm(client);
     const { rows } = await client.query(
       `SELECT count(*)::int AS linked FROM routes a
@@ -54,17 +55,35 @@ describe("importOsm", () => {
     expect(routes.filter(({ reverseOsmRef }) => !reverseOsmRef).map(({ directionLabel }) => directionLabel)).toEqual([
       "Circular",
       "Circular",
+      "Gothatar to Purano Bus Park",
     ]);
   });
 
-  it("has guessed return trips that are the mapped route backwards", async () => {
+  it("has guessed return trips that are the mapped route backwards, but for detours", async () => {
     const { routes } = await readOsmFiles();
     const guessed = routes.filter(({ osmRef }) => osmRef.endsWith("#reverse"));
     expect(guessed.length).toBeGreaterThan(0);
     for (const route of guessed) {
       const mapped = routes.find(({ osmRef }) => osmRef === route.reverseOsmRef)!;
       expect(`${mapped.osmRef}#reverse`).toBe(route.osmRef);
-      expect(route.stops).toEqual([...mapped.stops].reverse());
+      const backwards = [...mapped.stops].reverse();
+      if (LINES[Number(mapped.osmRef.split("/")[1])]!.detours) expect(route.stops).not.toEqual(backwards);
+      else expect(route.stops).toEqual(backwards);
+    }
+  });
+
+  it("has no trip the wrong way down a one-way street", async () => {
+    const { stops, routes } = await readOsmFiles();
+    const name = new Map(stops.map((stop) => [stop.osmRef, stop.name]));
+    const wrongWay = [
+      "Jamal > Bir Hospital", "Bir Hospital > NAC", "NAC > Ratna Park", "Ratna Park > Sundhara",
+      "Sundhara > Shahid Gate", "Shahid Gate > Bhadrakali", "Shahid Gate > Purano Bus Park",
+      "Bhadrakali > Purano Bus Park", "Tourism Board > Purano Bus Park",
+      "Putali Sadak > Dillibazaar", "Dillibazaar > Maitidevi", "Nag Pokhari > Naxal Bhagwati",
+    ];
+    for (const route of routes) {
+      const hops = route.stops.slice(1).map((stop, i) => `${name.get(route.stops[i]!)} > ${name.get(stop)}`);
+      expect(hops.filter((hop) => wrongWay.includes(hop)), `${route.routeName}, ${route.directionLabel}`).toEqual([]);
     }
   });
 
@@ -86,7 +105,8 @@ describe("importOsm", () => {
     expect(await importOsm(client)).toEqual({ stops: 0, routes: guessed - 1 });
     const after = await client.query(
       `SELECT count(*)::int AS unlinked FROM routes
-       WHERE osm_ref IS NOT NULL AND reverse_route_id IS NULL AND direction_label <> 'Circular'`,
+       WHERE osm_ref IS NOT NULL AND reverse_route_id IS NULL
+         AND direction_label NOT IN ('Circular', 'Gothatar to Purano Bus Park')`,
     );
     expect(after.rows).toEqual([{ unlinked: 0 }]);
     const kept = await client.query("SELECT reverse_route_id AS back FROM routes WHERE id = $1", [rows[0]!.mapped]);

@@ -43,7 +43,7 @@ One monorepo: Next.js frontend, Express API, FastAPI AI service, PostgreSQL + Po
 | `/admin/routes` pages and `/api/v1/admin/routes` for adding, changing and hiding routes | 14 HTTP tests (access, stop order, return links, simultaneous edits) and 35 checks in Microsoft Edge |
 | Saved journeys (`/api/v1/saved-journeys`, homepage and results) and recent searches | 5 HTTP tests (users kept apart, limit, hidden stops), and checked in Microsoft Edge with a script against the production image |
 | Email confirmation and password reset, with pages and emails | 13 HTTP tests (links work once and expire, two requests at once, limits, nothing revealed), and browser tests that open the links from real emails in a local mailbox |
-| 507 stops and 30 routes from OpenStreetMap: 10 with both directions mapped, 18 with a guessed return trip and 2 circular, 58 in all (`npm run db:import:osm`), marked "Not verified", with the credit on every page. Built again from a download with `npm --prefix backend run db:build:osm` | 7 integration tests with the real files (return links, repeated import, names, start and end of three routes), 11 unit tests for the builder; not checked on the road |
+| 507 stops and 30 routes from OpenStreetMap: 10 with both directions mapped, 17 with a guessed return trip, 1 without a return trip and 2 circular, 57 in all (`npm run db:import:osm`), marked "Not verified", with the credit on every page. Built again from a download with `npm --prefix backend run db:build:osm` | 7 integration tests with the real files (return links, repeated import, names, start and end of three routes), 11 unit tests for the builder; not checked on the road |
 | Limits per visitor behind the website (`frontend/src/proxy.ts`, `visitorAddress.ts`) | 4 HTTP tests (separate visitors, invented addresses, IPv6) and a browser-stack test through the website; not yet tried on a real host |
 | Ready for hosting: `render.yaml`, `/health/live`, `npm run db:backup` and `db:restore`, [docs/deployment.md](docs/deployment.md) | HTTP tests; a real backup restored into an empty database and compared; not yet tried on the real services |
 | Stops near you on the homepage, and `POST /api/v1/stops/nearby` | 4 HTTP tests, and browser tests with a simulated location, at 320 px, without permission and with a failed request; not tried on a real phone |
@@ -159,4 +159,4 @@ Accounts at Vercel, Render, Neon and Resend, and a domain: see [docs/deployment.
 
 ## Next step
 
-Check the imported routes, above all the 18 guessed return trips, and correct them through the admin pages, then add more routes: the imported data has not been checked on the road.
+Check the imported routes, above all the 17 guessed return trips and the missing one from Purano Bus Park to Gothatar, and correct them through the admin pages, then add more routes: the imported data has not been checked on the road.

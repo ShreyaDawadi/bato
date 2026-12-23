@@ -193,8 +193,8 @@ browser, start the dev servers and open <http://localhost:3000/api/v1/docs>.
 ## Limitations
 
 - The stops and routes come from OpenStreetMap and have not been checked on the
-  road, so they are marked "Not verified". For 18 of the 30 routes the return
-  trip is a guess: the mapped route backwards.
+  road, so they are marked "Not verified". For 17 of the 30 routes the return
+  trip is a guess, and for one it is not known.
 - No fares: Bato has no verified fare data, and does not invent prices.
 - No live bus tracking: Bato has no authorized vehicle-location feed.
 

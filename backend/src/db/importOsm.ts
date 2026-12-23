@@ -26,7 +26,7 @@ export type OsmStop = {
   aliases: { alias: string; language: "en" | "ne" }[];
 };
 export type OsmRoute = {
-  /** Ends in "#reverse" when the return trip is a guess: the mapped route with its stops reversed. */
+  /** Ends in "#reverse" when the return trip is a guess: the mapped route backwards, with detours around one-way streets. */
   osmRef: string;
   reverseOsmRef: string | null;
   routeName: string;

@@ -1,7 +1,7 @@
 # Stops and routes from OpenStreetMap
 
 507 stops and 30 bus and minibus routes of Kathmandu Valley, taken from
-OpenStreetMap on 2026-12-22: 58 routes in Bato, as each direction is one.
+OpenStreetMap on 2026-12-22: 57 routes in Bato, as each direction is one.
 
 **© [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).** The two
 JSON files in this folder are a changed copy of OpenStreetMap data and are available
@@ -42,7 +42,11 @@ has only a scrap of, such as Kathmandu – Mugling or "bkt-ktm", are left out.
 
 - **Return trips without their own relation are guesses**, whose `osmRef` ends in
   `#reverse`: the mapped route with its stops reversed. Real buses may come back by
-  another road.
+  another road. Where that would go the wrong way down a one-way street (8 routes, all
+  in the city center), the guess follows another mapped route instead: see `detours` in
+  `LINES`. This was checked against the one-way streets on the map on 2026-12-23.
+- **Gothatar – Purano Bus Park has no return trip**: Dillibazar Sadak is one-way, and no
+  mapped route shows how buses get from Putali Sadak to Maitidevi.
 - **On some routes the mapped road stops short of the named end**: the Kalanki routes
   begin at Kalimati, Lagankhel – Kalanki ends at Khasi Bazar, Gothatar – Purano Bus
   Park starts at Khahare Chowk, Purano Bus Park – Patan Dhoka runs from Nag Pokhari to

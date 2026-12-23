@@ -1,6 +1,6 @@
 /** The pieces of the OpenStreetMap builder that do not need a download. */
 import { describe, expect, it } from "vitest";
-import { cleanName, nameKey, orderStops, passes, routeLine } from "../../src/db/buildOsmImport.js";
+import { cleanName, nameKey, orderStops, passes, routeLine, takeDetour } from "../../src/db/buildOsmImport.js";
 
 const at = (x: number, y = 0) => ({ x, y });
 
@@ -50,5 +50,20 @@ describe("orderStops", () => {
     );
     expect(order).toEqual(["start", "middle", "end"]);
     expect(offRoad).toEqual(["far"]);
+  });
+});
+
+describe("takeDetour", () => {
+  const trips: Record<number, string[]> = { 1: ["x", "b", "p", "q"], 2: ["q", "r", "d", "y"] };
+  const take = (from: string, legs: { like: number; to: string }[]) =>
+    takeDetour(["a", "b", "c", "d", "e"], { from, legs }, (relation) => trips[relation]!, (ref) => ref);
+
+  it("goes like other routes from one stop to another", () => {
+    expect(take("b", [{ like: 1, to: "q" }, { like: 2, to: "d" }])).toEqual(["a", "b", "p", "q", "r", "d", "e"]);
+  });
+
+  it("stops when a route does not go that way", () => {
+    expect(() => take("b", [{ like: 1, to: "d" }])).toThrow("no way from b to d");
+    expect(() => take("d", [{ like: 2, to: "b" }])).toThrow("no way from d to b");
   });
 });
