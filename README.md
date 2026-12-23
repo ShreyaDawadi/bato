@@ -5,9 +5,10 @@
 <h1 align="center">Bato · बाटो</h1>
 <p align="center"><em>Your smarter way around Kathmandu.</em></p>
 
-> **Status: early development (Phase 5 of 15).** No transportation data is
-> published yet. Bato must not be used for real travel guidance until its
-> route records have been verified.
+> **Status: in development, not online yet.** Version 1 is built, with most of
+> Version 2 and the first part of Version 3. The 30 routes come from
+> OpenStreetMap and have not been checked on the road: Bato must not be used
+> for real travel guidance until they have been verified.
 
 Bato is an AI-powered public transportation platform for Kathmandu Valley
 (Kathmandu, Lalitpur, Bhaktapur). Enter where you are and where you want to
@@ -191,9 +192,10 @@ browser, start the dev servers and open <http://localhost:3000/api/v1/docs>.
 
 ## Limitations
 
-- No real transportation data yet. Development data is clearly labeled as
-  demonstration data, and no route, fare or duration will be presented as real
-  until it has been verified.
+- The stops and routes come from OpenStreetMap and have not been checked on the
+  road, so they are marked "Not verified". For 18 of the 30 routes the return
+  trip is a guess: the mapped route backwards.
+- No fares: Bato has no verified fare data, and does not invent prices.
 - No live bus tracking: Bato has no authorized vehicle-location feed.
 
 ## Author

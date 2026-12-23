@@ -1,6 +1,6 @@
 # Stops and routes from OpenStreetMap
 
-507 stops and 31 bus and minibus routes of Kathmandu Valley, taken from
+507 stops and 30 bus and minibus routes of Kathmandu Valley, taken from
 OpenStreetMap on 2026-12-22: 58 routes in Bato, as each direction is one.
 
 **© [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).** The two
