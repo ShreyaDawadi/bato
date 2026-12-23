@@ -24,3 +24,13 @@ test("a stop typed before the page is ready is still searched", async ({ page, u
   await ui.button("Find journeys").click();
   await expect(ui.heading("Demo Stop B to Demo Stop G")).toBeVisible();
 });
+
+test("a question typed before the page is ready is still answered", async ({ page, ui }) => {
+  const arrive = await openSlowly(page, "/");
+  await ui.field("Where do you want to go?").fill("Demo Stop B to Demo Stop G");
+  arrive();
+  // The header shows this once the scripts run.
+  await expect(ui.nav("Log in")).toBeVisible();
+  await ui.button("Ask").click();
+  await expect(ui.heading("Demo Stop B to Demo Stop G")).toBeVisible();
+});

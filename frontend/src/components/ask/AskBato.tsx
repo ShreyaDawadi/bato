@@ -25,7 +25,9 @@ export function AskBato() {
   const { ask, search } = useText();
   const router = useRouter();
   const id = useId();
-  const [question, setQuestion] = useState("");
+  // Read when it is needed, because React does not report text that was typed
+  // before this code arrived on a slow connection.
+  const field = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string>();
   const [state, setState] = useState<State>({ kind: "idle" });
   /** Only the answer to the last question counts. */
@@ -43,9 +45,10 @@ export function AskBato() {
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     if (state.kind === "asking") return;
+    const question = field.current?.value ?? "";
     if (!question.trim()) {
       setError(ask.empty);
-      document.getElementById(`${id}-question`)?.focus();
+      field.current?.focus();
       return;
     }
     const number = ++latest.current;
@@ -74,14 +77,11 @@ export function AskBato() {
           hint={ask.hint}
           error={error}
           placeholder={ask.placeholder}
-          value={question}
+          ref={field}
           maxLength={200}
           autoComplete="off"
           enterKeyHint="search"
-          onChange={(event) => {
-            setQuestion(event.target.value);
-            setError(undefined);
-          }}
+          onChange={() => setError(undefined)}
         />
         <Button type="submit" className="w-full sm:w-auto">
           {state.kind === "asking" ? ask.asking : ask.button}
