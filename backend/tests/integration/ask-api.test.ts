@@ -76,8 +76,8 @@ const place = (text: string, ...matches: [id: string, score: number][]) => ({
   text,
   matches: matches.map(([id, score]) => ({ id, score })),
 });
-const understood = (start: unknown, end: unknown) => {
-  answer = { status: 200, body: { start, end } };
+const understood = (start: unknown, end: unknown, about: unknown = null) => {
+  answer = { status: 200, body: { start, end, about } };
 };
 const landmarks = (choices: { name: string; landmark: string }[]) => choices.map((c) => `${c.name} ${c.landmark}`);
 
@@ -135,7 +135,14 @@ describe("POST /api/v1/ask", () => {
     expect(body).toEqual({
       from: { heard: "Pokhara", stop: null, choices: [] },
       to: { heard: "closed", stop: null, choices: [] },
+      about: null,
     });
+  });
+
+  it("answers a question about the buses at one stop with that stop", async () => {
+    understood(null, null, place("a", [ids.A!, 100]));
+    const { body } = await ask("which buses stop at a?");
+    expect(body).toMatchObject({ from: null, to: null, about: { heard: "a", stop: { id: ids.A }, choices: [] } });
   });
 
   it("says so when the AI service is broken or not running", async () => {

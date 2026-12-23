@@ -2,6 +2,7 @@
 import { pool } from "../config/database.js";
 import { loadSql } from "../db/loadSql.js";
 import { escapeLike, normalizeSearchText } from "../utils/searchText.js";
+import { MAX_WALK_METERS } from "./journeyService.js";
 import type { StopOnMap, VerificationStatus } from "./stopService.js";
 
 const LIST_SQL = loadSql("list_routes.sql");
@@ -32,17 +33,24 @@ export type RouteDetails = RouteBase & {
   stops: StopOnMap[];
 };
 
-export type RouteFilter = { q?: string; vehicleType?: string; limit: number; offset: number };
+export type RouteFilter = { q?: string; vehicleType?: string; stop?: string; limit: number; offset: number };
 
-export async function listRoutes(
-  filter: RouteFilter,
-): Promise<{ total: number; routes: RouteSummary[] }> {
+export type RouteList = {
+  total: number;
+  routes: RouteSummary[];
+  /** The stop of the filter; null without one, or when it does not exist. */
+  stop: { id: string; name: string; nameNe: string | null } | null;
+};
+
+export async function listRoutes(filter: RouteFilter): Promise<RouteList> {
   const pattern = filter.q === undefined ? null : escapeLike(normalizeSearchText(filter.q));
-  const { rows } = await pool.query<{ total: number; routes: RouteSummary[] }>(LIST_SQL, [
+  const { rows } = await pool.query<RouteList>(LIST_SQL, [
     pattern,
     filter.vehicleType ?? null,
     filter.limit,
     filter.offset,
+    filter.stop ?? null,
+    MAX_WALK_METERS,
   ]);
   return rows[0]!; // the query always returns exactly one row
 }

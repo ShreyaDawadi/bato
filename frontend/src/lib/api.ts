@@ -146,7 +146,8 @@ export async function findNearbyStops(
 export type AskChoice = Stop & { near: Pick<Stop, "name" | "nameNe"> | null };
 /** A place named in a question: `stop` when it is certain, otherwise the stops it may be. */
 export type AskedPlace = { heard: string; stop: Stop | null; choices: AskChoice[] };
-export type AskAnswer = { from: AskedPlace | null; to: AskedPlace | null };
+/** `about` is set alone, for a question about the buses at one stop. */
+export type AskAnswer = { from: AskedPlace | null; to: AskedPlace | null; about: AskedPlace | null };
 
 /** "kalanki bata ratnapark jane bus" */
 export const askForJourney = (question: string) => postJson<AskAnswer>("/ask", { question });
@@ -278,12 +279,19 @@ export type RouteDetails = RouteSummary & {
   stops: StopOnMap[];
 };
 
+export type RoutePage = {
+  total: number;
+  routes: RouteListItem[];
+  /** The stop of the filter. */
+  stop: Pick<Stop, "id" | "name" | "nameNe"> | null;
+};
+
 /** Empty filters are left out. */
 export function listRoutes(
-  filter: { q: string; vehicleType: string },
+  filter: { q: string; vehicleType: string; stop: string },
   offset: number,
   signal?: AbortSignal,
-): Promise<{ total: number; routes: RouteListItem[] }> {
+): Promise<RoutePage> {
   const used = Object.entries(filter).filter(([, value]) => value !== "");
   return getJson("/routes", { ...Object.fromEntries(used), offset: String(offset) }, signal);
 }

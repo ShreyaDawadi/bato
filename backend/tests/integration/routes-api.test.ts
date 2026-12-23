@@ -64,6 +64,35 @@ describe("GET /api/v1/routes", () => {
     expect((await list({ q: "%" })).body.total).toBe(0);
   });
 
+  it("filters by a stop, together with the same name across the road", async () => {
+    const { rows } = await pool.query<{ id: string; name: string }>("SELECT id, name FROM stops WHERE name LIKE 'Demo Stop %'");
+    const stop = Object.fromEntries(rows.map((row) => [row.name.slice(-1), row.id]));
+    const atG = await list({ stop: stop.G });
+    expect(atG.body.stop).toEqual({ id: stop.G, name: "Demo Stop G", nameNe: "डेमो स्टप G" });
+    expect(labels(atG.body)).toContain("DEMO-2 F to G");
+    expect(labels(atG.body)).not.toContain("DEMO-1 A to E");
+    expect(atG.body.total).toBe(atG.body.routes.length);
+    expect((await list()).body.stop).toBeNull();
+
+    const add = async (meters: number) =>
+      (await pool.query(
+        `INSERT INTO stops (name, verification_status, location)
+         SELECT name, 'demo', ST_Project(location, $2::float8, 0::float8) FROM stops WHERE id = $1 RETURNING id`,
+        [stop.G, meters],
+      )).rows[0].id;
+    expect((await list({ stop: await add(100) })).body.total).toBe(atG.body.total);
+    expect((await list({ stop: await add(2_000) })).body.total).toBe(0);
+  });
+
+  it("refuses a stop that does not exist or was closed", async () => {
+    const { rows } = await pool.query("UPDATE stops SET is_active = false WHERE name = 'Demo Stop G' RETURNING id");
+    for (const stop of ["99999999", rows[0].id]) {
+      const res = await list({ stop });
+      expect([res.status, res.body.error.code]).toEqual([404, "STOP_NOT_FOUND"]);
+    }
+    expect((await list({ stop: "abc" })).status).toBe(400);
+  });
+
   it("pages through results and keeps the total", async () => {
     const second = await list({ limit: 2, offset: 2 });
     expect(second.body.total).toBe(4);

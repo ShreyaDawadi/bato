@@ -1,4 +1,4 @@
-"""POST /api/v1/understand -> start and destination of a question, as stops.
+"""POST /api/v1/understand -> start and destination of a question, or the stop it is about.
 
 Express sends the stops along, because this service has no database access.
 Nothing is stored or logged.
@@ -38,6 +38,8 @@ class FoundPlace(BaseModel):
 class Answer(BaseModel):
     start: FoundPlace | None
     end: FoundPlace | None
+    #: Set alone, for a question about the buses at one stop.
+    about: FoundPlace | None
 
 
 def _describe(place: Place | None) -> FoundPlace | None:
@@ -50,4 +52,4 @@ def _describe(place: Place | None) -> FoundPlace | None:
 @router.post("/api/v1/understand", dependencies=[Depends(require_internal_key)])
 def understand_question(body: Question) -> Answer:
     found = understand(body.question, [Stop(s.id, tuple(s.names)) for s in body.stops])
-    return Answer(start=_describe(found.start), end=_describe(found.end))
+    return Answer(start=_describe(found.start), end=_describe(found.end), about=_describe(found.about))

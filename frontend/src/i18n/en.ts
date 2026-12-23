@@ -77,7 +77,8 @@ export const en = {
   ask: {
     heading: "Ask Bato",
     label: "Where do you want to go?",
-    hint: "In English, नेपाली or Romanized Nepali.",
+    hint: "In English, नेपाली or Romanized Nepali. You can also ask which buses stop at a place.",
+    stop: "Stop",
     placeholder: "Kalanki to Ratna Park",
     button: "Ask",
     asking: "Looking for the stops…",
@@ -261,6 +262,9 @@ export const en = {
     failed: "The routes could not be loaded.",
     none: "No route found. Try part of the name, or another vehicle.",
     found: (count: number) => `${plural(count, "route", "routes")}. Each direction is listed separately.`,
+    atStop: (stop: string) => `Buses at ${stop}`,
+    noneAtStop: "Bato knows no route with this stop yet.",
+    unknownStop: "This stop does not exist, or it was closed.",
     noStops: "No stops recorded yet",
     firstToLast: (first: string, last: string, count: number) =>
       `${first} to ${last} · ${plural(count, "stop", "stops")}`,

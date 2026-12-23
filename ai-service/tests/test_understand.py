@@ -62,6 +62,42 @@ def test_start_and_destination(question, start, end):
     assert (best(found.start), best(found.end)) == (start, end)
 
 
+@pytest.mark.parametrize(
+    ("question", "stop"),
+    [
+        ("which buses stop at Kalanki?", "Kalanki"),
+        ("buses at naya bus park", "Naya Bus Park"),
+        ("What buses go through Koteshwor?", "Koteshwar"),
+        ("which routes pass Balkhu", "Balkhu"),
+        ("which bus stops at Demo Stop A", "Demo Stop A"),
+        ("kalanki ma kun kun bus aaucha?", "Kalanki"),
+        ("chabahil ma kun bus rokcha", "Chabahil"),
+        ("balkhu hudai jane bus", "Balkhu"),
+        ("कलंकीमा कुन बस आउँछ?", "Kalanki"),
+        ("कोटेश्वर हुँदै जाने बस", "Koteshwar"),
+        ("buses at Thamel", "?Thamel"),
+    ],
+)
+def test_buses_at_one_stop(question, stop):
+    found = understand(question, STOPS)
+    assert (best(found.about), found.start, found.end) == (stop, None, None)
+
+
+@pytest.mark.parametrize(
+    ("question", "start", "end"),
+    [
+        ("I'm at Kalanki", "Kalanki", None),
+        ("I am at Kalanki, which bus should I take", "Kalanki", None),
+        ("ma kalanki ma chu, kun bus chadne", "Kalanki", None),
+        ("kun bus kalanki ma jancha", None, "Kalanki"),
+        ("Kalanki to Balkhu via Koteshwor", "Kalanki", "Balkhu"),
+    ],
+)
+def test_journeys_are_not_taken_for_questions_about_a_stop(question, start, end):
+    found = understand(question, STOPS)
+    assert (best(found.start), best(found.end), found.about) == (start, end, None)
+
+
 def test_a_part_of_a_name_finds_every_stop_with_it():
     found = understand("baneshwor", STOPS)
     assert {NAME[id] for id, _ in found.end.matches} >= {"Naya Baneshwor", "Purano Baneshwar"}
@@ -92,6 +128,7 @@ def test_endpoint():
     assert answer.json() == {
         "start": {"text": "Kalanki", "matches": [{"id": "7", "score": 100}]},
         "end": {"text": "Balkhu", "matches": [{"id": "8", "score": 100}]},
+        "about": None,
     }
 
 

@@ -52,8 +52,9 @@ nearest first, with the fields of a stop and `distanceMeters` (a straight line).
 ## `POST /ask`: a question instead of two stops
 
 Body: `{ "question": "kalanki bata ratnapark jane bus" }`, 1–200 characters, in
-English, Nepali or Nepali in Latin letters. Answers `{ "from": …, "to": … }`, each
-`null` when the question does not name it, or:
+English, Nepali or Nepali in Latin letters. Answers `{ "from": …, "to": …, "about": … }`,
+each `null` when the question does not name it, or as below. `about` is set alone, for a
+question about the buses at one stop, such as "Kalanki ma kun bus aaucha?".
 
 | Field | Meaning |
 |---|---|
@@ -61,7 +62,7 @@ English, Nepali or Nepali in Latin letters. Answers `{ "from": …, "to": … }`
 | `stop` | the stop, when there is no doubt; otherwise `null` |
 | `choices` | up to 7 stops it may be, best first, each with `near`: the closest stop with another name. Empty when no stop has such a name |
 
-- It finds stops, not journeys: use the ids with `GET /journeys`.
+- It finds stops, not journeys: use the ids with `GET /journeys`, or `GET /routes?stop=` for `about`.
 - Nothing is saved or logged. It is a `POST` so that the question is not in a web address.
 - `503 ASK_UNAVAILABLE` when the AI service does not answer. Searching with two stops still works.
 
@@ -123,12 +124,13 @@ the position is not known. No journey found is `200` with an empty
 |---|---|
 | `q` | optional, 1–100 characters; part of the route name or code |
 | `vehicleType` | optional code: `bus`, `minibus`, `microbus` or `tempo` |
+| `stop` | optional stop id: only routes that serve it, or a stop with the same name within 500 m. `404 STOP_NOT_FOUND` when there is no such stop |
 | `limit` | 1–50, default 20 |
 | `offset` | how many to skip, default 0 |
 
 ```json
 {
-  "total": 4, "limit": 20, "offset": 0,
+  "total": 4, "limit": 20, "offset": 0, "stop": null,
   "routes": [
     {
       "id": "9", "routeName": "Demo Line 2", "routeCode": "DEMO-2",
@@ -143,6 +145,7 @@ the position is not known. No journey found is `200` with an empty
 
 - Each direction is its own route, so a two-way line appears twice.
 - `firstStopNe` and `lastStopNe` are the Nepali names of the same stops, or `null`.
+- `stop` is the id and names of the stop you filter by, or `null`.
 - `total` counts every match, not only this page.
 - `totalStops` counts all stops on the route, including the first. (`stopCount`
   in a journey does not count the stop where you board.)

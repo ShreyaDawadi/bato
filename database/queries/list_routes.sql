@@ -3,7 +3,12 @@
 -- $1 = text to find in the name or code, LIKE-escaped lower case, or NULL for any
 -- $2 = vehicle type code, or NULL for any
 -- $3 = page size, $4 = how many to skip
-WITH matching AS (
+-- $5 = id of a stop the route must serve, or NULL for any. Stops with the same name
+--      up to $6 metres away count too, such as the other side of a big road.
+WITH asked AS (
+  SELECT id, name, name_ne, location FROM stops WHERE id = $5::bigint AND is_active
+),
+matching AS (
   SELECT r.id, r.route_name, r.route_code, r.direction_label, r.verification_status,
          v.code, v.name_en, v.name_ne
   FROM routes r
@@ -13,6 +18,13 @@ WITH matching AS (
     AND ($1::text IS NULL
          OR lower(r.route_name) LIKE '%' || $1 || '%'
          OR lower(r.route_code) LIKE '%' || $1 || '%')
+    AND ($5::bigint IS NULL OR EXISTS (
+      SELECT 1
+      FROM asked a
+      JOIN stops s ON s.is_active
+        AND (s.id = a.id OR (lower(s.name) = lower(a.name) AND ST_DWithin(s.location, a.location, $6)))
+      JOIN route_stops rs ON rs.stop_id = s.id AND rs.route_id = r.id
+    ))
 ),
 page AS (
   SELECT * FROM matching
@@ -20,6 +32,7 @@ page AS (
   LIMIT $3 OFFSET $4
 )
 SELECT (SELECT count(*)::int FROM matching) AS total,
+       (SELECT json_build_object('id', id::text, 'name', name, 'nameNe', name_ne) FROM asked) AS stop,
        COALESCE((
          SELECT json_agg(json_build_object(
                   'id', p.id::text,

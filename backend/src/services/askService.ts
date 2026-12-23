@@ -1,5 +1,6 @@
 /**
- * "Ask Bato": from a question to a start and a destination.
+ * "Ask Bato": from a question to a start and a destination, or to the stop whose
+ * buses it asks about.
  *
  * The AI service finds the places in the question and compares them with the
  * names of our stops. This service decides what that means: one certain stop, or
@@ -33,7 +34,12 @@ export type AskedPlace = {
   /** Otherwise the stops it may be, best first. Empty = no such stop. */
   choices: AskChoice[];
 };
-export type AskAnswer = { from: AskedPlace | null; to: AskedPlace | null };
+export type AskAnswer = {
+  from: AskedPlace | null;
+  to: AskedPlace | null;
+  /** Set alone: "which buses stop at Kalanki?" */
+  about: AskedPlace | null;
+};
 
 type Candidate = AskChoice & { latitude: number | null; longitude: number | null; reachable: boolean };
 type Scored = { candidate: Candidate; score: number };
@@ -100,9 +106,9 @@ export async function askForJourney(question: string): Promise<AskAnswer> {
   if (!understood) {
     throw new HttpError(503, "ASK_UNAVAILABLE", "Questions cannot be answered right now. Choose the stops from the list.");
   }
-  const { start, end } = understood;
-  const ids = [start, end].flatMap((place) => place?.matches.map(({ id }) => id) ?? []);
+  const { start, end, about } = understood;
+  const ids = [start, end, about].flatMap((place) => place?.matches.map(({ id }) => id) ?? []);
   const { rows } = await pool.query<Candidate>(CANDIDATES_SQL, [ids, MAX_WALK_METERS]);
   const candidates = new Map(rows.map((row) => [row.id, row]));
-  return { from: decide(start, candidates), to: decide(end, candidates) };
+  return { from: decide(start, candidates), to: decide(end, candidates), about: decide(about, candidates) };
 }

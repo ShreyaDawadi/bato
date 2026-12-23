@@ -33,7 +33,12 @@ export async function checkAiServiceHealth(): Promise<AiServiceHealth> {
 
 /** Words of a question that name a place, and stops with a similar name: score 0-100, best first. */
 export type PlaceInQuestion = { text: string; matches: { id: string; score: number }[] };
-type Understood = { start: PlaceInQuestion | null; end: PlaceInQuestion | null };
+type Understood = {
+  start: PlaceInQuestion | null;
+  end: PlaceInQuestion | null;
+  /** Set alone, for a question about the buses at one stop. */
+  about: PlaceInQuestion | null;
+};
 
 /** Null when the AI service does not answer, or not properly. */
 export async function understandQuestion(

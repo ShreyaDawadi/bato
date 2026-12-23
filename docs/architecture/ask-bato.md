@@ -4,6 +4,9 @@ Turns a question such as "kalanki bata ratnapark jane bus" into two stops. The
 journeys then come from the normal [journey search](routing.md), so an answer never
 contains a bus that is not in the database.
 
+A question about the buses at one stop ("kalanki ma kun bus aaucha", "which buses stop
+at Kalanki") becomes that stop, and opens the [route list](../api/endpoints.md) for it.
+
 ```mermaid
 sequenceDiagram
     participant B as Browser
@@ -26,6 +29,10 @@ such as "which" and "bus" are left out, unless they belong to the name of a stop
 ("Naya Bus Park"). What remains are places. One without a direction word takes the open
 end: in "Kalanki bata Ratnapark" that is the destination.
 
+The question is about one stop when it names a single place, either after "through", "via"
+or "pass" (Nepali "hudai", "हुँदै"), or with "at" ("ma", "मा") and a word for a bus. "I am
+at Kalanki, which bus…" is still a journey, because the person wants to go somewhere.
+
 `names.py` compares names by sound. Devanagari is written in Latin letters, and
 spellings of one sound become equal, so Koteshwor, Koteswar and कोटेश्वर are the same.
 RapidFuzz then counts the letters that differ, which allows for typing mistakes.
@@ -42,7 +49,8 @@ rules can be read, tested and run for free.
 
 ## Limitations
 
-- Only journeys: it cannot answer "when", "how much" or "which stops has this bus".
+- Only journeys, and the buses at one stop: it cannot answer "when", "how much" or "which
+  stops has this bus".
 - The scores were chosen by trying about 35 questions, not measured with real users.
 - It knows the names in the database and their aliases. For "Thamel" or "New Road" it says
   that there is no such stop. An alias, added on the admin page of a stop, fixes that.

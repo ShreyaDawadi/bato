@@ -86,3 +86,25 @@ test("says what it does not know, and when it cannot answer", async ({ page, ui 
   await ui.button("Find journeys").click();
   await expect(ui.heading("Demo Stop B to Demo Stop G")).toBeVisible();
 });
+
+test("a question about one stop opens its routes", async ({ page, ui }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await ask(page, ui, "which buses stop at Demo Stop G?");
+  await expect(ui.heading("Buses at Demo Stop G")).toBeVisible();
+  await expect(ui.main.getByRole("link", { name: /Demo Line 2/ })).toBeVisible();
+  await expect(ui.main.getByRole("link", { name: /Demo Line 1/ })).toHaveCount(0);
+  await ui.expectNoSidewaysScroll();
+  await ui.main.getByRole("link", { name: "All routes" }).click();
+  await expect(ui.main.getByRole("link", { name: /Demo Line 1/ }).first()).toBeVisible();
+
+  await page.goto("/ne");
+  await ui.field("कहाँ जान चाहनुहुन्छ?").fill("डेमो स्टप G मा कुन बस आउँछ?");
+  await ui.button("सोध्नुहोस्").click();
+  await expect(ui.heading("डेमो स्टप G मा आउने बस")).toBeVisible();
+
+  await ask(page, ui, "which buses stop at Pokhara?");
+  await expect(ui.text("Bato knows no stop called “Pokhara”")).toBeVisible();
+
+  await page.goto("/routes?stop=99999999");
+  await expect(ui.text("This stop does not exist, or it was closed.")).toBeVisible();
+});

@@ -1,4 +1,5 @@
-"""Finds the start and the destination in a question about a journey.
+"""Finds the start and the destination in a question about a journey, or the
+stop in a question about its buses ("Kalanki ma kun bus aaucha?").
 
 Works for English ("from Kalanki to Ratna Park"), Nepali ("कलंकीबाट रत्नपार्क
 जाने बस") and Nepali in Latin letters ("kalanki bata ratnapark jane bus").
@@ -18,16 +19,22 @@ from app.nlp.names import MIN_SCORE, clean, is_only_kind, similarity, sounds, wo
 BEFORE_START = {"from"}
 BEFORE_END = {"to", "towards", "toward", "till", "until", "reach", "reaching"}
 BEFORE_HERE = {"at", "in", "near"}
+BEFORE_ABOUT = {"through", "via", "pass", "passes", "passing", "serve", "serves", "serving"}
 AFTER_START = set(str.split("bata baata batta dekhi dekhin बाट देखि"))
 AFTER_END = set(str.split("samma samm sama samaa tira सम्म तिर"))
 AFTER_HERE = set(str.split("ma maa मा"))
+AFTER_ABOUT = set(str.split("hudai hudei hundai bhaera bhayera हुँदै हुदै भएर"))
 AM = set(str.split("chu chhu xu छु छौं छौँ"))
 GO = set(str.split(
     "jane jaane jana jaana janu jaanu jaan janchu janxu jancha janxa janchha janchhu jaancha jaanchu jaanchha "
     "janey pugna pugne pugnu pugcha pugchha pugxa pugchu "
     "जाने जान जानु जाना जान्छ जान्छु जाँदै जानुछ जानुपर्छ पुग्न पुग्ने पुग्नु पुग्छ"
 ))
-OTHER = AM | GO | set(str.split(
+# A question with one of these and "at Kalanki" is about the buses there, unless
+# the person is there or wants to go somewhere.
+BUS = set(str.split("bus buses microbus micro minibus tempo vehicle route routes gadi gaadi बस गाडी माइक्रो माइक्रोबस टेम्पो रुट"))
+TRAVEL = AM | GO | set(str.split("i im we go goes going get gets getting reach reaching want wants need needs to"))
+OTHER = AM | GO | BUS | set(str.split(
     "a an the i im id ive we you he she they it its my our me us am is are was be been do does did can could will "
     "would should shall may must have has had how what which where when who whats wheres "
     "go goes going get gets getting take takes taking catch board ride use travel come comes leave leaves "
@@ -41,16 +48,20 @@ OTHER = AM | GO | set(str.split(
     "malai mero hamro hami hamilai lai ko ki ka le ra ani ho hoina cha chha xa chan chhan thiyo hola "
     "kun kasari kaha kahaa kata kati kahile ke gadi gaadi basma "
     "parcha parchha parxa parne paryo paro garna garne garnu garera chadhne chadne chadnu chadhnu chadera "
-    "aune aaune aauncha milcha milchha milxa sakincha sakinchha sakchu sakinxa painchha paincha paucha "
+    "aune aaune aauncha aaucha aucha auncha aauchha auchha aunchha aaunchha aauxa auxa "
+    "chalcha chalchha chalxa chalne rokcha rokchha rokincha rokinchha rokxa rokne roknu "
+    "come comes coming run runs running available list all milcha milchha milxa sakincha sakinchha sakchu sakinxa painchha paincha paucha "
     "bhannus bhana bhannuhos dinus dinuhos khojdai khojnus chahanchu chahanchhu chahinchha chahincha chaincha "
     "chaiyo man lagyo bhai dai didi hajur aba aaja bholi yaha yahabata "
     "म मलाई मेरो हामी हामीलाई हाम्रो को का की ले लाई र अनि हो छ छन् छैन होला थियो "
     "कुन कसरी कहाँ कहां कता कति कहिले के बस गाडी माइक्रो माइक्रोबस टेम्पो रुट बाटो "
-    "पर्छ पर्ने पर्यो पर्‍यो गर्न गर्ने गरेर चढ्ने चढ्नु चढ्नुपर्छ चढेर आउने आउँछ मिल्छ सकिन्छ पाइन्छ "
+    "पर्छ पर्ने पर्यो पर्‍यो गर्न गर्ने गरेर चढ्ने चढ्नु चढ्नुपर्छ चढेर आउने आउँछ आउँछन् आउछ चल्छ चल्छन् चल्ने रोक्छ रोकिन्छ रोक्ने मिल्छ सकिन्छ पाइन्छ "
     "भन्नुस् भन्नुहोस् दिनुस् दिनुहोस् चाहन्छु चाहिन्छ चाहियो मन लाग्यो कृपया नमस्ते हजुर अब आज भोलि यहाँ बताउनुहोस् खोज्नुहोस्"
 ))
 OTHER = {clean(word) for word in OTHER}
-CUES = BEFORE_START | BEFORE_END | BEFORE_HERE | AFTER_START | AFTER_END | AFTER_HERE
+CUES = (
+    BEFORE_START | BEFORE_END | BEFORE_HERE | BEFORE_ABOUT | AFTER_START | AFTER_END | AFTER_HERE | AFTER_ABOUT
+)
 
 # Endings that people write without a space: कलंकीबाट, kalankibata.
 ENDINGS = ("बाट", "देखि", "सम्म", "तिर", "लाई", "को", "मा", "bata", "baata", "dekhi", "samma")
@@ -72,7 +83,7 @@ class Place:
     text: str
     #: Best first: (id of the stop, score from 0 to 100).
     matches: list[tuple[str, float]] = field(default_factory=list)
-    role: str | None = None  # "start", "end" or "here"
+    role: str | None = None  # "start", "end", "here" or "about"
 
     @property
     def score(self) -> float:
@@ -83,6 +94,8 @@ class Place:
 class Understood:
     start: Place | None = None
     end: Place | None = None
+    #: Set alone, for a question about the buses at one stop.
+    about: Place | None = None
 
 
 def match(text: str, stops: list[Stop], limit: int) -> list[tuple[str, float]]:
@@ -139,7 +152,10 @@ def _find_places(tokens: list[str], in_name: list[bool]) -> list[Place]:
 
     for i, token in enumerate(tokens):
         low = token.lower()
-        if in_name[i] or (low not in OTHER and low not in CUES):
+        following = tokens[i + 1].lower() if i + 1 < len(tokens) else ""
+        if low in ("stop", "stops") and not in_name[i] and following in BEFORE_HERE:
+            finish()  # "which buses stop at Kalanki"
+        elif in_name[i] or (low not in OTHER and low not in CUES):
             run.append(token)
         elif low in AFTER_START:
             finish("start")
@@ -147,8 +163,9 @@ def _find_places(tokens: list[str], in_name: list[bool]) -> list[Place]:
             finish("end")
         elif low in AFTER_HERE:
             # "Kalanki ma chu" = I am in Kalanki; "Kalanki ma jane" = going to Kalanki.
-            going = i + 1 < len(tokens) and tokens[i + 1].lower() in GO
-            finish("end" if going else "here")
+            finish("end" if following in GO else "here")
+        elif low in AFTER_ABOUT:
+            finish("about")
         else:
             finish()
             if low in BEFORE_START:
@@ -157,6 +174,8 @@ def _find_places(tokens: list[str], in_name: list[bool]) -> list[Place]:
                 before = "end"
             elif low in BEFORE_HERE:
                 before = "here"
+            elif low in BEFORE_ABOUT:
+                before = "about"
     finish()
     return places
 
@@ -193,7 +212,17 @@ def understand(question: str, stops: list[Stop], limit: int = 12) -> Understood:
                     place.text, place.matches = text, match(text, stops, limit)
                     break
 
+    if len(places) == 1 and _is_about(places[0], tokens):
+        return Understood(about=places[0])
     return _give_roles(places)
+
+
+def _is_about(place: Place, tokens: list[str]) -> bool:
+    """True for "which buses stop at Kalanki?", False for "I am at Kalanki"."""
+    if place.role == "about":
+        return True
+    said = {token.lower() for token in tokens}
+    return place.role == "here" and bool(said & BUS) and not said & TRAVEL
 
 
 def _give_roles(places: list[Place]) -> Understood:

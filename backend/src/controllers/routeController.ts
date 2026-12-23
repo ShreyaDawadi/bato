@@ -7,15 +7,17 @@ import { idSchema, searchTextSchema } from "../utils/validation.js";
 const listSchema = z.object({
   q: searchTextSchema.optional(),
   vehicleType: z.string().regex(/^[a-z_]{1,30}$/).optional(),
+  stop: idSchema.optional(),
   limit: z.coerce.number().int().min(1).max(50).default(20),
   offset: z.coerce.number().int().min(0).max(100_000).default(0),
 });
 
-/** GET /api/v1/routes?q=&vehicleType=&limit=&offset= */
+/** GET /api/v1/routes?q=&vehicleType=&stop=&limit=&offset= */
 export async function getRoutes(req: Request, res: Response): Promise<void> {
   const filter = listSchema.parse(req.query);
-  const { total, routes } = await listRoutes(filter);
-  res.json({ total, limit: filter.limit, offset: filter.offset, routes });
+  const { total, routes, stop } = await listRoutes(filter);
+  if (filter.stop && !stop) throw new HttpError(404, "STOP_NOT_FOUND", "Stop not found");
+  res.json({ total, limit: filter.limit, offset: filter.offset, stop, routes });
 }
 
 /** GET /api/v1/routes/:id */

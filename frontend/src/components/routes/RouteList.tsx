@@ -8,7 +8,7 @@ import { controlStyle, Field } from "@/components/ui/Field";
 import { Notice } from "@/components/ui/Notice";
 import { TextField } from "@/components/ui/TextField";
 import { VerificationBadge } from "@/components/ui/VerificationBadge";
-import { listRoutes, type RouteListItem } from "@/lib/api";
+import { ApiError, listRoutes, type RouteListItem, type RoutePage } from "@/lib/api";
 import { vehicles } from "./vehicles";
 
 // Wait for a short pause in typing, so we do not send a request per letter.
@@ -24,8 +24,8 @@ export function RoutesLoading() {
 }
 
 /**
- * The filters live in the URL (/routes?q=...&vehicle=...), so the back button
- * and shared links keep them.
+ * The filters live in the URL (/routes?q=...&vehicle=...&stop=...), so the back
+ * button and shared links keep them. Ask Bato sets the stop.
  */
 export function RouteList() {
   const router = useRouter();
@@ -33,13 +33,14 @@ export function RouteList() {
   const params = useSearchParams();
   const q = params.get("q") ?? "";
   const vehicle = vehicles.find(({ code }) => code === params.get("vehicle"))?.code ?? "";
+  const stop = params.get("stop") ?? "";
   const [text, setText] = useState(q);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
 
   function show(filter: { q: string; vehicle: string }) {
     clearTimeout(timer.current);
-    const used = Object.entries(filter).filter(([, value]) => value !== "");
+    const used = Object.entries({ ...filter, stop }).filter(([, value]) => value !== "");
     const query = new URLSearchParams(used).toString();
     router.replace(query ? `/routes?${query}` : "/routes", { scroll: false });
   }
@@ -85,17 +86,17 @@ export function RouteList() {
           </select>
         </Field>
       </form>
-      <Matches key={`${vehicle} ${q}`} q={q} vehicleType={vehicle} />
+      <Matches key={`${vehicle} ${stop} ${q}`} q={q} vehicleType={vehicle} stop={stop} />
     </div>
   );
 }
 
 type State =
   | { kind: "loading" }
-  | { kind: "error" }
-  | { kind: "loaded"; total: number; routes: RouteListItem[] };
+  | { kind: "error"; unknownStop: boolean }
+  | ({ kind: "loaded" } & RoutePage);
 
-function Matches({ q, vehicleType }: { q: string; vehicleType: string }) {
+function Matches({ q, vehicleType, stop }: { q: string; vehicleType: string; stop: string }) {
   const text = useText();
   const names = useNames();
   const [state, setState] = useState<State>({ kind: "loading" });
@@ -105,26 +106,44 @@ function Matches({ q, vehicleType }: { q: string; vehicleType: string }) {
 
   useEffect(() => {
     const controller = new AbortController();
-    listRoutes({ q, vehicleType }, 0, controller.signal)
+    listRoutes({ q, vehicleType, stop }, 0, controller.signal)
       .then((found) => setState({ kind: "loaded", ...found }))
-      .catch(() => {
-        if (!controller.signal.aborted) setState({ kind: "error" });
+      .catch((error) => {
+        if (controller.signal.aborted) return;
+        // 400: an address that was typed or cut off.
+        const unknownStop = stop !== "" && error instanceof ApiError && (error.code === "STOP_NOT_FOUND" || error.status === 400);
+        setState({ kind: "error", unknownStop });
       });
     return () => controller.abort();
-  }, [q, vehicleType, attempt]);
+  }, [q, vehicleType, stop, attempt]);
 
   async function showMore(shown: RouteListItem[]) {
     setMoreFailed(false);
     try {
-      const { total, routes } = await listRoutes({ q, vehicleType }, shown.length);
+      const { routes, ...page } = await listRoutes({ q, vehicleType, stop }, shown.length);
       const known = new Set(shown.map((route) => route.id));
-      setState({ kind: "loaded", total, routes: [...shown, ...routes.filter((route) => !known.has(route.id))] });
+      setState({ kind: "loaded", ...page, routes: [...shown, ...routes.filter((route) => !known.has(route.id))] });
     } catch {
       setMoreFailed(true);
     }
   }
 
   if (state.kind === "loading") return <RoutesLoading />;
+  // Leaves out only the stop: the fields above keep what they show.
+  const others = new URLSearchParams(Object.entries({ q, vehicle: vehicleType }).filter(([, value]) => value !== ""));
+  const allRoutes = (
+    <Link href={others.size > 0 ? `/routes?${others}` : "/routes"} className="inline-flex min-h-11 items-center link">
+      {text.route.allRoutes}
+    </Link>
+  );
+  if (state.kind === "error" && state.unknownStop) {
+    return (
+      <div className="space-y-4">
+        <Notice kind="error">{text.routes.unknownStop}</Notice>
+        {allRoutes}
+      </div>
+    );
+  }
   if (state.kind === "error") {
     return (
       <div className="space-y-4">
@@ -143,9 +162,19 @@ function Matches({ q, vehicleType }: { q: string; vehicleType: string }) {
   }
   return (
     <div className="space-y-4">
+      {state.stop && (
+        <div className="flex flex-wrap items-center justify-between gap-x-4">
+          <h2 className="min-w-0 text-lg font-semibold break-words text-text">
+            {text.routes.atStop(names.stop(state.stop))}
+          </h2>
+          {allRoutes}
+        </div>
+      )}
       <p role="status" className="text-sm text-muted">
         {state.total === 0
-          ? text.routes.none
+          ? state.stop && q === "" && vehicleType === ""
+            ? text.routes.noneAtStop
+            : text.routes.none
           : text.routes.found(state.total)}
       </p>
       <ul className="space-y-3">

@@ -9,7 +9,8 @@ import { useNames, useText } from "@/i18n/navigation";
 import type { AskedPlace, Stop } from "@/lib/api";
 
 type Props = {
-  side: "from" | "to";
+  /** "about" = the question is about the buses at this stop. */
+  side: "from" | "to" | "about";
   /** Null when the question does not name this place. */
   place: AskedPlace | null;
   chosen: Stop | null;
@@ -17,7 +18,7 @@ type Props = {
   onChoose: (stop: Stop | null) => void;
 };
 
-/** One end of the journey: the stop Bato understood, or a question about it. */
+/** One end of the journey, or the stop asked about: the stop Bato understood, or a question about it. */
 export function AskedStop({ side, place, chosen, onChoose }: Props) {
   const { ask, search } = useText();
   const names = useNames();
@@ -34,7 +35,7 @@ export function AskedStop({ side, place, chosen, onChoose }: Props) {
     pressed.current = true;
     onChoose(stop);
   };
-  const label = side === "from" ? search.from : search.to;
+  const label = { from: search.from, to: search.to, about: ask.stop }[side];
 
   if (chosen) {
     return (

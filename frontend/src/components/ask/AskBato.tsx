@@ -5,7 +5,7 @@ import { journeyPath } from "@/components/journey/JourneyLink";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { TextField } from "@/components/ui/TextField";
-import { useRouter, useText } from "@/i18n/navigation";
+import { Link, useNames, useRouter, useText } from "@/i18n/navigation";
 import { ApiError, askForJourney, type AskAnswer, type Stop } from "@/lib/api";
 import { AskedStop } from "./AskedStop";
 
@@ -19,10 +19,12 @@ type State =
 
 /**
  * A question instead of two fields. When Bato is certain about both stops it opens
- * the journeys at once; otherwise it asks about the stop that is not clear.
+ * the journeys at once; otherwise it asks about the stop that is not clear. A
+ * question about one stop ("which buses stop at Kalanki?") opens its routes.
  */
 export function AskBato() {
-  const { ask, search } = useText();
+  const { ask, search, routes } = useText();
+  const names = useNames();
   const router = useRouter();
   const id = useId();
   // Read when it is needed, because React does not report text that was typed
@@ -34,6 +36,8 @@ export function AskBato() {
   const latest = useRef(0);
 
   const open = (from: Stop, to: Stop) => router.push(journeyPath(from.id, to.id));
+
+  const routesAt = (stop: Stop) => `/routes?stop=${stop.id}`;
 
   function show(number: number, answer: AskAnswer, chosen: Chosen) {
     const { from, to } = chosen;
@@ -56,7 +60,8 @@ export function AskBato() {
     try {
       const answer = await askForJourney(question);
       if (number !== latest.current) return;
-      if (!answer.from && !answer.to) return setState({ kind: "failed", message: ask.nothing });
+      if (answer.about?.stop) router.push(routesAt(answer.about.stop));
+      if (!answer.from && !answer.to && !answer.about) return setState({ kind: "failed", message: ask.nothing });
       show(number, answer, { from: answer.from?.stop ?? null, to: answer.to?.stop ?? null });
     } catch (problem) {
       if (number !== latest.current) return;
@@ -95,7 +100,22 @@ export function AskBato() {
       {state.kind === "answered" && (
         <section aria-label={ask.answer} className="space-y-4 border-t border-border pt-4">
           {state.sameStop && <Notice kind="error">{ask.sameStop}</Notice>}
-          {(["from", "to"] as const).map((side) => (
+          {/* For someone who comes back from the routes. */}
+          {state.answer.about?.stop && (
+            <Link href={routesAt(state.answer.about.stop)} className="inline-flex min-h-11 items-center link">
+              {routes.atStop(names.stop(state.answer.about.stop))}
+            </Link>
+          )}
+          {state.answer.about && !state.answer.about.stop && (
+            <AskedStop
+              key={`${state.number}-about`}
+              side="about"
+              place={state.answer.about}
+              chosen={null}
+              onChoose={(stop) => stop && router.push(routesAt(stop))}
+            />
+          )}
+          {!state.answer.about && (["from", "to"] as const).map((side) => (
             <AskedStop
               // A new question starts with empty fields.
               key={`${state.number}-${side}`}

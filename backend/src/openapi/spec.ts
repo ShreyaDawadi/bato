@@ -441,17 +441,18 @@ export const openApiSpec = {
       post: {
         tags: ["Search"],
         operationId: "askForJourney",
-        summary: "Finds the start and the destination in a question",
+        summary: "Finds the start and the destination in a question, or the stop it is about",
         description:
           "For questions in English, Nepali, or Nepali in Latin letters. Answers with stops, not journeys: " +
           "use their ids with `/journeys`. `stop` is set when there is no doubt; otherwise `choices` lists the stops " +
           "that may be meant, and is empty when none has such a name. `from` or `to` is null when the question does " +
-          "not name it. Saves nothing.",
+          "not name it. A question about the buses at one stop, such as \"which buses stop at Kalanki?\", sets only `about`: " +
+          "use its id with `/routes?stop=`. Saves nothing.",
         requestBody: body(object({ question: { type: "string", minLength: 1, maxLength: 200 } }), {
           question: "kalanki bata ratnapark jane bus",
         }),
         responses: {
-          200: json("What was understood", object({ from: orNull(ref("AskedPlace")), to: orNull(ref("AskedPlace")) })),
+          200: json("What was understood", object({ from: orNull(ref("AskedPlace")), to: orNull(ref("AskedPlace")), about: orNull(ref("AskedPlace")) })),
           ...errors({ 400: INVALID, 503: "`ASK_UNAVAILABLE`: the AI service does not answer" }),
         },
       },
@@ -501,15 +502,20 @@ export const openApiSpec = {
             { type: "string", pattern: "^[a-z_]{1,30}$", examples: ["bus"] },
             "`bus`, `minibus`, `microbus` or `tempo`",
           ),
+          query("stop", id, "Only routes that serve this stop, or one with the same name within 500 m"),
           limit(50, 20),
           offset,
         ],
         responses: {
           200: json(
             "One page of routes; `total` counts every match",
-            object({ total: count, limit: count, offset: count, routes: list(ref("RouteSummary")) }),
+            object({
+              total: count, limit: count, offset: count,
+              stop: { ...orNull(object({ id, name: text, nameNe: textOrNull })), description: "The stop of the filter" },
+              routes: list(ref("RouteSummary")),
+            }),
           ),
-          ...errors({ 400: INVALID }),
+          ...errors({ 400: INVALID, 404: "`STOP_NOT_FOUND`" }),
         },
       },
     },
