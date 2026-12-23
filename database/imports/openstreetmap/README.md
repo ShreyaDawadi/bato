@@ -37,6 +37,8 @@ has only a scrap of, such as Kathmandu – Mugling or "bkt-ktm", are left out.
   map lists for it: many routes on the map list only their two ends. A stop the map
   lists may stand up to 250 m from the road.
 - A route runs from the end nearest the place it is named after.
+- The routes named after Kalanki start or end at the Kalanki stop. Their roads on the map
+  pass it, but up to 116 m away, and some are drawn past it: see `exactly` in `LINES`.
 
 ## Known gaps
 
@@ -47,8 +49,7 @@ has only a scrap of, such as Kathmandu – Mugling or "bkt-ktm", are left out.
   `LINES`. This was checked against the one-way streets on the map on 2026-12-23.
 - **Gothatar – Purano Bus Park has no return trip**: Dillibazar Sadak is one-way, and no
   mapped route shows how buses get from Putali Sadak to Maitidevi.
-- **On some routes the mapped road stops short of the named end**: the Kalanki routes
-  begin at Kalimati, Lagankhel – Kalanki ends at Khasi Bazar, Gothatar – Purano Bus
+- **On some routes the mapped road stops short of the named end**: Gothatar – Purano Bus
   Park starts at Khahare Chowk, Purano Bus Park – Patan Dhoka runs from Nag Pokhari to
   Jwagal, and Purano Bus Park – Chabahil ends at Chakrapath.
 - Routes from Ratna Park often start at Purano Bus Park, the stop beside it.

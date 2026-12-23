@@ -35,7 +35,16 @@ const UNNAMED_STOP_METERS = 50;
 /** Stops of one name this close together are one place. */
 const SAME_PLACE_METERS = 250;
 
-type Direction = { from: string; to: string };
+type Direction = {
+  from: string;
+  to: string;
+  /**
+   * The trip starts (or ends) where its road passes the stop with this name, up to
+   * LISTED_STOP_METERS away. For routes whose road misses the stop they are named
+   * after, or is drawn past it.
+   */
+  exactly?: "from" | "to";
+};
 /**
  * Where a guessed return trip cannot be the mapped route backwards, because of
  * one-way streets: from the stop `from` it goes `like` another mapped relation as
@@ -56,7 +65,7 @@ export type Line = {
   detours?: Detour[];
   circular?: true;
 };
-const go = (from: string, to: string): Direction => ({ from, to });
+const go = (from: string, to: string, exactly?: "from" | "to"): Direction => ({ from, to, ...(exactly && { exactly }) });
 /** Kanti Path is one-way to the north: buses go south from Jamal past Ghantaghar. */
 const SOUTH_FROM_JAMAL = { like: 2301206, to: "Purano Bus Park" };
 /** The street from Purano Bus Park to Bhadrakali is one-way: buses come back past Sundhara. */
@@ -138,14 +147,14 @@ export const LINES: Record<number, Line> = {
     back: { relation: 3461693, direction: go("Attarkhel", "Purano Bus Park") },
   },
   3068536: {
-    name: "Lagankhel – Kalanki", vehicle: "bus", direction: go("Kalanki", "Lagankhel"),
-    back: { relation: 3068548, direction: go("Lagankhel", "Kalanki") },
+    name: "Lagankhel – Kalanki", vehicle: "bus", direction: go("Kalanki", "Lagankhel", "from"),
+    back: { relation: 3068548, direction: go("Lagankhel", "Kalanki", "to") },
   },
-  3070257: { name: "Kalanki – Balkumari", vehicle: "bus", direction: go("Kalanki", "Balkumari") },
-  3070262: { name: "Kalanki – Pepsicola", vehicle: "bus", direction: go("Kalanki", "Pepsicola") },
+  3070257: { name: "Kalanki – Balkumari", vehicle: "bus", direction: go("Kalanki", "Balkumari", "from") },
+  3070262: { name: "Kalanki – Pepsicola", vehicle: "bus", direction: go("Kalanki", "Pepsicola", "from") },
   3070344: { name: "Kausaltar – Naikap", vehicle: "bus", direction: go("Kausaltar", "Naikap") },
-  3071402: { name: "Gokarna – Kalanki", vehicle: "bus", direction: go("Gokarna", "Kalanki") },
-  3100600: { name: "Kalanki – Airport (Sajha)", vehicle: "bus", direction: go("Kalanki", "Airport") },
+  3071402: { name: "Gokarna – Kalanki", vehicle: "bus", direction: go("Gokarna", "Kalanki", "to") },
+  3100600: { name: "Kalanki – Airport (Sajha)", vehicle: "bus", direction: go("Kalanki", "Airport", "from") },
   3102120: { name: "Lagankhel – Lamatar", vehicle: "bus", direction: go("Lagankhel", "Lamatar") },
   3102319: { name: "Lagankhel – Tikabhairab", vehicle: "bus", direction: go("Lagankhel", "Tikabhairab") },
   3138552: {
@@ -256,6 +265,28 @@ export function passes(line: Point[], point: Point, within: number): { along: nu
   }
   if (near) found.push(near);
   return found;
+}
+
+/** The part of a line after (or before) the place where it first (or last) passes a point. */
+export function cutLine(line: Point[], points: Point[], keep: "after" | "before"): Point[] {
+  const found = points.flatMap((point) => passes(line, point, LISTED_STOP_METERS)).map(({ along }) => along);
+  if (found.length === 0) throw new Error("the road does not pass this stop");
+  const at = keep === "after" ? Math.min(...found) : Math.max(...found);
+  const before: Point[] = [line[0]!];
+  let start = 0;
+  for (let i = 1; i < line.length; i++) {
+    const a = line[i - 1]!;
+    const b = line[i]!;
+    const length = distance(a, b);
+    if (start + length >= at) {
+      const share = length === 0 ? 0 : (at - start) / length;
+      const cut = { x: a.x + share * (b.x - a.x), y: a.y + share * (b.y - a.y) };
+      return keep === "after" ? [cut, ...line.slice(i)] : [...before, cut];
+    }
+    before.push(b);
+    start += length;
+  }
+  return keep === "after" ? line.slice(-1) : line;
 }
 
 /**
@@ -398,12 +429,16 @@ export function build(download: Download, current: Stop[]): { stops: Stop[]; rou
       if (node?.lat === undefined) throw new Error(`node ${id} of relation ${relationId} has no position`);
       return toPoint(node);
     };
-    const road = routeLine(
+    const drawn = routeLine(
       relation.members
         .filter((member) => member.type === "way" && !member.role.startsWith("platform"))
         .map((member) => ways.get(member.ref)?.nodes ?? []),
       position,
     );
+    const { exactly } = direction;
+    const named = exactly && stops.find((stop) => nameKey(stop.name) === nameKey(direction[exactly]));
+    if (exactly && !named) throw new Error(`no stop is called ${direction[exactly]}`);
+    const road = named ? cutLine(drawn, pointsOf(named), exactly === "from" ? "after" : "before") : drawn;
     const listed: Stop[] = [];
     for (const member of relation.members) {
       const node = member.type === "node" ? nodes.get(member.ref) : undefined;
@@ -411,7 +446,12 @@ export function build(download: Download, current: Stop[]): { stops: Stop[]; rou
       if (stop && listed.at(-1) !== stop) listed.push(stop);
     }
     const entry = (stop: Stop) => ({ ref: stop.osmRef, points: pointsOf(stop) });
-    const { order, offRoad } = orderStops(road, listed.map(entry), stops.map(entry));
+    const { order, offRoad } = orderStops(
+      road,
+      listed.filter((stop) => stop !== named).map(entry),
+      stops.filter((stop) => stop !== named).map(entry),
+    );
+    if (named) order.splice(exactly === "from" ? 0 : order.length, 0, named.osmRef);
     for (const ref of offRoad) report.push(`left out ${byNode.get(ref)!.name} (${ref}): far from the road of relation/${relationId}`);
     if (order.length < 2) throw new Error(`relation ${relationId} has fewer than two stops`);
     // The ways of a route are not always listed in travel order: start at the named end.

@@ -74,14 +74,17 @@ describe("GET /api/v1/routes", () => {
     expect(atG.body.total).toBe(atG.body.routes.length);
     expect((await list()).body.stop).toBeNull();
 
-    const add = async (meters: number) =>
+    const add = async (meters: number, name = "Demo Stop G") =>
       (await pool.query(
         `INSERT INTO stops (name, verification_status, location)
-         SELECT name, 'demo', ST_Project(location, $2::float8, 0::float8) FROM stops WHERE id = $1 RETURNING id`,
-        [stop.G, meters],
+         SELECT $3, 'demo', ST_Project(location, $2::float8, 0::float8) FROM stops WHERE id = $1 RETURNING id`,
+        [stop.G, meters, name],
       )).rows[0].id;
     expect((await list({ stop: await add(100) })).body.total).toBe(atG.body.total);
     expect((await list({ stop: await add(2_000) })).body.total).toBe(0);
+    // Any stop next to it is the same place, but not one further down the road.
+    expect((await list({ stop: await add(70, "Demo Bridge") })).body.total).toBe(atG.body.total);
+    expect((await list({ stop: await add(300, "Demo Corner") })).body.total).toBe(0);
   });
 
   it("refuses a stop that does not exist or was closed", async () => {

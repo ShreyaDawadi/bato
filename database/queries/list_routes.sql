@@ -4,7 +4,8 @@
 -- $2 = vehicle type code, or NULL for any
 -- $3 = page size, $4 = how many to skip
 -- $5 = id of a stop the route must serve, or NULL for any. Stops with the same name
---      up to $6 metres away count too, such as the other side of a big road.
+--      up to $6 metres away count too, such as the other side of a big road, and any
+--      stop up to $7 metres away, such as "Kalanki underground bridge" for Kalanki.
 WITH asked AS (
   SELECT id, name, name_ne, location FROM stops WHERE id = $5::bigint AND is_active
 ),
@@ -22,7 +23,8 @@ matching AS (
       SELECT 1
       FROM asked a
       JOIN stops s ON s.is_active
-        AND (s.id = a.id OR (lower(s.name) = lower(a.name) AND ST_DWithin(s.location, a.location, $6)))
+        AND (s.id = a.id
+          OR ST_DWithin(s.location, a.location, CASE WHEN lower(s.name) = lower(a.name) THEN $6 ELSE $7 END::float8))
       JOIN route_stops rs ON rs.stop_id = s.id AND rs.route_id = r.id
     ))
 ),

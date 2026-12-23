@@ -1,6 +1,6 @@
 /** The pieces of the OpenStreetMap builder that do not need a download. */
 import { describe, expect, it } from "vitest";
-import { cleanName, nameKey, orderStops, passes, routeLine, takeDetour } from "../../src/db/buildOsmImport.js";
+import { cleanName, cutLine, nameKey, orderStops, passes, routeLine, takeDetour } from "../../src/db/buildOsmImport.js";
 
 const at = (x: number, y = 0) => ({ x, y });
 
@@ -30,6 +30,19 @@ describe("routeLine", () => {
 
   it("leaves out roundabouts", () => {
     expect(routeLine([[1, 2], [2, 9, 8, 2], [2, 3]], position).map(({ x }) => x)).toEqual([100, 200, 300]);
+  });
+});
+
+describe("cutLine", () => {
+  const road = [at(0), at(1000), at(2000)];
+
+  it("keeps the road after or before a stop that stands back from it", () => {
+    expect(cutLine(road, [at(1500, 100)], "after")).toEqual([at(1500), at(2000)]);
+    expect(cutLine(road, [at(1500, 100)], "before")).toEqual([at(0), at(1000), at(1500)]);
+  });
+
+  it("refuses a stop that is nowhere near the road", () => {
+    expect(() => cutLine(road, [at(1500, 400)], "after")).toThrow("does not pass");
   });
 });
 

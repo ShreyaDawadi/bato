@@ -124,7 +124,7 @@ the position is not known. No journey found is `200` with an empty
 |---|---|
 | `q` | optional, 1–100 characters; part of the route name or code |
 | `vehicleType` | optional code: `bus`, `minibus`, `microbus` or `tempo` |
-| `stop` | optional stop id: only routes that serve it, or a stop with the same name within 500 m. `404 STOP_NOT_FOUND` when there is no such stop |
+| `stop` | optional stop id: only routes that serve it, a stop with the same name within 500 m, or any stop within 100 m. `404 STOP_NOT_FOUND` when there is no such stop |
 | `limit` | 1–50, default 20 |
 | `offset` | how many to skip, default 0 |
 

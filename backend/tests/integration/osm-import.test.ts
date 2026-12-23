@@ -146,6 +146,10 @@ describe("importOsm", () => {
       return [name.get(order[0]!), name.get(order.at(-1)!)];
     };
     expect(ends("relation/2988993")).toEqual(["Purano Bus Park", "Dhulikhel"]);
+    expect(ends("relation/3070257")).toEqual(["Kalanki", "Balkumari"]);
+    expect(ends("relation/3070257#reverse")).toEqual(["Balkumari", "Kalanki"]);
+    expect(ends("relation/3068536")).toEqual(["Kalanki", "Lagankhel"]);
+    expect(ends("relation/3068548")).toEqual(["Lagankhel", "Kalanki"]);
     expect(ends("relation/2295734")).toEqual(["Ratna Park", "Budhanilkantha School"]);
     expect(ends("relation/2323381")).toEqual(["Budhanilkantha School", "Ratna Park"]);
   });

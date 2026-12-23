@@ -61,7 +61,7 @@ One monorepo: Next.js frontend, Express API, FastAPI AI service, PostgreSQL + Po
 
 ## Test results
 
-- Backend: 288 passed, 0 failed (Vitest, 2026-12-23)
+- Backend: 290 passed, 0 failed (Vitest, 2026-12-23)
 - End to end: 88 passed in Microsoft Edge (2026-12-23); GitHub runs them in Chromium and WebKit before `main` changes. An older WebKit test, "after login you go back…", once failed when the form was filled before the page was ready; see [docs/testing.md](docs/testing.md)
 - AI service: 56 passed, 0 failed (Pytest, 2026-12-23)
 - Frontend (2026-12-23): lint 0 problems, `tsc` 0 errors, `next build` succeeded

@@ -502,7 +502,7 @@ export const openApiSpec = {
             { type: "string", pattern: "^[a-z_]{1,30}$", examples: ["bus"] },
             "`bus`, `minibus`, `microbus` or `tempo`",
           ),
-          query("stop", id, "Only routes that serve this stop, or one with the same name within 500 m"),
+          query("stop", id, "Only routes that serve this stop, one with the same name within 500 m, or any within 100 m"),
           limit(50, 20),
           offset,
         ],
