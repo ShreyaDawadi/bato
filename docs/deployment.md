@@ -8,7 +8,8 @@
 | Emails | Resend Free | free up to 100 a day |
 | Web address | any registrar | about $11 a year |
 
-The AI service stays offline for now: only `/status` uses it and shows "degraded".
+The AI service stays offline for now. `/status` then shows "degraded", and "Ask Bato" on the
+homepage says that it is taking a break; the search with two stops works without it.
 
 Do the steps in this order. Keep every password and address in a password manager,
 never in this repository: it is public.

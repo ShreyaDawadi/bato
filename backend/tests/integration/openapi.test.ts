@@ -94,7 +94,7 @@ it("is a valid OpenAPI 3.1 document", async () => {
 
 /** Everything a guest may use. Any other endpoint must be marked as needing a login. */
 const PUBLIC = [
-  "get /health", "get /health/live", "get /stops", "post /stops/nearby", "get /journeys", "get /routes",
+  "get /health", "get /health/live", "get /stops", "post /stops/nearby", "post /ask", "get /journeys", "get /routes",
   "get /routes/{id}", "post /auth/register", "post /auth/login", "post /auth/logout", "get /auth/me",
   "post /auth/verify-email", "post /auth/forgot-password", "post /auth/reset-password",
 ];
@@ -160,6 +160,9 @@ describe("real answers match the description", () => {
     const near = await check("post", "/stops/nearby", "/stops/nearby", 200, { latitude: 27.7, longitude: 85.32 });
     expect(near.body.stops.length).toBeGreaterThan(0);
     await check("post", "/stops/nearby", "/stops/nearby", 400, {});
+    await check("post", "/ask", "/ask", 400, {});
+    // No AI service runs here; ask-api.test.ts checks real answers.
+    await check("post", "/ask", "/ask", 503, { question: "A to B" });
     const found = await check("get", "/journeys", `/journeys?from=${ids.a}&to=${ids.g}`, 200);
     expect(found.body.journeys).toHaveLength(2);
     await check("get", "/journeys", `/journeys?from=${ids.a}&to=${ids.h}`, 200);
@@ -332,7 +335,7 @@ describe("real answers match the description", () => {
     const withBody = Object.entries(paths).flatMap(([path, ops]) =>
       Object.entries(ops).filter(([, op]) => op.requestBody).map(([method, op]) => ({ path, method, op })),
     );
-    expect(withBody).toHaveLength(17);
+    expect(withBody).toHaveLength(18);
     for (const { path, method, op } of withBody) {
       const { example } = (op.requestBody as { content: Record<string, { example: unknown }> }).content[
         "application/json"

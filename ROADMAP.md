@@ -74,7 +74,7 @@ Items are ticked only after they are implemented **and** verified.
 **Milestone: V2 complete**
 
 ## Version 3 — Intelligent AI transportation system
-- [ ] Phase 10 — NLP pipeline and Ask Bato
+- [ ] Phase 10 — NLP pipeline and Ask Bato (done: journey questions in English, Nepali and Romanized Nepali; questions about one stop or route are not understood yet)
 - [ ] Phase 11 — Travel-time prediction pipeline
 - [ ] Phase 12 — Explainable recommendations
 - [ ] Phase 13 — Advanced analytics

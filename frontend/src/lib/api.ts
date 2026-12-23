@@ -142,6 +142,15 @@ export async function findNearbyStops(
   return stops;
 }
 
+/** `near` is the closest stop with another name, to tell apart stops that share one. */
+export type AskChoice = Stop & { near: Pick<Stop, "name" | "nameNe"> | null };
+/** A place named in a question: `stop` when it is certain, otherwise the stops it may be. */
+export type AskedPlace = { heard: string; stop: Stop | null; choices: AskChoice[] };
+export type AskAnswer = { from: AskedPlace | null; to: AskedPlace | null };
+
+/** "kalanki bata ratnapark jane bus" */
+export const askForJourney = (question: string) => postJson<AskAnswer>("/ask", { question });
+
 /** The address of a search; public/sw.js stores answers under exactly this address. */
 /** The longest walk the API allows, and the default. */
 export const MAX_WALK_METERS = 500;

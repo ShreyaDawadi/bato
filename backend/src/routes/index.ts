@@ -6,6 +6,7 @@
 import { Router } from "express";
 import { env } from "../config/env.js";
 import { adminRouter } from "./adminRoutes.js";
+import { askRouter } from "./askRoutes.js";
 import { authRouter } from "./authRoutes.js";
 import { docsRouter } from "./docsRoutes.js";
 import { healthRouter } from "./healthRoutes.js";
@@ -21,6 +22,7 @@ export const featureRouters: Record<string, Router> = {
   "/health": healthRouter,
   "/auth": authRouter,
   "/stops": stopRouter,
+  "/ask": askRouter,
   "/routes": routeRouter,
   "/journeys": journeyRouter,
   "/saved-journeys": savedJourneyRouter,

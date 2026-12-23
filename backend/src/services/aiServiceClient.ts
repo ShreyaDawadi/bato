@@ -30,3 +30,28 @@ export async function checkAiServiceHealth(): Promise<AiServiceHealth> {
     return { status: "unavailable", latencyMs, reason };
   }
 }
+
+/** Words of a question that name a place, and stops with a similar name: score 0-100, best first. */
+export type PlaceInQuestion = { text: string; matches: { id: string; score: number }[] };
+type Understood = { start: PlaceInQuestion | null; end: PlaceInQuestion | null };
+
+/** Null when the AI service does not answer, or not properly. */
+export async function understandQuestion(
+  question: string,
+  stops: { id: string; names: string[] }[],
+): Promise<Understood | null> {
+  try {
+    const response = await fetch(`${env.AI_SERVICE_URL}/api/v1/understand`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Internal-Api-Key": env.AI_SERVICE_API_KEY },
+      body: JSON.stringify({ question, stops }),
+      signal: AbortSignal.timeout(env.AI_SERVICE_TIMEOUT_MS),
+    });
+    if (response.ok) return (await response.json()) as Understood;
+    // The status only: the question is nobody else's business.
+    console.error(`AI service refused a question: HTTP ${response.status}`);
+  } catch (error) {
+    console.error("AI service did not answer a question:", error instanceof Error ? error.name : "unknown error");
+  }
+  return null;
+}

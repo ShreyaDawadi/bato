@@ -1,0 +1,53 @@
+"""POST /api/v1/understand -> start and destination of a question, as stops.
+
+Express sends the stops along, because this service has no database access.
+Nothing is stored or logged.
+"""
+from typing import Annotated
+
+from fastapi import APIRouter, Depends
+from pydantic import BaseModel, Field
+
+from app.core.security import require_internal_key
+from app.nlp.question import Place, Stop, understand
+
+router = APIRouter()
+
+
+class StopNames(BaseModel):
+    id: Annotated[str, Field(max_length=20)]
+    names: Annotated[list[Annotated[str, Field(max_length=120)]], Field(max_length=50)]
+
+
+class Question(BaseModel):
+    question: Annotated[str, Field(min_length=1, max_length=200)]
+    stops: Annotated[list[StopNames], Field(max_length=10_000)]
+
+
+class Match(BaseModel):
+    id: str
+    score: float
+
+
+class FoundPlace(BaseModel):
+    #: The words of the question that name the place.
+    text: str
+    matches: list[Match]
+
+
+class Answer(BaseModel):
+    start: FoundPlace | None
+    end: FoundPlace | None
+
+
+def _describe(place: Place | None) -> FoundPlace | None:
+    if place is None:
+        return None
+    return FoundPlace(text=place.text, matches=[Match(id=id, score=score) for id, score in place.matches])
+
+
+# Not "async": the work keeps the processor busy, so FastAPI runs it in a thread.
+@router.post("/api/v1/understand", dependencies=[Depends(require_internal_key)])
+def understand_question(body: Question) -> Answer:
+    found = understand(body.question, [Stop(s.id, tuple(s.names)) for s in body.stops])
+    return Answer(start=_describe(found.start), end=_describe(found.end))

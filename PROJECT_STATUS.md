@@ -1,6 +1,6 @@
 # Project Status
 
-_Last updated: 2026-12-22_
+_Last updated: 2026-12-23_
 
 ## Overview
 
@@ -55,15 +55,16 @@ One monorepo: Next.js frontend, Express API, FastAPI AI service, PostgreSQL + Po
 | Account dashboard with preferences: language of emails (set from the sign-up page) and longest walk (`PATCH /api/v1/auth/me`, `maxWalk` in the journey search) | 2 HTTP tests for preferences, 2 for emails in Nepali, 1 routing test for shorter walks; 3 browser tests (results change, kept after reload, Nepali sign-up email from the real mailbox, accessibility at 375 px in both languages, failed change) |
 | Account security: change password (other devices logged out), log out other devices, change email (confirmed again, old address told, old links dead), delete account with all its data; each needs the password, 10 wrong ones per 15 minutes | 7 HTTP tests, spec checks for every answer, a guard that every endpoint needs a login or is on a public list (and that only admins reach admin endpoints); 4 browser tests (other device logged out, new email confirmed through the real mailbox, deletion, accessibility at 375 px in both languages) |
 | Record of admin changes (`/admin/changes` page, a History section on each stop and route page, `GET /api/v1/admin/changes`) and `npm run user:role` to make or remove admins | 7 HTTP tests (what changed, no entry for an empty or refused save, the other route of a return link, reviews, roles from the command line, deleted admins keep their name, pages and access) and spec checks; 2 browser tests (history after a save, filters, links, only admins) and accessibility |
+| Ask Bato on the homepage (`POST /api/v1/ask`, `ai-service/app/nlp`): a journey question in English, Nepali or Romanized Nepali becomes two stops, with a choice when a name is not clear | 36 Pytest tests (25 questions, spellings, access), 7 HTTP tests with a stand-in AI service (nearby and distant stops with one name, closed stops, AI service down), 4 browser tests through the real AI service, accessibility at 375 px; tried with about 35 questions on the imported stops, not with real users |
 | Walks of up to 500 m to, between and from the buses in the journey search | 8 routing tests, and a browser test at 320 px; distances are straight lines, not checked on the ground |
 | Map on each route page, and "Show on a map" for each journey (Leaflet, OpenStreetMap) | 3 browser tests (direction, change of bus, 320 px, unknown positions, names with HTML) and the accessibility checks; lines are straight, not along the road; not tried on a real phone |
 
 ## Test results
 
-- Backend: 275 passed, 0 failed (Vitest, 2026-12-22)
-- End to end: 163 passed, 1 skipped (82 in Microsoft Edge, 81 in WebKit, 2026-12-22). An older WebKit test, "after login you go back…", once failed when the form was filled before the page was ready; see [docs/testing.md](docs/testing.md)
-- AI service: 4 passed, 0 failed (Pytest, 2026-12-18)
-- Frontend (2026-12-22): lint 0 problems, `tsc` 0 errors, `next build` succeeded
+- Backend: 282 passed, 0 failed (Vitest, 2026-12-23)
+- End to end: 171 passed, 1 skipped (86 in Microsoft Edge, 85 in WebKit, 2026-12-23). An older WebKit test, "after login you go back…", once failed when the form was filled before the page was ready; see [docs/testing.md](docs/testing.md)
+- AI service: 40 passed, 0 failed (Pytest, 2026-12-23)
+- Frontend (2026-12-23): lint 0 problems, `tsc` 0 errors, `next build` succeeded
 
 ## Verified on Shreya's Mac (2026-12-18)
 
@@ -98,10 +99,11 @@ One monorepo: Next.js frontend, Express API, FastAPI AI service, PostgreSQL + Po
 | `0009_guessed_return_routes.sql` | Applied to `bato_dev` and `bato_test` |
 | `0010_favorite_places.sql` | Applied to `bato_dev` and `bato_test` |
 | `0011_user_preferences.sql` | Applied to `bato_dev` and `bato_test` |
+| `0012_admin_changes.sql` | Applied to `bato_dev` and `bato_test` |
 
 ## API endpoints available
 
-- `GET /api/v1/health`, `GET /api/v1/health/live`, `GET /api/v1/stops`, `POST /api/v1/stops/nearby`, `GET /api/v1/journeys`, `GET /api/v1/routes`, `GET /api/v1/routes/:id` (Express)
+- `GET /api/v1/health`, `GET /api/v1/health/live`, `GET /api/v1/stops`, `POST /api/v1/stops/nearby`, `POST /api/v1/ask`, `GET /api/v1/journeys`, `GET /api/v1/routes`, `GET /api/v1/routes/:id` (Express)
 - `POST /api/v1/auth/register`, `/login`, `/logout`, `/verify-email`, `/verify-email/resend`, `/forgot-password`, `/reset-password`, `GET /api/v1/auth/me` (Express)
 - `GET /api/v1/suggestions`, `POST /api/v1/suggestions` (Express, login needed)
 - `GET /api/v1/saved-journeys`, `PUT` and `DELETE /api/v1/saved-journeys/:fromStopId/:toStopId` (Express, login needed)
@@ -109,13 +111,13 @@ One monorepo: Next.js frontend, Express API, FastAPI AI service, PostgreSQL + Po
 - `GET` and `POST /api/v1/admin/stops`, `GET` and `PUT /api/v1/admin/stops/:id` (Express, admins only)
 - `GET` and `POST /api/v1/admin/routes`, `GET` and `PUT /api/v1/admin/routes/:id` (Express, admins only)
 - `GET /api/v1/admin/changes` (Express, admins only)
-- `GET /health`, `GET /api/v1/ping` (FastAPI, internal)
+- `GET /health`, `GET /api/v1/ping`, `POST /api/v1/understand` (FastAPI, internal)
 
 ## Key dependencies
 
 Backend: express 5.3, argon2 0.45, pg 8.23, zod 4.6, helmet 9, cors 2.8, express-rate-limit 8.7, dotenv 18; dev: typescript 7, tsx, vitest 5, supertest 7.
 Frontend: next 16.5.3, react 19.3, tailwindcss 4.3, @fontsource-variable/* fonts.
-AI service: fastapi 0.168.1, uvicorn 0.58, pydantic 2.14, pydantic-settings 2.16; dev: pytest 9.2, httpx 0.29.
+AI service: fastapi 0.168.1, uvicorn 0.58, pydantic 2.14, pydantic-settings 2.16, rapidfuzz 4.0; dev: pytest 9.2, httpx 0.29.
 
 ## Important architectural decisions
 

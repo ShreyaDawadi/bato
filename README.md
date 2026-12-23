@@ -50,7 +50,7 @@ Details: [docs/architecture/overview.md](docs/architecture/overview.md).
 **Frontend** Next.js 16 · React 19 · TypeScript · Tailwind CSS 4 · Leaflet  
 **Backend** Node.js 22 · Express 5 · TypeScript · pg · Zod · Helmet  
 **Database** PostgreSQL 16 · PostGIS 3.4 · raw SQL migrations  
-**AI service** Python 3.13 · FastAPI · Pydantic  
+**AI service** Python 3.13 · FastAPI · Pydantic · RapidFuzz  
 **Testing** Vitest · Supertest · Pytest  
 **DevOps** Docker Compose · GitHub Actions
 

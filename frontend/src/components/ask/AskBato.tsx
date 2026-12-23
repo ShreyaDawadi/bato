@@ -1,0 +1,118 @@
+"use client";
+
+import { useId, useRef, useState, type FormEvent } from "react";
+import { journeyPath } from "@/components/journey/JourneyLink";
+import { Button } from "@/components/ui/Button";
+import { Notice } from "@/components/ui/Notice";
+import { TextField } from "@/components/ui/TextField";
+import { useRouter, useText } from "@/i18n/navigation";
+import { ApiError, askForJourney, type AskAnswer, type Stop } from "@/lib/api";
+import { AskedStop } from "./AskedStop";
+
+type Side = "from" | "to";
+type Chosen = Record<Side, Stop | null>;
+
+type State =
+  | { kind: "idle" | "asking" }
+  | { kind: "failed"; message: string }
+  | { kind: "answered"; number: number; answer: AskAnswer; chosen: Chosen; sameStop: boolean };
+
+/**
+ * A question instead of two fields. When Bato is certain about both stops it opens
+ * the journeys at once; otherwise it asks about the stop that is not clear.
+ */
+export function AskBato() {
+  const { ask, search } = useText();
+  const router = useRouter();
+  const id = useId();
+  const [question, setQuestion] = useState("");
+  const [error, setError] = useState<string>();
+  const [state, setState] = useState<State>({ kind: "idle" });
+  /** Only the answer to the last question counts. */
+  const latest = useRef(0);
+
+  const open = (from: Stop, to: Stop) => router.push(journeyPath(from.id, to.id));
+
+  function show(number: number, answer: AskAnswer, chosen: Chosen) {
+    const { from, to } = chosen;
+    const sameStop = from !== null && from.id === to?.id;
+    if (from && to && !sameStop) open(from, to);
+    setState({ kind: "answered", number, answer, chosen: sameStop ? { from, to: null } : chosen, sameStop });
+  }
+
+  async function handleSubmit(event: FormEvent) {
+    event.preventDefault();
+    if (state.kind === "asking") return;
+    if (!question.trim()) {
+      setError(ask.empty);
+      document.getElementById(`${id}-question`)?.focus();
+      return;
+    }
+    const number = ++latest.current;
+    setState({ kind: "asking" });
+    try {
+      const answer = await askForJourney(question);
+      if (number !== latest.current) return;
+      if (!answer.from && !answer.to) return setState({ kind: "failed", message: ask.nothing });
+      show(number, answer, { from: answer.from?.stop ?? null, to: answer.to?.stop ?? null });
+    } catch (problem) {
+      if (number !== latest.current) return;
+      const unavailable = problem instanceof ApiError && problem.code === "ASK_UNAVAILABLE";
+      setState({ kind: "failed", message: unavailable ? ask.unavailable : ask.failed });
+    }
+  }
+
+  return (
+    <section aria-labelledby={`${id}-heading`} className="space-y-4 card">
+      <h2 id={`${id}-heading`} className="text-lg font-semibold text-text">
+        {ask.heading}
+      </h2>
+      <form noValidate onSubmit={handleSubmit} className="space-y-3">
+        <TextField
+          id={`${id}-question`}
+          label={ask.label}
+          hint={ask.hint}
+          error={error}
+          placeholder={ask.placeholder}
+          value={question}
+          maxLength={200}
+          autoComplete="off"
+          enterKeyHint="search"
+          onChange={(event) => {
+            setQuestion(event.target.value);
+            setError(undefined);
+          }}
+        />
+        <Button type="submit" className="w-full sm:w-auto">
+          {state.kind === "asking" ? ask.asking : ask.button}
+        </Button>
+      </form>
+      <p role="status" className="sr-only">
+        {state.kind === "asking" && ask.asking}
+        {state.kind === "answered" && ask.answer}
+      </p>
+      {state.kind === "failed" && <Notice kind="error">{state.message}</Notice>}
+      {state.kind === "answered" && (
+        <section aria-label={ask.answer} className="space-y-4 border-t border-border pt-4">
+          {state.sameStop && <Notice kind="error">{ask.sameStop}</Notice>}
+          {(["from", "to"] as const).map((side) => (
+            <AskedStop
+              // A new question starts with empty fields.
+              key={`${state.number}-${side}`}
+              side={side}
+              place={state.answer[side]}
+              chosen={state.chosen[side]}
+              onChoose={(stop) => show(state.number, state.answer, { ...state.chosen, [side]: stop })}
+            />
+          ))}
+          {/* For someone who comes back from the journeys. */}
+          {state.chosen.from && state.chosen.to && (
+            <Button className="w-full sm:w-auto" onClick={() => open(state.chosen.from!, state.chosen.to!)}>
+              {search.find}
+            </Button>
+          )}
+        </section>
+      )}
+    </section>
+  );
+}

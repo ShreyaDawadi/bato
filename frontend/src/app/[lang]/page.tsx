@@ -1,3 +1,4 @@
+import { AskBato } from "@/components/ask/AskBato";
 import { JourneySearch } from "@/components/journey/JourneySearch";
 import { RecentSearches } from "@/components/journey/RecentSearches";
 import { SavedJourneys } from "@/components/journey/SavedJourneys";
@@ -13,6 +14,7 @@ export default async function HomePage() {
         <p className="text-base leading-relaxed text-muted sm:text-lg">{text.home.intro}</p>
       </div>
 
+      <AskBato />
       <JourneySearch />
       <SavedJourneys />
       <RecentSearches />

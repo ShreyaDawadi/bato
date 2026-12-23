@@ -83,6 +83,18 @@ const schemas: Record<string, Json> = {
   Stop: object(stopFields),
   StopOnMap: object({ ...stopFields, location: stopLocation }),
   NearbyStop: object({ ...stopFields, distanceMeters: { type: "integer", description: "In a straight line" } }),
+  AskChoice: object({
+    ...stopFields,
+    near: {
+      ...orNull(object({ name: text, nameNe: textOrNull })),
+      description: "The closest stop with another name, to tell apart stops that share one",
+    },
+  }),
+  AskedPlace: object({
+    heard: { ...text, description: "The words of the question" },
+    stop: orNull(ref("Stop")),
+    choices: list(ref("AskChoice")),
+  }),
   StopMatch: object({
     ...stopFields,
     matchedAlias: { ...textOrNull, description: "Set when the stop was found by another name." },
@@ -422,6 +434,25 @@ export const openApiSpec = {
         responses: {
           200: json("Nearest first", object({ stops: list(ref("NearbyStop")) })),
           ...errors({ 400: INVALID }),
+        },
+      },
+    },
+    "/ask": {
+      post: {
+        tags: ["Search"],
+        operationId: "askForJourney",
+        summary: "Finds the start and the destination in a question",
+        description:
+          "For questions in English, Nepali, or Nepali in Latin letters. Answers with stops, not journeys: " +
+          "use their ids with `/journeys`. `stop` is set when there is no doubt; otherwise `choices` lists the stops " +
+          "that may be meant, and is empty when none has such a name. `from` or `to` is null when the question does " +
+          "not name it. Saves nothing.",
+        requestBody: body(object({ question: { type: "string", minLength: 1, maxLength: 200 } }), {
+          question: "kalanki bata ratnapark jane bus",
+        }),
+        responses: {
+          200: json("What was understood", object({ from: orNull(ref("AskedPlace")), to: orNull(ref("AskedPlace")) })),
+          ...errors({ 400: INVALID, 503: "`ASK_UNAVAILABLE`: the AI service does not answer" }),
         },
       },
     },

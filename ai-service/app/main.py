@@ -3,7 +3,7 @@
 Run from ai-service/:
     uvicorn app.main:app --reload --port 8000
 
-In later phases this service hosts NLP parsing, location matching,
+It understands questions (app/nlp). In later phases it also hosts
 recommendation scoring and travel-time prediction. It never talks to the
 browser directly and never decides transportation facts: PostgreSQL
 (through Express) remains the source of truth.
@@ -11,6 +11,7 @@ browser directly and never decides transportation facts: PostgreSQL
 from fastapi import FastAPI
 
 from app.api.health import router as health_router
+from app.api.understand import router as understand_router
 from app.core.config import get_settings
 
 settings = get_settings()
@@ -23,3 +24,4 @@ app = FastAPI(
     redoc_url=None,
 )
 app.include_router(health_router)
+app.include_router(understand_router)

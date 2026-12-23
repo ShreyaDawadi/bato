@@ -49,6 +49,24 @@ nearest first, with the fields of a stop and `distanceMeters` (a straight line).
 - Nothing is saved. It is a `POST` so that the position is not in a web address,
   which servers write to their logs.
 
+## `POST /ask`: a question instead of two stops
+
+Body: `{ "question": "kalanki bata ratnapark jane bus" }`, 1–200 characters, in
+English, Nepali or Nepali in Latin letters. Answers `{ "from": …, "to": … }`, each
+`null` when the question does not name it, or:
+
+| Field | Meaning |
+|---|---|
+| `heard` | the words of the question |
+| `stop` | the stop, when there is no doubt; otherwise `null` |
+| `choices` | up to 7 stops it may be, best first, each with `near`: the closest stop with another name. Empty when no stop has such a name |
+
+- It finds stops, not journeys: use the ids with `GET /journeys`.
+- Nothing is saved or logged. It is a `POST` so that the question is not in a web address.
+- `503 ASK_UNAVAILABLE` when the AI service does not answer. Searching with two stops still works.
+
+How it works: [docs/architecture/ask-bato.md](../architecture/ask-bato.md).
+
 ## `GET /journeys`: journey search
 
 | Parameter | Rules |

@@ -1,7 +1,8 @@
 # Runtime dependencies for the Bato AI service.
-# ML/NLP libraries (scikit-learn, rapidfuzz, pandas, ...) are added in
-# Phase 10–11, when they are actually used.
+# Machine-learning libraries (scikit-learn, pandas, ...) are added in Phase 11,
+# when they are actually used.
 fastapi==0.168.1
 uvicorn[standard]==0.58.0
 pydantic==2.14.4
 pydantic-settings==2.16.4
+rapidfuzz==4.0.1

@@ -83,6 +83,11 @@ test("open lists and messages", async ({ ui, page }) => {
   await ui.button("Find journeys").click();
   await expect(ui.text("Choose a start stop")).toBeVisible();
   await expectAccessible(ui, "errors in the search form");
+  await ui.field("Where do you want to go?").fill("Pokhara to demo");
+  await ui.button("Ask").click();
+  await expect(ui.text("Bato knows no stop called")).toBeVisible();
+  await expectAccessible(ui, "questions about a question");
+  await expectEasyToTap(ui, "questions about a question");
   await page.context().grantPermissions(["geolocation"]);
   await page.context().setGeolocation({ latitude: 27.702, longitude: 85.3201 });
   await ui.button("Find stops near me").click();
@@ -153,5 +158,5 @@ test("the keyboard shows where you are and can skip the menu", async ({ page, ui
   await page.keyboard.press("Shift+Tab");
   await page.keyboard.press("Enter");
   await page.keyboard.press("Tab");
-  await expect(ui.field("From")).toBeFocused();
+  await expect(ui.field("Where do you want to go?")).toBeFocused();
 });
