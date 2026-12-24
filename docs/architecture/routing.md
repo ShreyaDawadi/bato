@@ -51,6 +51,9 @@ at two stops up to 500 m apart. Distances are straight lines between the stops.
   with fewer changes. A bus that does the whole trip without walking is never left for
   another one, and no journey takes the same route twice or rides back to the start.
 - Order: fewest changes first, then fewest stops; 100 m on foot count like one stop. Five results by default.
+- The page says why: in what the first journey is the best of the list, and how each other
+  one differs from it in changes, stops and walking (`why.ts` in the frontend). Walks that
+  differ by less than 50 m count as the same.
 - Every route and stop in the result carries its `verificationStatus`, so the
   interface can label data that is not verified.
 

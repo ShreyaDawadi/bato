@@ -217,6 +217,15 @@ export const en = {
     savedJourneys: "Saved journeys, on the homepage",
     suggestions: "Your suggestions",
   },
+  why: {
+    order: "Fewest changes first, then few stops and little walking.",
+    first: "Listed first:",
+    best: { changes: "fewest changes", stops: "fewest stops", walking: "least walking" },
+    compared: "Compared with the first:",
+    changes: (count: number, more: boolean) => `${count} ${more ? "more" : "fewer"} ${count === 1 ? "change" : "changes"}`,
+    stops: (count: number, more: boolean) => `${count} ${more ? "more" : "fewer"} ${count === 1 ? "stop" : "stops"}`,
+    walking: (distance: string, more: boolean) => `${distance} ${more ? "more" : "less"} on foot`,
+  },
   card: {
     walk: "Walk",
     direct: "Direct",

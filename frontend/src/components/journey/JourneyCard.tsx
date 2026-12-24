@@ -6,6 +6,7 @@ import { StopName } from "@/components/ui/StopName";
 import { VerificationBadge } from "@/components/ui/VerificationBadge";
 import type { Journey, JourneyLeg, JourneyStop } from "@/lib/api";
 import { JourneyMap } from "./JourneyMap";
+import { walkingMeters, type Why } from "./why";
 
 /** One row of the timeline: a marker on the left, the text on the right. */
 function Row({ marker, children }: { marker: ReactNode; children: ReactNode }) {
@@ -94,11 +95,33 @@ function WalkRow({ meters }: { meters: number }) {
 const END = "border-primary";
 const CHANGE = "border-accent";
 
-export function JourneyCard({ journey, from, to }: { journey: Journey; from: JourneyStop; to: JourneyStop }) {
+function WhyHere({ why }: { why: Why }) {
+  const text = useText();
+  const { label, facts } =
+    why.kind === "first"
+      ? { label: text.why.first, facts: why.best.map((fact) => text.why.best[fact]) }
+      : {
+          label: text.why.compared,
+          facts: [
+            why.changes !== 0 && text.why.changes(Math.abs(why.changes), why.changes > 0),
+            why.stops !== 0 && text.why.stops(Math.abs(why.stops), why.stops > 0),
+            why.walking !== 0 && text.why.walking(text.distance(Math.abs(why.walking)), why.walking > 0),
+          ].filter(Boolean),
+        };
+  return (
+    <p className="-mt-2 mb-4 text-sm text-text">
+      <span className="text-muted">{label}</span> {facts.join(" · ")}
+    </p>
+  );
+}
+
+type Props = { journey: Journey; from: JourneyStop; to: JourneyStop; why: Why | null };
+
+export function JourneyCard({ journey, from, to, why }: Props) {
   const text = useText();
   const { card } = text;
   const { legs, walkToEndMeters } = journey;
-  const walking = legs.reduce((sum, leg) => sum + leg.walkMeters, walkToEndMeters);
+  const walking = walkingMeters(journey);
   const lastStop = legs.at(-1)?.stops.at(-1);
   const title =
     legs.length === 0
@@ -113,6 +136,7 @@ export function JourneyCard({ journey, from, to }: { journey: Journey; from: Jou
         {title}
         <span className="font-sans text-sm font-normal text-muted">{details.filter(Boolean).join(" · ")}</span>
       </h3>
+      {why && <WhyHere why={why} />}
       <ol>
         {(legs.length === 0 || legs[0]!.walkMeters > 0) && <StopRow action={card.startAt} stop={from} color={END} />}
         {legs.map((leg, index) => {

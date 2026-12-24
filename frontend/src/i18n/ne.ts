@@ -221,6 +221,15 @@ export const ne: Text = {
     savedJourneys: "गृहपृष्ठमा सुरक्षित यात्रा",
     suggestions: "तपाईंका सुझावहरू",
   },
+  why: {
+    order: "सबैभन्दा कम पटक बस फेर्ने यात्रा पहिले, त्यसपछि थोरै स्टप र थोरै पैदल हुने।",
+    first: "पहिलो हुनुको कारण:",
+    best: { changes: "सबैभन्दा कम पटक फेर्ने", stops: "सबैभन्दा कम स्टप", walking: "सबैभन्दा कम पैदल" },
+    compared: "पहिलो यात्राको तुलनामा:",
+    changes: (count: number, more: boolean) => `${number(count)} पटक ${more ? "बढी" : "कम"} फेर्ने`,
+    stops: (count: number, more: boolean) => `${number(count)} स्टप ${more ? "बढी" : "कम"}`,
+    walking: (distance: string, more: boolean) => `${distance} ${more ? "बढी" : "कम"} पैदल`,
+  },
   card: {
     walk: "पैदल",
     direct: "सिधा",

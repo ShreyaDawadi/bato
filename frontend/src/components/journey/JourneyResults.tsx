@@ -14,6 +14,7 @@ import { JourneyCard } from "./JourneyCard";
 import { JourneySearch } from "./JourneySearch";
 import { addRecentSearch } from "./recentSearchStore";
 import { SaveJourney } from "./SaveJourney";
+import { explain, walkingMeters } from "./why";
 
 type State =
   | { kind: "loading" }
@@ -106,6 +107,7 @@ function Results({ from, to, maxWalk }: { from: string; to: string; maxWalk: num
 
   const { result } = state;
   const count = result.journeys.length;
+  const reasons = explain(result.journeys);
   return (
     <div className="space-y-6">
       <JourneySearch initialFrom={result.from} initialTo={result.to} />
@@ -117,6 +119,7 @@ function Results({ from, to, maxWalk }: { from: string; to: string; maxWalk: num
           <p role="status" className="text-sm text-muted">
             {text.results.found(count)}
           </p>
+          {count > 1 && <p className="text-sm text-muted">{text.why.order}</p>}
         </div>
         {result.savedAt && <Notice kind="warning">{savedText(text, result.savedAt)}</Notice>}
         {maxWalk < MAX_WALK_METERS && (
@@ -136,15 +139,15 @@ function Results({ from, to, maxWalk }: { from: string; to: string; maxWalk: num
         ) : (
           <>
             <ul className="space-y-4">
-              {result.journeys.map((journey) => (
+              {result.journeys.map((journey, index) => (
                 <li key={journey.legs.map((leg) => leg.routeId).join("-")}>
-                  <JourneyCard journey={journey} from={result.from} to={result.to} />
+                  <JourneyCard journey={journey} from={result.from} to={result.to} why={reasons[index]!} />
                 </li>
               ))}
             </ul>
             <p className="text-sm text-muted">
               {text.results.noTimes}
-              {result.journeys.some((journey) => journey.walkToEndMeters + journey.legs.reduce((sum, leg) => sum + leg.walkMeters, 0) > 0) &&
+              {result.journeys.some((journey) => walkingMeters(journey) > 0) &&
                 text.results.footpaths}
             </p>
           </>
