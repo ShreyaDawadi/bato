@@ -441,18 +441,19 @@ export const openApiSpec = {
       post: {
         tags: ["Search"],
         operationId: "askForJourney",
-        summary: "Finds the start and the destination in a question, or the stop it is about",
+        summary: "Finds the start and the destination in a question, or the stop or route it is about",
         description:
           "For questions in English, Nepali, or Nepali in Latin letters. Answers with stops, not journeys: " +
           "use their ids with `/journeys`. `stop` is set when there is no doubt; otherwise `choices` lists the stops " +
           "that may be meant, and is empty when none has such a name. `from` or `to` is null when the question does " +
           "not name it. A question about the buses at one stop, such as \"which buses stop at Kalanki?\", sets only `about`: " +
-          "use its id with `/routes?stop=`. Saves nothing.",
+          "use its id with `/routes?stop=`. A question about a route, such as \"where does the Sajha bus go?\", sets only " +
+          "`routes`: one direction of each route it may be, best first. Saves nothing.",
         requestBody: body(object({ question: { type: "string", minLength: 1, maxLength: 200 } }), {
           question: "kalanki bata ratnapark jane bus",
         }),
         responses: {
-          200: json("What was understood", object({ from: orNull(ref("AskedPlace")), to: orNull(ref("AskedPlace")), about: orNull(ref("AskedPlace")) })),
+          200: json("What was understood", object({ from: orNull(ref("AskedPlace")), to: orNull(ref("AskedPlace")), about: orNull(ref("AskedPlace")), routes: list(ref("RouteSummary")) })),
           ...errors({ 400: INVALID, 503: "`ASK_UNAVAILABLE`: the AI service does not answer" }),
         },
       },

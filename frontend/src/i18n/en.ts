@@ -77,7 +77,7 @@ export const en = {
   ask: {
     heading: "Ask Bato",
     label: "Where do you want to go?",
-    hint: "In English, नेपाली or Romanized Nepali. You can also ask which buses stop at a place.",
+    hint: "In English, नेपाली or Romanized Nepali. You can also ask which buses stop at a place, or where a bus goes.",
     stop: "Stop",
     placeholder: "Kalanki to Ratna Park",
     button: "Ask",
@@ -90,6 +90,7 @@ export const en = {
     answer: "What Bato understood",
     unknown: (heard: string) => `Bato knows no stop called “${heard}”. Choose one near it.`,
     which: (heard: string) => `Which stop do you mean by “${heard}”?`,
+    whichRoute: "Which route do you mean?",
     chooseStart: "Where do you start?",
     chooseDestination: "Where do you want to go?",
     near: (stop: string) => `near ${stop}`,

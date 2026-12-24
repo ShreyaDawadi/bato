@@ -55,16 +55,16 @@ One monorepo: Next.js frontend, Express API, FastAPI AI service, PostgreSQL + Po
 | Account dashboard with preferences: language of emails (set from the sign-up page) and longest walk (`PATCH /api/v1/auth/me`, `maxWalk` in the journey search) | 2 HTTP tests for preferences, 2 for emails in Nepali, 1 routing test for shorter walks; 3 browser tests (results change, kept after reload, Nepali sign-up email from the real mailbox, accessibility at 375 px in both languages, failed change) |
 | Account security: change password (other devices logged out), log out other devices, change email (confirmed again, old address told, old links dead), delete account with all its data; each needs the password, 10 wrong ones per 15 minutes | 7 HTTP tests, spec checks for every answer, a guard that every endpoint needs a login or is on a public list (and that only admins reach admin endpoints); 4 browser tests (other device logged out, new email confirmed through the real mailbox, deletion, accessibility at 375 px in both languages) |
 | Record of admin changes (`/admin/changes` page, a History section on each stop and route page, `GET /api/v1/admin/changes`) and `npm run user:role` to make or remove admins | 7 HTTP tests (what changed, no entry for an empty or refused save, the other route of a return link, reviews, roles from the command line, deleted admins keep their name, pages and access) and spec checks; 2 browser tests (history after a save, filters, links, only admins) and accessibility |
-| Ask Bato on the homepage (`POST /api/v1/ask`, `ai-service/app/nlp`): a journey question in English, Nepali or Romanized Nepali becomes two stops, with a choice when a name is not clear. "Which buses stop at Kalanki?" opens the routes of that stop (`/routes?stop=`) | 52 Pytest tests (41 questions, spellings, access), 10 HTTP tests with a stand-in AI service (nearby and distant stops with one name, closed stops, AI service down, routes of a stop), 6 browser tests through the real AI service (one on a slow connection), accessibility at 375 px; tried with about 35 questions on the imported stops, not with real users |
+| Ask Bato on the homepage (`POST /api/v1/ask`, `ai-service/app/nlp`): a journey question in English, Nepali or Romanized Nepali becomes two stops, with a choice when a name is not clear. "Which buses stop at Kalanki?" opens the routes of that stop (`/routes?stop=`), and "where does the Sajha bus from Lagankhel go?" opens that route | 76 Pytest tests (64 questions, spellings, access), 11 HTTP tests with a stand-in AI service (nearby and distant stops with one name, closed stops, AI service down, routes of a stop, one route), 7 browser tests through the real AI service (one on a slow connection), accessibility at 375 px; tried with about 35 questions on the imported stops, not with real users |
 | Walks of up to 500 m to, between and from the buses in the journey search | 8 routing tests, and a browser test at 320 px; distances are straight lines, not checked on the ground |
 | Map on each route page, and "Show on a map" for each journey (Leaflet, OpenStreetMap) | 3 browser tests (direction, change of bus, 320 px, unknown positions, names with HTML) and the accessibility checks; lines are straight, not along the road; not tried on a real phone |
 
 ## Test results
 
-- Backend: 290 passed, 0 failed (Vitest, 2026-12-23)
-- End to end: 88 passed in Microsoft Edge (2026-12-23); GitHub runs them in Chromium and WebKit before `main` changes. An older WebKit test, "after login you go back…", once failed when the form was filled before the page was ready; see [docs/testing.md](docs/testing.md)
-- AI service: 56 passed, 0 failed (Pytest, 2026-12-23)
-- Frontend (2026-12-23): lint 0 problems, `tsc` 0 errors, `next build` succeeded
+- Backend: 291 passed, 0 failed (Vitest, 2026-12-24)
+- End to end: 89 passed in Microsoft Edge (2026-12-24); GitHub runs them in Chromium and WebKit before `main` changes. An older WebKit test, "after login you go back…", once failed when the form was filled before the page was ready; see [docs/testing.md](docs/testing.md)
+- AI service: 80 passed, 0 failed (Pytest, 2026-12-24)
+- Frontend (2026-12-24): lint 0 problems, `tsc` 0 errors, `next build` succeeded
 
 ## Verified on Shreya's Mac (2026-12-18)
 

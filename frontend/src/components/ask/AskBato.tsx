@@ -2,6 +2,7 @@
 
 import { useId, useRef, useState, type FormEvent } from "react";
 import { journeyPath } from "@/components/journey/JourneyLink";
+import { RouteCard } from "@/components/routes/RouteCard";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { TextField } from "@/components/ui/TextField";
@@ -20,7 +21,8 @@ type State =
 /**
  * A question instead of two fields. When Bato is certain about both stops it opens
  * the journeys at once; otherwise it asks about the stop that is not clear. A
- * question about one stop ("which buses stop at Kalanki?") opens its routes.
+ * question about one stop ("which buses stop at Kalanki?") opens its routes, and one
+ * about a route ("where does the Sajha bus go?") opens that route.
  */
 export function AskBato() {
   const { ask, search, routes } = useText();
@@ -61,7 +63,8 @@ export function AskBato() {
       const answer = await askForJourney(question);
       if (number !== latest.current) return;
       if (answer.about?.stop) router.push(routesAt(answer.about.stop));
-      if (!answer.from && !answer.to && !answer.about) return setState({ kind: "failed", message: ask.nothing });
+      if (answer.routes.length === 1) router.push(`/routes/${answer.routes[0]!.id}`);
+      if (!answer.from && !answer.to && !answer.about && answer.routes.length === 0) return setState({ kind: "failed", message: ask.nothing });
       show(number, answer, { from: answer.from?.stop ?? null, to: answer.to?.stop ?? null });
     } catch (problem) {
       if (number !== latest.current) return;
@@ -100,6 +103,16 @@ export function AskBato() {
       {state.kind === "answered" && (
         <section aria-label={ask.answer} className="space-y-4 border-t border-border pt-4">
           {state.sameStop && <Notice kind="error">{ask.sameStop}</Notice>}
+          {state.answer.routes.length > 1 && <p className="font-medium text-text">{ask.whichRoute}</p>}
+          {state.answer.routes.length > 0 && (
+            <ul className="space-y-3">
+              {state.answer.routes.map((route) => (
+                <li key={route.id}>
+                  <RouteCard route={route} />
+                </li>
+              ))}
+            </ul>
+          )}
           {/* For someone who comes back from the routes. */}
           {state.answer.about?.stop && (
             <Link href={routesAt(state.answer.about.stop)} className="inline-flex min-h-11 items-center link">
@@ -115,7 +128,7 @@ export function AskBato() {
               onChoose={(stop) => stop && router.push(routesAt(stop))}
             />
           )}
-          {!state.answer.about && (["from", "to"] as const).map((side) => (
+          {!state.answer.about && state.answer.routes.length === 0 && (["from", "to"] as const).map((side) => (
             <AskedStop
               // A new question starts with empty fields.
               key={`${state.number}-${side}`}

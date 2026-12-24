@@ -36,7 +36,7 @@ export type RouteDetails = RouteBase & {
 /** A stop this close is the same place, whatever its name. */
 const SAME_PLACE_METERS = 100;
 
-export type RouteFilter = { q?: string; vehicleType?: string; stop?: string; limit: number; offset: number };
+export type RouteFilter = { q?: string; vehicleType?: string; stop?: string; ids?: string[]; limit: number; offset: number };
 
 export type RouteList = {
   total: number;
@@ -55,6 +55,7 @@ export async function listRoutes(filter: RouteFilter): Promise<RouteList> {
     filter.stop ?? null,
     MAX_WALK_METERS,
     SAME_PLACE_METERS,
+    filter.ids ?? null,
   ]);
   return rows[0]!; // the query always returns exactly one row
 }

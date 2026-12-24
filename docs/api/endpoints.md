@@ -52,9 +52,12 @@ nearest first, with the fields of a stop and `distanceMeters` (a straight line).
 ## `POST /ask`: a question instead of two stops
 
 Body: `{ "question": "kalanki bata ratnapark jane bus" }`, 1–200 characters, in
-English, Nepali or Nepali in Latin letters. Answers `{ "from": …, "to": …, "about": … }`,
-each `null` when the question does not name it, or as below. `about` is set alone, for a
+English, Nepali or Nepali in Latin letters. Answers
+`{ "from": …, "to": …, "about": …, "routes": [] }`, the first three `null` when the question does not name it, or as below. `about` is set alone, for a
 question about the buses at one stop, such as "Kalanki ma kun bus aaucha?".
+`routes` is filled alone, for a question about a route, such as "where does the Sajha bus
+go?": one direction of each route it may be, best first, at most 20, with the same fields
+as in `GET /routes`.
 
 | Field | Meaning |
 |---|---|
@@ -63,6 +66,7 @@ question about the buses at one stop, such as "Kalanki ma kun bus aaucha?".
 | `choices` | up to 7 stops it may be, best first, each with `near`: the closest stop with another name. Empty when no stop has such a name |
 
 - It finds stops, not journeys: use the ids with `GET /journeys`, or `GET /routes?stop=` for `about`.
+  The stops of a route come from `GET /routes/:id`.
 - Nothing is saved or logged. It is a `POST` so that the question is not in a web address.
 - `503 ASK_UNAVAILABLE` when the AI service does not answer. Searching with two stops still works.
 

@@ -7,8 +7,8 @@ import { Button } from "@/components/ui/Button";
 import { controlStyle, Field } from "@/components/ui/Field";
 import { Notice } from "@/components/ui/Notice";
 import { TextField } from "@/components/ui/TextField";
-import { VerificationBadge } from "@/components/ui/VerificationBadge";
 import { ApiError, listRoutes, type RouteListItem, type RoutePage } from "@/lib/api";
+import { RouteCard } from "./RouteCard";
 import { vehicles } from "./vehicles";
 
 // Wait for a short pause in typing, so we do not send a request per letter.
@@ -180,28 +180,7 @@ function Matches({ q, vehicleType, stop }: { q: string; vehicleType: string; sto
       <ul className="space-y-3">
         {state.routes.map((route) => (
           <li key={route.id}>
-            <Link
-              href={`/routes/${route.id}`}
-              className="block rounded-2xl border border-border bg-surface p-4 shadow-sm hover:border-primary"
-            >
-              <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <span className="font-semibold text-primary">{route.routeName}</span>
-                {route.routeCode && <span className="text-sm text-muted">{route.routeCode}</span>}
-                <VerificationBadge status={route.verificationStatus} />
-              </span>
-              <span className="block text-sm text-text">
-                {names.vehicle(route.vehicleType)} · {text.common.direction(route.directionLabel)}
-              </span>
-              <span className="block text-sm text-muted">
-                {route.firstStop === null
-                  ? text.routes.noStops
-                  : text.routes.firstToLast(
-                      names.stop({ name: route.firstStop, nameNe: route.firstStopNe }),
-                      names.stop({ name: route.lastStop!, nameNe: route.lastStopNe }),
-                      route.totalStops,
-                    )}
-              </span>
-            </Link>
+            <RouteCard route={route} />
           </li>
         ))}
       </ul>

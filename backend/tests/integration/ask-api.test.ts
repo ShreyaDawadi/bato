@@ -19,7 +19,7 @@ let server: Server;
 let ids: Record<string, string>;
 /** What the AI service answers next, and what it was asked last. */
 let answer: { status: number; body: unknown };
-let asked: { key?: unknown; body: { question: string; stops: { id: string; names: string[] }[] } };
+let asked: { key?: unknown; body: { question: string; stops: { id: string; names: string[] }[]; routes: { id: string; name: string; direction: string }[] } };
 
 async function removeDemoData(): Promise<void> {
   await pool.query("DELETE FROM routes WHERE verification_status = 'demo'");
@@ -76,8 +76,8 @@ const place = (text: string, ...matches: [id: string, score: number][]) => ({
   text,
   matches: matches.map(([id, score]) => ({ id, score })),
 });
-const understood = (start: unknown, end: unknown, about: unknown = null) => {
-  answer = { status: 200, body: { start, end, about } };
+const understood = (start: unknown, end: unknown, about: unknown = null, routes: string[] = []) => {
+  answer = { status: 200, body: { start, end, about, routes } };
 };
 const landmarks = (choices: { name: string; landmark: string }[]) => choices.map((c) => `${c.name} ${c.landmark}`);
 
@@ -136,7 +136,26 @@ describe("POST /api/v1/ask", () => {
       from: { heard: "Pokhara", stop: null, choices: [] },
       to: { heard: "closed", stop: null, choices: [] },
       about: null,
+      routes: [],
     });
+  });
+
+  it("answers a question about a route with the routes, best first, without hidden ones", async () => {
+    const { rows } = await pool.query("SELECT id, route_name || ': ' || direction_label AS name FROM routes WHERE verification_status = 'demo'");
+    const route = Object.fromEntries(rows.map((r) => [r.name, r.id]));
+    const [one, two, circular] = [route["Demo Line 1: E to A"], route["Demo Line 2: F to G"], route["Demo Circular: Loop from A"]];
+    understood(null, null, null, [two, circular, one]);
+    await pool.query("UPDATE routes SET is_active = false WHERE id = $1", [circular]);
+    try {
+      const { body } = await ask("where does the demo line go?");
+      expect(body).toMatchObject({ from: null, to: null, about: null });
+      expect(body.routes.map((r: { id: string }) => r.id)).toEqual([two, one]);
+      expect(body.routes[1]).toMatchObject({ routeName: "Demo Line 1", directionLabel: "E to A", firstStop: "Demo Stop E", lastStop: "Demo Stop A" });
+      expect(asked.body.routes).toContainEqual({ id: one, name: "Demo Line 1", code: "DEMO-1", direction: "E to A", vehicle: "bus" });
+      expect(asked.body.routes.map((r) => r.id)).not.toContain(circular);
+    } finally {
+      await pool.query("UPDATE routes SET is_active = true WHERE id = $1", [circular]);
+    }
   });
 
   it("answers a question about the buses at one stop with that stop", async () => {

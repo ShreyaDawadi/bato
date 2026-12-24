@@ -38,18 +38,21 @@ type Understood = {
   end: PlaceInQuestion | null;
   /** Set alone, for a question about the buses at one stop. */
   about: PlaceInQuestion | null;
+  /** Set alone, for a question about a route: ids, best first. */
+  routes: string[];
 };
 
 /** Null when the AI service does not answer, or not properly. */
 export async function understandQuestion(
   question: string,
   stops: { id: string; names: string[] }[],
+  routes: { id: string; name: string; code: string | null; direction: string; vehicle: string }[],
 ): Promise<Understood | null> {
   try {
     const response = await fetch(`${env.AI_SERVICE_URL}/api/v1/understand`, {
       method: "POST",
       headers: { "Content-Type": "application/json", "X-Internal-Api-Key": env.AI_SERVICE_API_KEY },
-      body: JSON.stringify({ question, stops }),
+      body: JSON.stringify({ question, stops, routes }),
       signal: AbortSignal.timeout(env.AI_SERVICE_TIMEOUT_MS),
     });
     if (response.ok) return (await response.json()) as Understood;

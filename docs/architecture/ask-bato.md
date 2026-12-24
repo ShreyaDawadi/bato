@@ -6,6 +6,8 @@ contains a bus that is not in the database.
 
 A question about the buses at one stop ("kalanki ma kun bus aaucha", "which buses stop
 at Kalanki") becomes that stop, and opens the [route list](../api/endpoints.md) for it.
+A question about a route ("where does the Sajha bus from Lagankhel go") opens that route,
+or asks which one when several fit.
 
 ```mermaid
 sequenceDiagram
@@ -14,9 +16,9 @@ sequenceDiagram
     participant P as PostgreSQL
     participant F as FastAPI
     B->>E: POST /api/v1/ask
-    E->>P: names of all active stops
+    E->>P: names of all active stops and routes
     E->>F: question + names
-    F-->>E: start and end: words, similar stops with scores
+    F-->>E: start and end: words, similar stops with scores (or ids of routes)
     E->>P: position, bus nearby?, closest other stop
     E-->>B: for each place: one stop, or a few choices
 ```
@@ -32,6 +34,14 @@ end: in "Kalanki bata Ratnapark" that is the destination.
 The question is about one stop when it names a single place, either after "through", "via"
 or "pass" (Nepali "hudai", "हुँदै"), or with "at" ("ma", "मा") and a word for a bus. "I am
 at Kalanki, which bus…" is still a journey, because the person wants to go somewhere.
+
+`routes.py` finds a route. The question must ask where a bus goes or stops ("where does …
+go", "which stops", "kaha kaha", "कुन कुन स्टप"), or name something that is not a stop, such
+as "Sajha bus". The name of a route has parts: "Lagankhel – Naya Bus Park (Sajha)". A route
+fits when every name in the question is one of its parts, so a question with "Thamel" is
+never answered with a route that only has the other name. The direction follows "from",
+"bata" and the like, or else the order of the names. When no route is named after the one
+stop in the question, the buses at that stop are shown.
 
 `names.py` compares names by sound. Devanagari is written in Latin letters, and
 spellings of one sound become equal, so Koteshwor, Koteswar and कोटेश्वर are the same.
@@ -49,8 +59,8 @@ rules can be read, tested and run for free.
 
 ## Limitations
 
-- Only journeys, and the buses at one stop: it cannot answer "when", "how much" or "which
-  stops has this bus".
+- Only journeys, the buses at one stop, and one route: it cannot answer "when" or "how much".
+- It finds a route by its name and ends, not by the stops between them.
 - The scores were chosen by trying about 35 questions, not measured with real users.
 - It knows the names in the database and their aliases. For "Thamel" or "New Road" it says
   that there is no such stop. An alias, added on the admin page of a stop, fixes that.

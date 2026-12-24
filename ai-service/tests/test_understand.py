@@ -5,6 +5,7 @@ from fastapi.testclient import TestClient
 from app.main import app
 from app.nlp.names import similarity
 from app.nlp.question import Stop, understand
+from app.nlp.routes import Route
 
 NAMES = [
     ("Kalanki", "Kalanki Chowk"), ("Ratna Park",), ("Koteshwar", "कोटेश्वर चोक"), ("Lagankhel", "लगनखेल बस पार्क"),
@@ -98,6 +99,75 @@ def test_journeys_are_not_taken_for_questions_about_a_stop(question, start, end)
     assert (best(found.start), best(found.end), found.about) == (start, end, None)
 
 
+ROUTES = [
+    Route(f"{name}: {direction}", name, code, direction, "bus")
+    for name, code, *directions in [
+        ("Lagankhel – Kalanki", None, "Kalanki to Lagankhel", "Lagankhel to Kalanki"),
+        ("Lagankhel – Naya Bus Park (Sajha)", None, "Lagankhel to Naya Bus Park", "Naya Bus Park to Lagankhel"),
+        ("Lagankhel – Naya Bus Park (Ring Road)", None, "Lagankhel to Naya Bus Park", "Naya Bus Park to Lagankhel"),
+        ("Kalanki – Airport (Sajha)", None, "Kalanki to Airport", "Airport to Kalanki"),
+        ("Ratna Park – Changu", None, "Bagbazar to Changu", "Changu to Ratna Park"),
+        ("Chakrapath circuit", None, "Circular"),
+        ("Demo Line 1", "DEMO-1", "A to E", "E to A"),
+        ("Demo Line 2", "DEMO-2", "F to G"),
+    ]
+    for direction in directions
+]
+
+
+@pytest.mark.parametrize(
+    ("question", "routes"),
+    [
+        ("where does the Sajha bus from Lagankhel go?", ["Lagankhel – Naya Bus Park (Sajha): Lagankhel to Naya Bus Park"]),
+        ("which stops does the Lagankhel Kalanki bus have", ["Lagankhel – Kalanki: Lagankhel to Kalanki"]),
+        ("stops of the bus from Kalanki to Lagankhel", ["Lagankhel – Kalanki: Kalanki to Lagankhel"]),
+        ("where does the bus to Changu stop", ["Ratna Park – Changu: Bagbazar to Changu"]),
+        ("bagbazar changu bus kaha kaha rokcha?", ["Ratna Park – Changu: Bagbazar to Changu"]),
+        ("lagankel kalnki bus kaha kaha rokcha?", ["Lagankhel – Kalanki: Lagankhel to Kalanki"]),
+        ("kalanki bata lagankhel jane bus kun kun stop ma rokcha", ["Lagankhel – Kalanki: Kalanki to Lagankhel"]),
+        ("लगनखेल कलंकी बस कहाँ कहाँ रोकिन्छ?", ["Lagankhel – Kalanki: Lagankhel to Kalanki"]),
+        ("कलंकीबाट लगनखेल जाने बस कहाँसम्म जान्छ?", ["Lagankhel – Kalanki: Kalanki to Lagankhel"]),
+        ("where does the Chakrapath circuit go", ["Chakrapath circuit: Circular"]),
+        # Several fit
+        ("sajha bus", [
+            "Lagankhel – Naya Bus Park (Sajha): Lagankhel to Naya Bus Park", "Kalanki – Airport (Sajha): Kalanki to Airport",
+        ]),
+        ("naya bus park lagankhel bus kaha kaha rokcha", [
+            "Lagankhel – Naya Bus Park (Sajha): Naya Bus Park to Lagankhel",
+            "Lagankhel – Naya Bus Park (Ring Road): Naya Bus Park to Lagankhel",
+        ]),
+        # Numbers must be the same, not almost the same
+        ("which stops does Demo Line 2 have?", ["Demo Line 2: F to G"]),
+        ("where does the demo-1 bus go", ["Demo Line 1: A to E"]),
+    ],
+)
+def test_questions_about_a_route(question, routes):
+    found = understand(question, STOPS, ROUTES)
+    assert found.routes == routes
+    assert (found.start, found.end, found.about) == (None, None, None)
+
+
+@pytest.mark.parametrize(
+    ("question", "start", "end", "about"),
+    [
+        ("Kalanki to Lagankhel", "Kalanki", "Lagankhel", None),
+        ("kalanki bata lagankhel jane bus", "Kalanki", "Lagankhel", None),
+        ("kalanki bus", None, "Kalanki", None),
+        ("where do I get the bus to Kalanki", None, "Kalanki", None),
+        ("which bus stops at Kalanki", None, None, "Kalanki"),
+        # No route has both names, so it is not answered with one that has only Kalanki
+        ("where does the bus from Thamel to Kalanki go", "?Thamel", "Kalanki", None),
+        ("how many stops from Kalanki to Balkhu", "Kalanki", "Balkhu", None),
+        # No route is named after Balkhu: the buses there
+        ("where does the bus from Balkhu go?", None, None, "Balkhu"),
+        ("where does the green bus go", None, "?green", None),
+    ],
+)
+def test_other_questions_do_not_become_routes(question, start, end, about):
+    found = understand(question, STOPS, ROUTES)
+    assert (best(found.start), best(found.end), best(found.about), found.routes) == (start, end, about, [])
+
+
 def test_a_part_of_a_name_finds_every_stop_with_it():
     found = understand("baneshwor", STOPS)
     assert {NAME[id] for id, _ in found.end.matches} >= {"Naya Baneshwor", "Purano Baneshwar"}
@@ -129,7 +199,15 @@ def test_endpoint():
         "start": {"text": "Kalanki", "matches": [{"id": "7", "score": 100}]},
         "end": {"text": "Balkhu", "matches": [{"id": "8", "score": 100}]},
         "about": None,
+        "routes": [],
     }
+
+
+def test_endpoint_with_routes():
+    route = {"id": "3", "name": "Kalanki – Balkhu", "code": None, "direction": "Kalanki to Balkhu", "vehicle": "bus"}
+    body = {**BODY, "question": "where does the Kalanki Balkhu bus go?", "routes": [route]}
+    answer = client.post("/api/v1/understand", json=body, headers=KEY)
+    assert answer.json() == {"start": None, "end": None, "about": None, "routes": ["3"]}
 
 
 def test_endpoint_needs_the_key_and_a_question():

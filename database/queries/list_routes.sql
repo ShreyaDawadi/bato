@@ -6,6 +6,7 @@
 -- $5 = id of a stop the route must serve, or NULL for any. Stops with the same name
 --      up to $6 metres away count too, such as the other side of a big road, and any
 --      stop up to $7 metres away, such as "Kalanki underground bridge" for Kalanki.
+-- $8 = ids of the only routes to list, or NULL for any
 WITH asked AS (
   SELECT id, name, name_ne, location FROM stops WHERE id = $5::bigint AND is_active
 ),
@@ -19,6 +20,7 @@ matching AS (
     AND ($1::text IS NULL
          OR lower(r.route_name) LIKE '%' || $1 || '%'
          OR lower(r.route_code) LIKE '%' || $1 || '%')
+    AND ($8::bigint[] IS NULL OR r.id = ANY ($8))
     AND ($5::bigint IS NULL OR EXISTS (
       SELECT 1
       FROM asked a

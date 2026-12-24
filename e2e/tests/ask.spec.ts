@@ -108,3 +108,32 @@ test("a question about one stop opens its routes", async ({ page, ui }) => {
   await page.goto("/routes?stop=99999999");
   await expect(ui.text("This stop does not exist, or it was closed.")).toBeVisible();
 });
+
+test("a question about a route opens it, or asks which one", async ({ page, ui }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await ask(page, ui, "which stops does Demo Line 2 have?");
+  await expect(ui.heading("Demo Line 2")).toBeVisible();
+  await expect(page).toHaveURL(/\/routes\/\d+$/);
+
+  await page.goto("/ne");
+  await ui.field("कहाँ जान चाहनुहुन्छ?").fill("Demo Line 2 कहाँ कहाँ रोकिन्छ?");
+  await ui.button("सोध्नुहोस्").click();
+  await expect(ui.heading("Demo Line 2")).toBeVisible();
+  await expect(page).toHaveURL(/\/ne\/routes\/\d+$/);
+
+  // Two routes with one name, but not the same vehicle.
+  await query(
+    `INSERT INTO routes (route_name, vehicle_type_id, direction_label)
+     SELECT 'E2E Twin Route', id, 'One to Two' FROM vehicle_types WHERE code IN ('bus', 'microbus')`,
+  );
+  try {
+    await ask(page, ui, "where does the e2e twin route go?");
+    await expect(ui.text("Which route do you mean?")).toBeVisible();
+    await expect(ui.main.getByRole("link", { name: /E2E Twin Route/ })).toHaveCount(2);
+    await ui.expectNoSidewaysScroll();
+    await ui.main.getByRole("link", { name: /E2E Twin Route.*Microbus/ }).click();
+    await expect(ui.heading("E2E Twin Route")).toBeVisible();
+  } finally {
+    await query("DELETE FROM routes WHERE route_name = 'E2E Twin Route'");
+  }
+});

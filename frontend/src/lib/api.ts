@@ -146,8 +146,11 @@ export async function findNearbyStops(
 export type AskChoice = Stop & { near: Pick<Stop, "name" | "nameNe"> | null };
 /** A place named in a question: `stop` when it is certain, otherwise the stops it may be. */
 export type AskedPlace = { heard: string; stop: Stop | null; choices: AskChoice[] };
-/** `about` is set alone, for a question about the buses at one stop. */
-export type AskAnswer = { from: AskedPlace | null; to: AskedPlace | null; about: AskedPlace | null };
+/**
+ * `about` is set alone, for a question about the buses at one stop, and `routes`
+ * for a question about a route: the routes it may be, best first.
+ */
+export type AskAnswer = { from: AskedPlace | null; to: AskedPlace | null; about: AskedPlace | null; routes: RouteListItem[] };
 
 /** "kalanki bata ratnapark jane bus" */
 export const askForJourney = (question: string) => postJson<AskAnswer>("/ask", { question });

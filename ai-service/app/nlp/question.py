@@ -1,5 +1,6 @@
 """Finds the start and the destination in a question about a journey, or the
-stop in a question about its buses ("Kalanki ma kun bus aaucha?").
+stop in a question about its buses ("Kalanki ma kun bus aaucha?"), or the routes
+in a question about one route ("where does the Sajha bus go?", see routes.py).
 
 Works for English ("from Kalanki to Ratna Park"), Nepali ("कलंकीबाट रत्नपार्क
 जाने बस") and Nepali in Latin letters ("kalanki bata ratnapark jane bus").
@@ -14,57 +15,13 @@ yet, and rules can be read and tested. How it works:
 """
 from dataclasses import dataclass, field
 
-from app.nlp.names import MIN_SCORE, clean, is_only_kind, similarity, sounds, words
-
-BEFORE_START = {"from"}
-BEFORE_END = {"to", "towards", "toward", "till", "until", "reach", "reaching"}
-BEFORE_HERE = {"at", "in", "near"}
-BEFORE_ABOUT = {"through", "via", "pass", "passes", "passing", "serve", "serves", "serving"}
-AFTER_START = set(str.split("bata baata batta dekhi dekhin बाट देखि"))
-AFTER_END = set(str.split("samma samm sama samaa tira सम्म तिर"))
-AFTER_HERE = set(str.split("ma maa मा"))
-AFTER_ABOUT = set(str.split("hudai hudei hundai bhaera bhayera हुँदै हुदै भएर"))
-AM = set(str.split("chu chhu xu छु छौं छौँ"))
-GO = set(str.split(
-    "jane jaane jana jaana janu jaanu jaan janchu janxu jancha janxa janchha janchhu jaancha jaanchu jaanchha "
-    "janey pugna pugne pugnu pugcha pugchha pugxa pugchu "
-    "जाने जान जानु जाना जान्छ जान्छु जाँदै जानुछ जानुपर्छ पुग्न पुग्ने पुग्नु पुग्छ"
-))
-# A question with one of these and "at Kalanki" is about the buses there, unless
-# the person is there or wants to go somewhere.
-BUS = set(str.split("bus buses microbus micro minibus tempo vehicle route routes gadi gaadi बस गाडी माइक्रो माइक्रोबस टेम्पो रुट"))
-TRAVEL = AM | GO | set(str.split("i im we go goes going get gets getting reach reaching want wants need needs to"))
-OTHER = AM | GO | BUS | set(str.split(
-    "a an the i im id ive we you he she they it its my our me us am is are was be been do does did can could will "
-    "would should shall may must have has had how what which where when who whats wheres "
-    "go goes going get gets getting take takes taking catch board ride use travel come comes leave leaves "
-    "want wants need needs like love trying try plan planning "
-    "bus buses microbus micro minibus tempo vehicle transport public route routes way path journey trip direction "
-    "directions best fastest quickest cheapest easiest fast quick cheap easy good right next "
-    "please pls plz kindly tell show find give help let know say thanks thank hello hi hey namaste ok okay "
-    "for of on by with and or then now today tomorrow so but if there here this that any some "
-    "much many fare cost price ticket time long far minutes hours bhada भाडा समय "
-    "currently located standing live staying am pm bato "
-    "malai mero hamro hami hamilai lai ko ki ka le ra ani ho hoina cha chha xa chan chhan thiyo hola "
-    "kun kasari kaha kahaa kata kati kahile ke gadi gaadi basma "
-    "parcha parchha parxa parne paryo paro garna garne garnu garera chadhne chadne chadnu chadhnu chadera "
-    "aune aaune aauncha aaucha aucha auncha aauchha auchha aunchha aaunchha aauxa auxa "
-    "chalcha chalchha chalxa chalne rokcha rokchha rokincha rokinchha rokxa rokne roknu "
-    "come comes coming run runs running available list all milcha milchha milxa sakincha sakinchha sakchu sakinxa painchha paincha paucha "
-    "bhannus bhana bhannuhos dinus dinuhos khojdai khojnus chahanchu chahanchhu chahinchha chahincha chaincha "
-    "chaiyo man lagyo bhai dai didi hajur aba aaja bholi yaha yahabata "
-    "म मलाई मेरो हामी हामीलाई हाम्रो को का की ले लाई र अनि हो छ छन् छैन होला थियो "
-    "कुन कसरी कहाँ कहां कता कति कहिले के बस गाडी माइक्रो माइक्रोबस टेम्पो रुट बाटो "
-    "पर्छ पर्ने पर्यो पर्‍यो गर्न गर्ने गरेर चढ्ने चढ्नु चढ्नुपर्छ चढेर आउने आउँछ आउँछन् आउछ चल्छ चल्छन् चल्ने रोक्छ रोकिन्छ रोक्ने मिल्छ सकिन्छ पाइन्छ "
-    "भन्नुस् भन्नुहोस् दिनुस् दिनुहोस् चाहन्छु चाहिन्छ चाहियो मन लाग्यो कृपया नमस्ते हजुर अब आज भोलि यहाँ बताउनुहोस् खोज्नुहोस्"
-))
-OTHER = {clean(word) for word in OTHER}
-CUES = (
-    BEFORE_START | BEFORE_END | BEFORE_HERE | BEFORE_ABOUT | AFTER_START | AFTER_END | AFTER_HERE | AFTER_ABOUT
+from app.nlp.names import MIN_SCORE, is_only_kind, similarity, sounds, words
+from app.nlp.routes import Route, asks_about_route, find_routes, without_stop_words
+from app.nlp.vocabulary import (
+    AFTER_ABOUT, AFTER_END, AFTER_HERE, AFTER_START, BEFORE_ABOUT, BEFORE_END, BEFORE_HERE, BEFORE_START,
+    BUS, CUES, ENDINGS, GO, OTHER, TRAVEL,
 )
 
-# Endings that people write without a space: कलंकीबाट, kalankibata.
-ENDINGS = ("बाट", "देखि", "सम्म", "तिर", "लाई", "को", "मा", "bata", "baata", "dekhi", "samma")
 LONGEST_NAME = 6  # words
 # From this score on a name is taken as understood, and below the lower one the
 # program looks for a known name inside the words.
@@ -96,6 +53,8 @@ class Understood:
     end: Place | None = None
     #: Set alone, for a question about the buses at one stop.
     about: Place | None = None
+    #: Set alone, for a question about a route: ids, one trip of each route that fits.
+    routes: list[str] = field(default_factory=list)
 
 
 def match(text: str, stops: list[Stop], limit: int) -> list[tuple[str, float]]:
@@ -185,11 +144,23 @@ def _windows(tokens: list[str]) -> list[str]:
     return [" ".join(tokens[i : i + n]) for n in range(size - 1, 0, -1) for i in range(size - n + 1)]
 
 
-def understand(question: str, stops: list[Stop], limit: int = 12) -> Understood:
+def understand(question: str, stops: list[Stop], routes: list[Route] | None = None, limit: int = 12) -> Understood:
     known = {"".join(sounds(name)) for stop in stops for name in stop.names if not is_only_kind(name)}
     known.discard("")
     tokens = _split_endings(words(question), known)
-    places = _find_places(tokens, _in_names(tokens, known))
+    in_name = _in_names(tokens, known)
+    about_route = asks_about_route(tokens, in_name)
+    said = {token.lower() for token in tokens}
+    if about_route or (said & BUS and not said & TRAVEL):
+        # Without words such as "where does it go", only a name that is not a stop
+        # tells that a route is meant: "Sajha bus", but not "Kalanki bus".
+        found = find_routes(tokens, routes or [], None if about_route else known)
+        if found:
+            return Understood(routes=found)
+    if about_route:
+        tokens = without_stop_words(tokens, in_name)
+        in_name = _in_names(tokens, known)
+    places = _find_places(tokens, in_name)
     for place in places:
         place.matches = match(place.text, stops, limit)
 
@@ -212,7 +183,8 @@ def understand(question: str, stops: list[Stop], limit: int = 12) -> Understood:
                     place.text, place.matches = text, match(text, stops, limit)
                     break
 
-    if len(places) == 1 and _is_about(places[0], tokens):
+    # "Where does the bus from Balkhu go?", when no route is named after Balkhu.
+    if len(places) == 1 and (_is_about(places[0], tokens) or (about_route and places[0].score >= SURE)):
         return Understood(about=places[0])
     return _give_roles(places)
 
