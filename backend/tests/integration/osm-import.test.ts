@@ -43,7 +43,7 @@ describe("importOsm", () => {
     );
   });
 
-  it("links the two directions of every route to each other, but for circular ones and an unknown return trip", async () => {
+  it("links the two directions of every route to each other, but for a circular one and an unknown return trip", async () => {
     await importOsm(client);
     const { rows } = await client.query(
       `SELECT count(*)::int AS linked FROM routes a
@@ -53,7 +53,6 @@ describe("importOsm", () => {
     const { routes } = await readOsmFiles();
     expect(rows).toEqual([{ linked: routes.filter(({ reverseOsmRef }) => reverseOsmRef).length }]);
     expect(routes.filter(({ reverseOsmRef }) => !reverseOsmRef).map(({ directionLabel }) => directionLabel)).toEqual([
-      "Circular",
       "Circular",
       "Gothatar to Purano Bus Park",
     ]);

@@ -1,7 +1,7 @@
 # Stops and routes from OpenStreetMap
 
-507 stops and 30 bus and minibus routes of Kathmandu Valley, taken from
-OpenStreetMap on 2026-12-22: 57 routes in Bato, as each direction is one.
+507 stops and 29 bus and minibus routes of Kathmandu Valley, taken from
+OpenStreetMap on 2026-12-22: 56 routes in Bato, as each direction is one.
 
 **© [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).** The two
 JSON files in this folder are a changed copy of OpenStreetMap data and are available
@@ -57,7 +57,10 @@ has only a scrap of, such as Kathmandu – Mugling or "bkt-ktm", are left out.
   may really be microbuses.
 - A stop near the road may be one the bus passes without stopping, and a stop on a
   road the bus uses twice is only listed at its first pass.
-- Ring Road and the Chakrapath circuit are each one circular route, in one direction.
+- The Chakrapath circuit is one circular route, in one direction.
+- **The map's "Ring Road" route (`relation/2266660`) is left out**: only its eastern half is
+  drawn, ending at Nakhu, so closing the circle gave a ride from Nakhu to Naya Bus Park
+  that the map does not show. The Chakrapath circuit goes all the way round.
 
 ## Importing
 

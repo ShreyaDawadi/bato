@@ -71,7 +71,6 @@ const SOUTH_FROM_JAMAL = { like: 2301206, to: "Purano Bus Park" };
 /** The street from Purano Bus Park to Bhadrakali is one-way: buses come back past Sundhara. */
 const FROM_BHADRAKALI: Detour = { from: "Bhadrakali", legs: [{ like: 3461693, to: "Purano Bus Park" }] };
 export const LINES: Record<number, Line> = {
-  2266660: { name: "Ring Road", vehicle: "bus", direction: go("Kalanki", "Kalanki"), circular: true },
   2282101: {
     name: "Ratna Park – Sundarijal", vehicle: "bus", direction: go("Ratna Park", "Sundarijal"),
     detours: [{ from: "Putali Sadak", legs: [{ like: 2989075, to: "Purano Bus Park" }] }],
